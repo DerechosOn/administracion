@@ -35,7 +35,32 @@
   {% if datos_extra %}
   <div style="margin-top:18px">
     <h3 style="margin-bottom:8px">Datos adicionales</h3>
-    <pre style="background:var(--bg-soft);padding:12px;border-radius:8px;font-size:.82rem;overflow:auto">{{ datos_extra }}</pre>
+    {% macro render_datos(d) %}
+      {% for k, v in d.items() %}
+        {% if v is mapping %}
+          <tr><td colspan="2" style="padding-top:10px"><b style="color:var(--blue-800)">{{ k|replace('_',' ')|title }}</b></td></tr>
+          {{ render_datos(v) }}
+        {% elif v is sequence and v is not string %}
+          <tr><td colspan="2" style="padding-top:10px"><b style="color:var(--blue-800)">{{ k|replace('_',' ')|title }}</b></td></tr>
+          {% for item in v %}
+            {% if item is mapping %}
+              {{ render_datos(item) }}
+            {% else %}
+              <tr><th style="text-align:left;width:220px;padding-left:16px">{{ loop.index }}</th><td>{{ item }}</td></tr>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <tr><th style="text-align:left;width:220px">{{ k|replace('_',' ')|title }}</th><td>{{ v if v is not none and v != '' else '—' }}</td></tr>
+        {% endif %}
+      {% endfor %}
+    {% endmacro %}
+    <div class="table-wrap">
+      <table style="width:100%">
+        <tbody>
+          {{ render_datos(datos_extra) }}
+        </tbody>
+      </table>
+    </div>
   </div>
   {% endif %}
 </div>
