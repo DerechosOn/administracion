@@ -4,6 +4,11 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/portal_procesos.css') }}">
 {% endblock %}
 {% block contenido %}
+  {% if vista_previa %}
+  <div class="notas aviso" style="margin-bottom:18px">
+    <b>Vista previa (solo lectura).</b> Estás viendo el portal tal como lo ve el cliente.
+  </div>
+  {% endif %}
   <section class="dash-main pp-main">
     {% if usuario.tipo_persona in ('juridica', 'asociacion') and not usuario.logo %}
     <div class="notas aviso" style="margin-bottom:18px">

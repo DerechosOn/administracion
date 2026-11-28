@@ -5654,6 +5654,50 @@ def admin_clientes():
     return render_template("admin/clientes.html", usuario=g.usuario, clientes=clientes)
 
 
+@app.route("/admin/cliente/<int:cid>/portal")
+@requiere_admin
+def admin_cliente_portal(cid):
+    cliente = db.usuario_por_id(cid)
+    if not cliente or cliente["rol"] != "cliente":
+        abort(404)
+    solo_procesos = es_asociacion(cliente)
+    cartera = _cartera_cliente_con_estado(cliente["id"])
+    en_mora = _cliente_en_mora(cliente["id"])
+    procesos = _enriquecer_procesos(db.procesos_de_cliente(cliente["id"]))
+    abiertos = [p for p in procesos if p["estado"] not in
+                ("Resuelto a favor", "Resuelto en contra", "Archivado")]
+    resueltos = [p for p in procesos if p["estado"] in
+                 ("Resuelto a favor", "Resuelto en contra")]
+    promedio = round(sum(p["avance"] for p in procesos) / len(procesos)) if procesos else 0
+    resumen = {"total": len(procesos), "abiertos": len(abiertos),
+               "resueltos": len(resueltos), "promedio": promedio}
+    return render_template("cliente/dashboard.html",
+                           usuario=cliente,
+                           vista_previa=True,
+                           solo_procesos=solo_procesos,
+                           ver_cuenta=True,
+                           procesos=procesos,
+                           resumen=resumen,
+                           estados_resumen=_resumen_estados(procesos),
+                           etapas=ETAPAS_PROCESO,
+                           actuaciones=db.consultar(
+                               "SELECT a.* FROM actuaciones a "
+                               "JOIN procesos p ON p.id = a.proceso_id "
+                               "WHERE p.cliente_id = ? ORDER BY a.fecha ASC, a.id ASC",
+                               (cliente["id"],)),
+                           documentos=db.consultar(
+                               "SELECT d.* FROM documentos d "
+                               "JOIN actuaciones a ON a.id = d.actuacion_id "
+                               "JOIN procesos p ON p.id = a.proceso_id "
+                               "WHERE p.cliente_id = ? ORDER BY d.cargado_el ASC, d.id ASC",
+                               (cliente["id"],)),
+                           cartera=cartera, en_mora=en_mora,
+                           comprobantes=db.comprobantes_de_cliente(cliente["id"]),
+                           formas_pago=db.formas_pago_lista(solo_activas=True),
+                           testimonio=db.testimonio_de_cliente(cliente["id"]),
+                           hoy=date.today())
+
+
 @app.route("/admin/cliente/<int:cid>")
 @requiere_admin
 def admin_cliente_perfil(cid):
