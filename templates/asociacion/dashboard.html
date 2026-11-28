@@ -1,5 +1,12 @@
 {% extends "asociacion/base_asociacion.html" %}
 {% block asociacion %}
+{% if not usuario.logo %}
+<div class="notas aviso" style="margin-bottom:18px">
+  <b>Actualiza tu logo.</b> Sube el logo de tu asociación para que aparezca en la sección "Nuestros clientes" de la página principal.
+  <a href="{{ url_for('cliente_logo') }}" style="color:var(--blue-700);text-decoration:underline;margin-left:6px">Subir logo</a>
+  <br><small>Formato PNG/SVG, mínimo 200×200 px, máximo 2 MB, fondo transparente recomendado.</small>
+</div>
+{% endif %}
 <h1>Hola, {{ usuario.nombre.split(' ')[0] }}</h1>
 <p class="sub">Este es el portal de tu organización de recicladores de oficio. Desde aquí puedes consultar el estado de tus proyectos ante el Incentivo al Aprovechamiento y Tratamiento de Residuos Sólidos (IAT).</p>
 
