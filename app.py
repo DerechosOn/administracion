@@ -5654,6 +5654,26 @@ def admin_clientes():
     return render_template("admin/clientes.html", usuario=g.usuario, clientes=clientes)
 
 
+@app.route("/admin/cliente/<int:cid>")
+@requiere_admin
+def admin_cliente_perfil(cid):
+    cliente = db.usuario_por_id(cid)
+    if not cliente or cliente["rol"] != "cliente":
+        abort(404)
+    procesos = db.procesos_de_cliente(cid)
+    cartera = db.cartera_de_cliente(cid)
+    for f in cartera:
+        f["saldo"] = float(f["valor_total"] or 0) - float(f["pagado"] or 0)
+    try:
+        datos_extra = json.loads(cliente.get("datos_extra") or "{}")
+    except Exception:
+        datos_extra = {}
+    return render_template("admin/cliente_perfil.html", usuario=g.usuario,
+                           cliente=cliente, datos_extra=datos_extra,
+                           procesos=procesos, cartera=cartera,
+                           logo=cliente.get("logo"))
+
+
 @app.route("/admin/clientes/exportar")
 @requiere_admin
 def admin_clientes_exportar():

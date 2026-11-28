@@ -1,0 +1,90 @@
+{% extends "admin/base_admin.html" %}
+{% block titulo %}Perfil de cliente — Administración Derechos On{% endblock %}
+{% block contenido %}
+<div class="page-header">
+  <div>
+    <h1>Perfil de cliente</h1>
+    <p class="sub">{{ cliente.nombre }}</p>
+  </div>
+  <a href="{{ url_for('admin_clientes') }}" class="btn btn-outline">Volver a clientes</a>
+</div>
+
+<div class="panel-form" style="max-width:900px">
+  <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+    {% if logo %}
+    <img src="{{ url_for('cliente_logo_archivo', nombre=logo) }}" alt="Logo" style="max-height:120px;border:1px solid var(--line);border-radius:8px;padding:8px">
+    {% else %}
+    <div style="width:120px;height:120px;border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted)">Sin logo</div>
+    {% endif %}
+    <div style="flex:1;min-width:260px">
+      <table style="width:100%">
+        <tbody>
+          <tr><th style="text-align:left;width:160px">Nombre</th><td>{{ cliente.nombre }}</td></tr>
+          <tr><th style="text-align:left">Correo</th><td>{{ cliente.email }}</td></tr>
+          <tr><th style="text-align:left">Teléfono</th><td>{{ cliente.telefono or '—' }}</td></tr>
+          <tr><th style="text-align:left">Documento</th><td>{{ cliente.documento or '—' }}</td></tr>
+          <tr><th style="text-align:left">Tipo de persona</th><td>{{ cliente.tipo_persona or 'natural' }}</td></tr>
+          <tr><th style="text-align:left">Servicio principal</th><td>{{ cliente.tipo_servicio or '—' }}</td></tr>
+          <tr><th style="text-align:left">Fecha de registro</th><td>{{ cliente.fecha_registro }}</td></tr>
+          <tr><th style="text-align:left">Estado</th><td>{% if cliente.activo %}<span class="badge favor">Activo</span>{% else %}<span class="badge contra">Inactivo</span>{% endif %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if datos_extra %}
+  <div style="margin-top:18px">
+    <h3 style="margin-bottom:8px">Datos adicionales</h3>
+    <pre style="background:var(--bg-soft);padding:12px;border-radius:8px;font-size:.82rem;overflow:auto">{{ datos_extra }}</pre>
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel-form" style="margin-top:22px">
+  <h3>Procesos del cliente</h3>
+  {% if procesos %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Título</th><th>Tipo</th><th>Despacho</th><th>Estado</th><th>Avance</th></tr></thead>
+      <tbody>
+      {% for p in procesos %}
+        <tr>
+          <td>{{ p.titulo }}</td>
+          <td>{{ p.tipo }}</td>
+          <td>{{ p.despacho or '—' }}</td>
+          <td>{{ p.estado }}</td>
+          <td>{{ p.avance if p.avance is defined else '—' }}%</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="sub">Sin procesos registrados.</p>
+  {% endif %}
+</div>
+
+<div class="panel-form" style="margin-top:22px">
+  <h3>Cartera</h3>
+  {% if cartera %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Servicio</th><th>Valor</th><th>Pagado</th><th>Saldo</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for r in cartera %}
+        <tr>
+          <td>{{ r.servicio }}</td>
+          <td>${{ r.valor_total|int }}</td>
+          <td>${{ r.pagado|int }}</td>
+          <td><b>${{ r.saldo|int }}</b></td>
+          <td>{{ r.estado }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="sub">Sin registros de cartera.</p>
+  {% endif %}
+</div>
+{% endblock %}
