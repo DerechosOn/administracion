@@ -5,6 +5,13 @@
 {% endblock %}
 {% block contenido %}
   <section class="dash-main pp-main">
+    {% if usuario.tipo_persona in ('juridica', 'asociacion') and not usuario.logo %}
+    <div class="notas aviso" style="margin-bottom:18px">
+      <b>Actualiza tu logo.</b> Sube el logo de tu empresa o asociación para que aparezca en la sección "Nuestros clientes" de la página principal.
+      <a href="{{ url_for('cliente_logo') }}" style="color:var(--blue-700);text-decoration:underline;margin-left:6px">Subir logo</a>
+      <br><small>Formato PNG/SVG, mínimo 200×200 px, máximo 2 MB, fondo transparente recomendado.</small>
+    </div>
+    {% endif %}
     <div class="pp-hero">
       <div class="pp-hero-text">
         <span class="pp-eyebrow">{{ 'scale'|icono_svg|safe }} Seguimiento de tu caso</span>

@@ -67,6 +67,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = (os.environ.get("DATA_DIR") or BASE_DIR).strip() or BASE_DIR
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+LOGOS_DIR = os.path.join(UPLOAD_DIR, "logos")
+os.makedirs(LOGOS_DIR, exist_ok=True)
 ARTICULOS_IMG_DIR = os.path.join(BASE_DIR, "static", "img", "articulos")
 os.makedirs(ARTICULOS_IMG_DIR, exist_ok=True)
 EQUIPO_DIR = os.path.join(BASE_DIR, "static", "img", "equipo")
@@ -989,8 +991,13 @@ def inicio():
     calis = db.consultar("SELECT calificacion FROM testimonios WHERE activo = 1")
     n_calis = len(calis)
     satisf = int(round(100.0 * sum(1 for c in calis if c["calificacion"] >= 4) / n_calis)) if n_calis else 0
+    logos_clientes = db.consultar(
+        "SELECT nombre, logo FROM usuarios "
+        "WHERE rol = 'cliente' AND tipo_persona IN ('juridica', 'asociacion') "
+        "AND logo IS NOT NULL AND logo <> '' ORDER BY fecha_registro DESC")
     return render_template("index.html",
                            noticias=db.noticias_recientes(),
+                           logos_clientes=logos_clientes,
                            areas=db.areas_todas(),
                            stats_procesos=db.consultar(
                                "SELECT COUNT(*) AS n FROM procesos")[0]["n"],
@@ -1654,6 +1661,41 @@ def cliente_procesos():
                            procesos=procesos, actuaciones=actuaciones,
                            documentos=documentos, etapas=ETAPAS_PROCESO,
                            abogados=db.abogados_lista())
+
+
+@app.route("/cliente/logo", methods=["GET", "POST"])
+@requiere_cliente
+def cliente_logo():
+    usuario = g.usuario
+    if request.method == "POST":
+        archivo = request.files.get("logo")
+        if not archivo or not archivo.filename:
+            flash("Selecciona un archivo de imagen.", "error")
+            return redirect(url_for("cliente_logo"))
+        original = os.path.basename(archivo.filename.replace("\\", "/"))
+        ext = os.path.splitext(original)[1].lower()
+        if ext not in EXTENSIONES_IMAGEN:
+            flash("Formato no permitido. Usa JPG, PNG, WEBP o GIF.", "error")
+            return redirect(url_for("cliente_logo"))
+        nombre = "logo-%d%s" % (usuario["id"], ext)
+        ruta = os.path.join(LOGOS_DIR, nombre)
+        archivo.save(ruta)
+        # remove old logo file if different
+        viejo = usuario.get("logo") or ""
+        if viejo and viejo != nombre:
+            try:
+                os.remove(os.path.join(LOGOS_DIR, viejo))
+            except OSError:
+                pass
+        db.ejecutar("UPDATE usuarios SET logo = ? WHERE id = ?", (nombre, usuario["id"]))
+        flash("Logo actualizado correctamente.", "exito")
+        return redirect(url_for("cliente_inicio"))
+    return render_template("cliente/logo.html", usuario=usuario)
+
+
+@app.route("/cliente/logo/archivo/<path:nombre>")
+def cliente_logo_archivo(nombre):
+    return send_from_directory(LOGOS_DIR, nombre)
 
 
 @app.route("/cliente")

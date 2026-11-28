@@ -54,6 +54,9 @@
           <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_servicios' }}" href="{{ url_for('cliente_servicios') }}" data-ix-text="servicios oferta">
             <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Solicitud de oferta</span>
           </a>
+          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_logo' }}" href="{{ url_for('cliente_logo') }}" data-ix-text="logo empresa">
+            <svg class="ix-ico"><use href="#i-file"></use></svg><span>Mi logo</span>
+          </a>
         </div>
       </div>
 

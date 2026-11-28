@@ -61,6 +61,7 @@ def iniciar():
             tipo_servicio TEXT DEFAULT '',
             datos_extra TEXT DEFAULT NULL,
             tipo_persona TEXT DEFAULT 'natural',
+            logo TEXT DEFAULT '',
             activo INTEGER NOT NULL DEFAULT 1,
             fecha_registro TEXT NOT NULL,
             ultima_sesion TEXT DEFAULT NULL
@@ -453,6 +454,9 @@ def migrar(conn):
         conn.commit()
     if "tipo_persona" not in col_usu:
         cur.execute("ALTER TABLE usuarios ADD COLUMN tipo_persona TEXT DEFAULT 'natural'")
+        conn.commit()
+    if "logo" not in col_usu:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN logo TEXT DEFAULT ''")
         conn.commit()
 
     col_abog = [r[1] for r in cur.execute("PRAGMA table_info(abogados)").fetchall()]

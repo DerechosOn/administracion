@@ -91,6 +91,25 @@
   </div>
 </section>
 
+<!-- ================= NUESTROS CLIENTES ================= -->
+{% if logos_clientes %}
+<section class="section" id="clientes" style="padding:40px 0">
+  <div class="container">
+    <div class="section-head">
+      <span class="kicker">Nuestros clientes</span>
+      <h2>Empresas y asociaciones que confían en nosotros</h2>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:20px">
+      {% for c in logos_clientes %}
+      <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:center;min-width:120px;max-width:180px">
+        <img src="{{ url_for('cliente_logo_archivo', nombre=c.logo) }}" alt="{{ c.nombre }}" style="max-height:60px;max-width:100%">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <!-- ================= QUÉNES SOMOS ================= -->
 <section class="section soft" id="quienes">
   <div class="container">

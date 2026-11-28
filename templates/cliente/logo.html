@@ -1,0 +1,34 @@
+{% extends "cliente/base_cliente.html" %}
+{% block titulo %}Logo de la empresa — Derechos On{% endblock %}
+{% block contenido %}
+<h1>Logo de la empresa</h1>
+<p class="sub">Sube el logo de tu empresa o asociación para que aparezca en la sección "Nuestros clientes" de la página principal.</p>
+
+<div class="panel-form" style="max-width:640px">
+  <h3>Subir logo</h3>
+  <form method="post" action="{{ url_for('cliente_logo') }}" enctype="multipart/form-data">
+    <div class="campo">
+      <label>Archivo de imagen *</label>
+      <input type="file" name="logo" accept="image/*" required>
+    </div>
+    <div class="notas aviso" style="margin:12px 0">
+      <b>Características recomendadas:</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Formato: PNG o SVG (fondo transparente preferible).</li>
+        <li>Tamaño mínimo: 200 × 200 px; recomendado 512 × 512 px.</li>
+        <li>Peso máximo: 2 MB.</li>
+        <li>Imagen cuadrada o con proporción 1:1.</li>
+        <li>Evita fondos oscuros o texto ilegible.</li>
+      </ul>
+    </div>
+    <button class="btn btn-navy" type="submit">Subir logo</button>
+  </form>
+
+  {% if usuario.logo %}
+  <div style="margin-top:18px">
+    <p class="sub">Logo actual:</p>
+    <img src="{{ url_for('cliente_logo_archivo', nombre=usuario.logo) }}" alt="Logo" style="max-height:120px;border:1px solid var(--line);border-radius:8px;padding:8px">
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
