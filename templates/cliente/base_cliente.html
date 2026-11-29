@@ -125,7 +125,13 @@
             <div class="alert {{ categoria }} ix-flash">{{ mensaje }}</div>
           {% endfor %}
         {% endwith %}
-        {% block contenido %}{% endblock %}
+        {% if session.get('preview_uid') %}
+<div class="notas aviso" style="margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412">
+  <b>Vista previa (solo lectura).</b> Estás viendo el portal del cliente. 
+  <a href="{{ url_for('cliente_salir_preview') }}" style="color:#9a3412;text-decoration:underline;margin-left:8px">Salir de vista previa</a>
+</div>
+{% endif %}
+{% block contenido %}{% endblock %}
       </div>
     </main>
   </div>

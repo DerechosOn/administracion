@@ -245,9 +245,25 @@ def icono_svg(nombre):
 def requiere_cliente(funcion):
     @wraps(funcion)
     def envoltura(*args, **kwargs):
-        g.usuario = db.usuario_por_id(session.get("uid"))
+        uid = session.get("uid")
+        usuario = db.usuario_por_id(uid)
+        # Modo vista previa: un administrador puede ver el portal de un cliente
+        # sin modificar datos. Solo se permiten peticiones GET.
+        preview_uid = session.get("preview_uid")
+        if (preview_uid and usuario and usuario.get("rol") == "admin"
+                and request.method == "GET"):
+            cliente = db.usuario_por_id(preview_uid)
+            if cliente and cliente.get("rol") == "cliente":
+                g.usuario = cliente
+                g.preview_cliente = True
+                return funcion(*args, **kwargs)
+        g.usuario = usuario
         if not g.usuario or g.usuario["rol"] != "cliente":
             return redirect(url_for("login"))
+        # En modo vista previa se bloquean las acciones (POST) para no alterar datos
+        if preview_uid and usuario and usuario.get("rol") == "admin":
+            flash("Vista previa: no se pueden realizar cambios.", "aviso")
+            return redirect(request.referrer or url_for("cliente_inicio"))
         return funcion(*args, **kwargs)
     return envoltura
 
@@ -5652,6 +5668,25 @@ def admin_clientes():
         "SELECT u.*, (SELECT COUNT(*) FROM procesos p WHERE p.cliente_id = u.id) AS total_procesos "
         "FROM usuarios u WHERE u.rol = 'cliente' ORDER BY u.nombre")
     return render_template("admin/clientes.html", usuario=g.usuario, clientes=clientes)
+
+
+@app.route("/admin/cliente/<int:cid>/preview")
+@requiere_admin
+def admin_cliente_preview(cid):
+    cliente = db.usuario_por_id(cid)
+    if not cliente or cliente["rol"] != "cliente":
+        abort(404)
+    session["preview_uid"] = cid
+    flash("Vista previa del portal de %s activada (solo lectura)." % cliente["nombre"], "aviso")
+    return redirect(url_for("cliente_inicio"))
+
+
+@app.route("/cliente/salir-preview")
+@requiere_cliente
+def cliente_salir_preview():
+    session.pop("preview_uid", None)
+    flash("Saliste de la vista previa.", "exito")
+    return redirect(url_for("admin_clientes"))
 
 
 @app.route("/admin/cliente/<int:cid>/portal")

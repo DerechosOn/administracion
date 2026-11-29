@@ -34,7 +34,7 @@
           {% endif %}
         </td>
         <td>
-          <a class="btn btn-sm btn-outline" href="{{ url_for('admin_cliente_portal', cid=c.id) }}" target="_blank">Vista previa</a>
+          <a class="btn btn-sm btn-outline" href="{{ url_for('admin_cliente_preview', cid=c.id) }}" target="_blank">Vista previa</a>
           <a class="btn btn-sm btn-outline" href="{{ url_for('admin_cliente_perfil', cid=c.id) }}">Ver perfil</a>
           <form method="post" action="{{ url_for('admin_clientes_estado', cid=c.id) }}" style="display:inline;margin:0">
             {% if c.activo %}
