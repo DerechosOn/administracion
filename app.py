@@ -2910,20 +2910,66 @@ def admin_marketing_plan(analisis_id):
     fila = _marketing_analisis_listo(db.marketing_analisis(analisis_id))
     if not fila:
         abort(404)
+    if not ia_juridica.configurado():
+        # Plan de correccion basico (sin IA) a partir del diagnostico tecnico
+        lineas = ["PLAN DE CORRECCION (generado sin IA)", ""]
+        for motor in (fila.get("motores") or []):
+            problemas = [x for x in (motor.get("hallazgos") or []) if x.get("estado") != "ok"]
+            if not problemas:
+                continue
+            lineas.append("%s (%d/100):" % (motor.get("nombre", "Motor").upper(),
+                                            motor.get("puntaje", 0)))
+            for x in problemas:
+                lineas.append("- [%s] %s" % (x.get("estado", "").upper(),
+                                             x.get("titulo", "")))
+                if x.get("detalle"):
+                    lineas.append("  %s" % x.get("detalle"))
+            lineas.append("")
+        for red in (fila.get("redes") or []):
+            problemas = [x for x in (red.get("razones") or []) if x.get("estado") != "ok"]
+            if not problemas:
+                continue
+            lineas.append("%s:" % red.get("red", "Red").upper())
+            for x in problemas:
+                lineas.append("- %s" % x.get("titulo", ""))
+            lineas.append("")
+        texto = "\n".join(lineas).strip() or "Sin correcciones pendientes."
+        db.marketing_actualizar_consejos(analisis_id, texto, ia=0)
+        flash("Plan de correccion generado a partir del diagnostico tecnico.", "exito")
+        return redirect(url_for("admin_marketing", id=analisis_id))
     informe = {"url": fila["url"], "objetivo": fila["objetivo"], "puntaje": fila["puntaje"],
                "motores": fila["motores"], "redes": fila["redes"],
                "contenido": fila["contenido"]}
     try:
         texto = marketing.plan_ia(informe)
-    except marketing.MarketingError as exc:
-        db.marketing_actualizar_consejos(analisis_id, str(exc), ia=0)
-        flash(str(exc), "aviso")
-        return redirect(url_for("admin_marketing", id=analisis_id))
-    except Exception:
+    except Exception as exc:
         app.logger.exception("Fallo el plan de marketing")
-        flash("El servicio de IA no respondio. Revisa la clave y el modelo en "
-              "/etc/derechoson.env.", "error")
-        return redirect(url_for("admin_marketing", id=analisis_id))
+        # Plan de correccion basico a partir del diagnostico tecnico
+        lineas = ["PLAN DE CORRECCION (generado sin IA)", ""]
+        for motor in (informe.get("motores") or []):
+            problemas = [x for x in (motor.get("hallazgos") or []) if x.get("estado") != "ok"]
+            if not problemas:
+                continue
+            lineas.append("%s (%d/100):" % (motor.get("nombre", "Motor").upper(),
+                                            motor.get("puntaje", 0)))
+            for x in problemas:
+                lineas.append("- [%s] %s" % (x.get("estado", "").upper(),
+                                             x.get("titulo", "")))
+                if x.get("detalle"):
+                    lineas.append("  %s" % x.get("detalle"))
+            lineas.append("")
+        for red in (informe.get("redes") or []):
+            problemas = [x for x in (red.get("razones") or []) if x.get("estado") != "ok"]
+            if not problemas:
+                continue
+            lineas.append("%s:" % red.get("red", "Red").upper())
+            for x in problemas:
+                lineas.append("- %s" % x.get("titulo", ""))
+            lineas.append("")
+        texto = "\n".join(lineas).strip() or "Sin correcciones pendientes."
+    db.marketing_actualizar_consejos(analisis_id, texto, ia=0)
+    flash("Plan de correccion generado.", "exito")
+    return redirect(url_for("admin_marketing", id=analisis_id))
     db.marketing_actualizar_consejos(analisis_id, texto, ia=1)
     flash("Plan paso a paso generado con IA.", "exito")
     return redirect(url_for("admin_marketing", id=analisis_id))
