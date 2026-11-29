@@ -9,6 +9,10 @@
   <button class="btn btn-danger btn-sm" type="submit">Eliminar todos los contratos</button>
 </form>
 
+<form method="post" action="{{ url_for('admin_contratos_renumerar') }}" style="margin-bottom:16px">
+  <button class="btn btn-outline btn-sm" type="submit" onclick="return confirm('¿Reiniciar la numeración de los contratos según fecha y hora de registro?')">Reiniciar numeración</button>
+</form>
+
 <div class="table-wrap">
   <table>
     <thead>

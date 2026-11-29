@@ -6357,6 +6357,19 @@ def admin_contratos_eliminar_todos():
     return redirect(url_for("admin_contratos"))
 
 
+@app.route("/admin/contratos/renumerar", methods=["POST"])
+@requiere_admin
+def admin_contratos_renumerar():
+    filas = db.consultar("SELECT id, creado_el FROM contratos ORDER BY creado_el ASC, id ASC")
+    for i, f in enumerate(filas, start=1):
+        creado = (f.get("creado_el") or "")[:4]
+        anio = creado if creado.isdigit() else datetime.now().year
+        numero = "DO-%s-%04d" % (anio, i)
+        db.contrato_actualizar(f["id"], {"numero": numero})
+    flash("Numeración de contratos reiniciada según fecha y hora de registro.", "exito")
+    return redirect(url_for("admin_contratos"))
+
+
 @app.route("/admin/cartera/<int:cid>/eliminar", methods=["POST"])
 @requiere_admin
 def admin_cartera_eliminar(cid):
