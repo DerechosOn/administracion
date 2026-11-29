@@ -2857,6 +2857,18 @@ def admin_marketing():
             analisis = _marketing_analisis_listo(db.marketing_analisis(aid))
         except Exception:
             analisis = None
+    # Auto-generar plan de correccion con IA si esta configurada y no hay plan
+    if analisis and ia_juridica.configurado() and not analisis.get("ia") and not (analisis.get("consejos") or "").strip():
+        try:
+            informe = {"url": analisis["url"], "objetivo": analisis["objetivo"],
+                       "puntaje": analisis["puntaje"], "motores": analisis["motores"],
+                       "redes": analisis["redes"], "contenido": analisis.get("contenido", "")}
+            import marketing
+            texto = marketing.plan_ia(informe)
+            db.marketing_actualizar_consejos(analisis["id"], texto, ia=1)
+            analisis = _marketing_analisis_listo(db.marketing_analisis(analisis["id"]))
+        except Exception:
+            pass
     historial = [_marketing_analisis_listo(h) for h in db.marketing_historial(20)]
     return render_template("admin/marketing.html", usuario=g.usuario,
                            articulos=articulos, motores=marketing.MOTORES,
