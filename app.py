@@ -2846,6 +2846,17 @@ def admin_marketing():
     if not analisis:
         ultimo = db.marketing_historial(1)
         analisis = _marketing_analisis_listo(ultimo[0]) if ultimo else None
+    # Auto-analisis de la portada si no hay ningun analisis guardado
+    if not analisis:
+        try:
+            informe = _marketing_informe("portada", "", "")
+            aid = db.marketing_guardar(informe["objetivo"], informe["url"], informe["tipo"],
+                                      informe["puntaje"], informe["motores"], informe["redes"],
+                                      informe["motores"][0]["hallazgos"], informe["resumen"],
+                                      contenido=informe["contenido"])
+            analisis = _marketing_analisis_listo(db.marketing_analisis(aid))
+        except Exception:
+            analisis = None
     historial = [_marketing_analisis_listo(h) for h in db.marketing_historial(20)]
     return render_template("admin/marketing.html", usuario=g.usuario,
                            articulos=articulos, motores=marketing.MOTORES,
