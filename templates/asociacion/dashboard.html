@@ -7,7 +7,7 @@
   <br><small>Formato PNG/SVG, mínimo 200×200 px, máximo 2 MB, fondo transparente recomendado.</small>
 </div>
 {% endif %}
-<h1>Hola, {{ usuario.nombre.split(' ')[0] }}</h1>
+<h1 id="asoSaludo" data-nombre="{{ usuario.nombre }}" style="color:#fff">Hola, {{ usuario.nombre }}</h1>
 <p class="sub">Este es el portal de tu organización de recicladores de oficio. Desde aquí puedes consultar el estado de tus proyectos ante el Incentivo al Aprovechamiento y Tratamiento de Residuos Sólidos (IAT).</p>
 
 <div class="stat-cards">
@@ -96,4 +96,19 @@
     <li>El Comité del IAT evalúa con criterio diferencial para recicladores de oficio.</li>
   </ol>
 </section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var el = document.getElementById('asoSaludo');
+  if (!el) return;
+  var nombre = el.getAttribute('data-nombre') || '';
+  var ahora = new Date();
+  var hora = ahora.getHours();
+  var saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+  el.textContent = saludo + ', ' + nombre;
+})();
+</script>
 {% endblock %}
