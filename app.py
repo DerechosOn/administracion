@@ -1222,9 +1222,18 @@ def _vista_previa_contrato(plantilla):
 
 def _crear_contrato_cliente(usuario, servicio):
     """Crea el contrato electrónico del cliente y devuelve su id."""
+    ciudad = usuario.get("ciudad")
+    if not ciudad:
+        try:
+            datos = json.loads(usuario.get("datos_extra") or "{}")
+            ciudad = (datos.get("ciudad") or datos.get("ciudad_empresa")
+                      or datos.get("ciudad_asoc") or "Bogotǭ D.C.")
+        except Exception:
+            ciudad = "Bogotǭ D.C."
     cid = db.contrato_crear({
         "cliente_id": usuario["id"], "servicio": servicio,
-        "texto": _contrato_html(usuario, servicio, "")})
+        "ciudad": ciudad or "Bogotǭ D.C.",
+        "texto": _contrato_html(usuario, servicio, "", ciudad=ciudad or "Bogotǭ D.C.")})
     numero = "DO-%s-%04d" % (_ahora().year, cid)
     db.contrato_actualizar(cid, {
         "numero": numero,
@@ -1311,7 +1320,7 @@ def registro_persona():
             )
             _crear_contrato_cliente(
                 {"id": uid, "nombre": nombre, "documento": documento,
-                 "email": email, "telefono": telefono},
+                 "email": email, "telefono": telefono, "ciudad": ciudad},
                 tipo_servicio)
             _registrar_interaccion("registro", detalle="natural · " + nombre)
             session["uid"] = uid
@@ -1480,7 +1489,7 @@ def registro_asociacion():
             )
             _crear_contrato_cliente(
                 {"id": uid, "nombre": razon_social, "documento": nit,
-                 "email": email, "telefono": telefono},
+                 "email": email, "telefono": telefono, "ciudad": ciudad},
                 tipo_servicio)
             _registrar_interaccion("registro", detalle="asociacion · " + razon_social)
             session["uid"] = uid
