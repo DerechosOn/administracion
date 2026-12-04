@@ -192,6 +192,193 @@ def _enriquecer_procesos(procesos):
     return salida
 
 
+# ---------------------------------------------------------------------------
+# Flujogramas por tipo de proceso
+# ---------------------------------------------------------------------------
+# Cada paso guarda el título visible y las palabras que, en una actuación,
+# permiten reconocer que ese paso ya se cumplió. Así el flujograma avanza con
+# el estado del proceso y con las actuaciones que registra el abogado o el
+# administrador desde la plataforma.
+FLUJOS_PROCESO = {
+    "laboral": [
+        ("Radicación de la demanda", ("radicaci", "demanda")),
+        ("Admisión y traslado", ("admisi", "traslado")),
+        ("Contestación", ("contestaci",)),
+        ("Audiencia de conciliación", ("conciliaci",)),
+        ("Audiencia de juzgamiento", ("juzgamiento",)),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Liquidación y cierre", ("liquidaci", "cierre", "archivo")),
+    ],
+    "penal": [
+        ("Denuncia o noticia criminal", ("denuncia", "noticia criminal")),
+        ("Indagación", ("indagaci",)),
+        ("Imputación", ("imputaci",)),
+        ("Acusación", ("acusaci",)),
+        ("Juicio oral", ("juicio", "oral")),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre", ("cierre", "archivo", "ejecutoria")),
+    ],
+    "civil": [
+        ("Radicación", ("radicaci", "demanda")),
+        ("Admisión", ("admisi",)),
+        ("Contestación", ("contestaci",)),
+        ("Audiencia inicial", ("audiencia inicial", "inicial")),
+        ("Pruebas", ("prueba", "decreto de pruebas")),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre y ejecución", ("cierre", "ejecuci", "archivo")),
+    ],
+    "comercial": [
+        ("Radicación", ("radicaci", "demanda")),
+        ("Admisión", ("admisi",)),
+        ("Contestación", ("contestaci",)),
+        ("Audiencia", ("audiencia",)),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre y ejecución", ("cierre", "ejecuci", "archivo")),
+    ],
+    "familia": [
+        ("Radicación", ("radicaci", "demanda")),
+        ("Admisión", ("admisi",)),
+        ("Conciliación", ("conciliaci",)),
+        ("Audiencia", ("audiencia",)),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre", ("cierre", "archivo")),
+    ],
+    "tributario": [
+        ("Demanda", ("demanda", "radicaci")),
+        ("Admisión", ("admisi",)),
+        ("Contestación", ("contestaci",)),
+        ("Pruebas", ("prueba",)),
+        ("Audiencia", ("audiencia",)),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre", ("cierre", "archivo")),
+    ],
+    "administrativo": [
+        ("Radicación", ("radicaci", "demanda")),
+        ("Admisión", ("admisi",)),
+        ("Contestación", ("contestaci",)),
+        ("Audiencia", ("audiencia",)),
+        ("Sentencia", ("sentencia", "fallo")),
+        ("Cierre", ("cierre", "archivo")),
+    ],
+    "general": [
+        ("Radicación", ("radicaci", "demanda")),
+        ("Admisión y estudio", ("admisi", "estudio")),
+        ("Contestación y pruebas", ("contestaci", "prueba")),
+        ("Audiencia", ("audiencia",)),
+        ("Sentencia o fallo", ("sentencia", "fallo")),
+        ("Cierre", ("cierre", "archivo", "ejecuci")),
+    ],
+}
+
+_NOMBRES_FLUJO = {
+    "laboral": "Laboral", "penal": "Penal", "civil": "Civil",
+    "comercial": "Comercial", "familia": "Familia",
+    "tributario": "Tributario", "administrativo": "Administrativo",
+    "general": "General",
+}
+
+
+def _sin_acentos(texto):
+    texto = (texto or "").lower()
+    for a, b in (("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"),
+                 ("ü", "u"), ("ñ", "n"), ("à", "a"), ("è", "e"), ("ì", "i"),
+                 ("ò", "o"), ("ù", "u")):
+        texto = texto.replace(a, b)
+    return texto
+
+
+def _clave_flujo(tipo):
+    t = _sin_acentos(tipo)
+    for clave in ("laboral", "penal", "civil", "comercial", "mercantil",
+                  "familia", "tributario", "fiscal", "administrativo",
+                  "contencioso"):
+        if clave in t:
+            if clave == "mercantil":
+                return "comercial"
+            if clave == "fiscal":
+                return "tributario"
+            if clave == "contencioso":
+                return "administrativo"
+            return clave
+    return "general"
+
+
+def _indice_estado_flujo(estado, pasos):
+    """Devuelve el paso que se está gestionando según el estado del proceso."""
+    e = _sin_acentos(estado)
+    if "resuelto" in e or "archiv" in e:
+        return len(pasos) - 1
+    if "apelaci" in e:
+        return max(0, len(pasos) - 2)
+    if "audiencia" in e:
+        for i, (titulo, _claves) in enumerate(pasos):
+            if "audiencia" in _sin_acentos(titulo):
+                return i
+        return max(0, len(pasos) // 2)
+    if "estudio" in e:
+        return min(1, len(pasos) - 1)
+    return 0
+
+
+def _enriquecer_flujos(procesos, actuaciones):
+    """Agrega a cada proceso su flujograma, el paso actual y el siguiente paso."""
+    acts_por_proceso = {}
+    for a in actuaciones:
+        acts_por_proceso.setdefault(a["proceso_id"], []).append(a)
+
+    for p in procesos:
+        clave = _clave_flujo(p.get("tipo"))
+        pasos = FLUJOS_PROCESO[clave]
+        estado = (p.get("estado") or "").strip()
+        final = any(x in _sin_acentos(estado) for x in ("resuelto", "archiv"))
+        idx = _indice_estado_flujo(estado, pasos)
+        acts = acts_por_proceso.get(p["id"], [])
+        por_paso = {}
+        idx_act = -1
+        for a in acts:
+            texto = _sin_acentos(a.get("descripcion") or "")
+            # Una actuación puede mencionar varias etapas ("admisión de la
+            # demanda", "contestación de la demanda"). Nos quedamos con la más
+            # avanzada para que el flujograma no retroceda.
+            coincidencias = [i for i, (_titulo, claves) in enumerate(pasos)
+                             if any(c in texto for c in claves)]
+            if not coincidencias:
+                continue
+            i = max(coincidencias)
+            por_paso[i] = a
+            idx_act = max(idx_act, i)
+        if not final and idx_act >= idx:
+            idx = min(len(pasos) - 1, idx_act + 1)
+
+        flujo = []
+        for i, (titulo, _claves) in enumerate(pasos):
+            if final:
+                estado_paso = "done"
+            elif i < idx:
+                estado_paso = "done"
+            elif i == idx:
+                estado_paso = "now"
+            else:
+                estado_paso = "pending"
+            act = por_paso.get(i)
+            flujo.append({
+                "numero": i + 1,
+                "titulo": titulo,
+                "estado": estado_paso,
+                "fecha": (act.get("fecha") if act else ""),
+                "detalle": (act.get("descripcion") if act else ""),
+            })
+
+        p["flujo"] = flujo
+        p["flujo_clave"] = clave
+        p["flujo_nombre"] = _NOMBRES_FLUJO.get(clave, "General")
+        p["paso_actual"] = pasos[min(idx, len(pasos) - 1)][0]
+        siguiente = next((paso["titulo"] for paso in flujo
+                          if paso["estado"] == "pending"), "")
+        p["siguiente_paso"] = siguiente or "Proceso finalizado"
+    return procesos
+
+
 # Paleta de colores inspirada en la vista predeterminada de Power BI.
 _BI_COLORES = {
     "Trámite inicial": "#118DFF",
@@ -230,6 +417,9 @@ ICONOS_SVG = {
     "briefcase": '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M12 13v.01M2 9h20"/>',
     "gavel": '<path d="M14 13l-8.5 8.5a2.12 2.12 0 0 1-3-3L11 10M16 16l5-5M4 20l3.5-3.5M20 4l-8.5 8.5M18 6l-3-3 5-1 1 5-3-1z"/>',
     "chart": '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+    "calendar": '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2M8 19h2"/>',
+    "card": '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    "file": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     "building": '<path d="M3 21h18M5 21V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14M9 7h6M9 11h6M9 15h6M9 19h6"/>',
     "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     "star": '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
@@ -267,13 +457,13 @@ def requiere_cliente(funcion):
                 g.usuario = cliente
                 g.preview_cliente = True
                 return funcion(*args, **kwargs)
-        g.usuario = usuario
-        if not g.usuario or g.usuario["rol"] != "cliente":
-            return redirect(url_for("login"))
         # En modo vista previa se bloquean las acciones (POST) para no alterar datos
         if preview_uid and usuario and usuario.get("rol") == "admin":
             flash("Vista previa: no se pueden realizar cambios.", "aviso")
             return redirect(request.referrer or url_for("cliente_inicio"))
+        g.usuario = usuario
+        if not g.usuario or g.usuario["rol"] != "cliente":
+            return redirect(url_for("login"))
         return funcion(*args, **kwargs)
     return envoltura
 
@@ -1512,7 +1702,9 @@ def registro_asociacion():
 @app.route("/cliente/contrato")
 @requiere_cliente
 def cliente_contrato():
-    if not db.contratos_de_cliente(g.usuario["id"]):
+    # En vista previa no se generan contratos nuevos: el administrador solo
+    # debe ver lo que el cliente tiene realmente.
+    if not g.get("preview_cliente") and not db.contratos_de_cliente(g.usuario["id"]):
         _crear_contrato_cliente(g.usuario, g.usuario.get("tipo_servicio") or "Servicios jurídicos en general")
     contratos = db.contratos_de_cliente(g.usuario["id"])
     return render_template("cliente/contratos.html", usuario=g.usuario, contratos=contratos)
@@ -1538,6 +1730,9 @@ def cliente_contrato_firmar(cid):
         flash("Este contrato ya fue firmado digitalmente.", "error")
         return redirect(url_for("cliente_contrato_ver", cid=cid))
     acepto = request.form.get("acepto") == "1"
+    if request.form.get("confirmo") != "1":
+        flash("Debes confirmar que leíste y aceptas el contrato antes de firmar.", "error")
+        return redirect(url_for("cliente_contrato_ver", cid=cid))
     if acepto:
         nombre = (g.usuario.get("nombre") or "").strip()
         imagen = ""
@@ -1691,6 +1886,7 @@ def cliente_procesos():
         "JOIN procesos p ON p.id = a.proceso_id "
         "WHERE p.cliente_id = ? ORDER BY d.cargado_el ASC, d.id ASC",
         (g.usuario["id"],))
+    _enriquecer_flujos(procesos, actuaciones)
     return render_template("cliente/procesos.html", usuario=g.usuario,
                            solo_procesos=solo_procesos,
                            procesos=procesos, actuaciones=actuaciones,
@@ -1733,9 +1929,83 @@ def cliente_logo_archivo(nombre):
     return send_from_directory(LOGOS_DIR, nombre)
 
 
+@app.route("/cliente/cartera")
+@requiere_cliente
+def cliente_cartera():
+    """Cartera de la persona natural: solo balance de pagos y plan de cuotas."""
+    cartera = _cartera_cliente_con_estado(g.usuario["id"])
+    acuerdos = db.acuerdos_pago_de_cliente(g.usuario["id"])
+    for a in acuerdos:
+        a["cuotas"] = db.cuotas_de_acuerdo(a["id"])
+        a["saldo_plan"] = max(
+            0, float(a["monto_total"] or 0) -
+            sum(float(c["pagado"] or 0) for c in a["cuotas"]))
+    return render_template(
+        "cliente/cartera.html",
+        usuario=g.usuario,
+        cartera=cartera,
+        en_mora=_cliente_en_mora(g.usuario["id"]),
+        acuerdos=acuerdos,
+        comprobantes=db.comprobantes_de_cliente(g.usuario["id"]),
+        formas_pago=db.formas_pago_lista(solo_activas=True),
+        hoy=date.today())
+
+
+@app.route("/cliente/cartera/cuotas", methods=["POST"])
+@requiere_cliente
+def cliente_cuotas_solicitar():
+    cartera_id = request.form.get("cartera_id", type=int)
+    fila = next((r for r in _cartera_cliente_con_estado(g.usuario["id"])
+                 if r["id"] == cartera_id), None)
+    if not fila:
+        abort(404)
+    saldo = float(fila["valor_total"] or 0) - float(fila["pagado"] or 0)
+    if saldo <= 0:
+        flash("Ese servicio ya está pagado; no requiere plan de cuotas.", "aviso")
+        return redirect(url_for("cliente_cartera"))
+    try:
+        numero = int(request.form.get("numero_cuotas", "0") or 0)
+    except ValueError:
+        numero = 0
+    if numero < 2 or numero > 36:
+        flash("Elige entre 2 y 36 cuotas.", "error")
+        return redirect(url_for("cliente_cartera"))
+    pendientes = [a for a in db.acuerdos_pago_de_cliente(g.usuario["id"])
+                  if a["cartera_id"] == cartera_id and a["estado"] == "Pendiente"]
+    if pendientes:
+        flash("Ya tienes una solicitud de cuotas pendiente para este servicio.", "aviso")
+        return redirect(url_for("cliente_cartera"))
+    vigentes = [a for a in db.acuerdos_pago_de_cliente(g.usuario["id"])
+                if a["cartera_id"] == cartera_id and a["estado"] == "Autorizado"]
+    for a in vigentes:
+        cubierto = sum(float(c["pagado"] or 0) for c in db.cuotas_de_acuerdo(a["id"]))
+        if cubierto < float(a["monto_total"] or 0) - 0.01:
+            flash("Ya tienes un plan de cuotas autorizado y vigente para este servicio.", "aviso")
+            return redirect(url_for("cliente_cartera"))
+    primera = (request.form.get("primera_cuota") or "").strip() or \
+        _ahora().strftime("%Y-%m-%d")
+    db.acuerdo_pago_crear({
+        "cliente_id": g.usuario["id"],
+        "cartera_id": cartera_id,
+        "monto_total": saldo,
+        "numero_cuotas": numero,
+        "observacion": (request.form.get("observacion") or "").strip(),
+        "primera_cuota": primera})
+    db.interaccion_crear("cuotas",
+                         detalle="Solicitud de %d cuotas para %s" % (numero, fila["servicio"]),
+                         pagina="/cliente/cartera", sesion=_id_sesion())
+    flash("Solicitud enviada. La empresa revisará el plan y te avisará cuando lo autorice.", "exito")
+    return redirect(url_for("cliente_cartera"))
+
+
 @app.route("/cliente")
 @requiere_cliente
 def cliente_inicio():
+    # Las personas naturales tienen un portal de tres secciones: Contratos,
+    # Cartera y Trámites. Entran directamente a Contratos.
+    if (g.usuario.get("tipo_persona") or "natural") == "natural":
+        return redirect(url_for("cliente_contrato"))
+
     solo_procesos = es_asociacion(g.usuario)
     cartera = _cartera_cliente_con_estado(g.usuario["id"])
     en_mora = _cliente_en_mora(g.usuario["id"])
@@ -1796,15 +2066,17 @@ def _cliente_en_mora(cliente_id):
 @app.route("/cliente/cartera/comprobante", methods=["POST"])
 @requiere_cliente
 def cliente_comprobante_subir():
+    destino = "cliente_cartera" if (g.usuario.get("tipo_persona") or "natural") == "natural" \
+        else "cliente_inicio"
     archivo = request.files.get("archivo")
     if not archivo or not archivo.filename:
         flash("Selecciona el comprobante de pago para subir.", "error")
-        return redirect(url_for("cliente_inicio"))
+        return redirect(url_for(destino))
     original = os.path.basename(archivo.filename.replace("\\", "/"))
     ext = os.path.splitext(original)[1].lower()
     if ext not in EXTENSIONES_PERMITIDAS:
         flash("Formato no permitido. Usa PDF, DOC/DOCX, JPG o PNG.", "error")
-        return redirect(url_for("cliente_inicio"))
+        return redirect(url_for(destino))
     nombre_guardado = uuid.uuid4().hex + ext
     archivo.save(os.path.join(UPLOAD_DIR, nombre_guardado))
     cartera_id = request.form.get("cartera_id")
@@ -1821,7 +2093,7 @@ def cliente_comprobante_subir():
     _registrar_interaccion("pago",
                           detalle="Comprobante · $" + request.form.get("importe", ""))
     flash("Comprobante enviado. La administración lo validará en la jornada siguiente.", "exito")
-    return redirect(url_for("cliente_inicio"))
+    return redirect(url_for(destino))
 
 
 @app.route("/cliente/testimonio", methods=["POST"])
@@ -1878,6 +2150,7 @@ def admin_comprobante_validar(cid):
             "UPDATE cartera SET pagado = pagado + ?, actualizado_el = ? WHERE id = ?",
             (float(comp["importe"] or 0), _ahora().strftime("%Y-%m-%d %H:%M"),
              comp["cartera_id"]))
+        db.aplicar_pago_cuotas(comp["cartera_id"], float(comp["importe"] or 0))
     db.comprobante_estado(cid, "Validado", validador)
     flash("Comprobante validado. El abono se aplicó a la cartera.", "exito")
     return redirect(url_for("admin_cartera"))
@@ -6251,6 +6524,8 @@ def admin_cartera():
     catalogo, _indice = tarifas_conalbos.con_extras(extras, areas_propias)
     return render_template("admin/cartera.html", usuario=g.usuario, registros=registros,
                            solicitudes_oferta_pendientes=db.solicitudes_oferta_pendientes_admin(),
+                           acuerdos_pendientes=db.acuerdos_pago_pendientes_admin(),
+                           acuerdos_recientes=db.acuerdos_pago_todos(25),
                            clientes=db.clientes_todos(), cliente_id=cliente_id,
                            total_cartera=total_cartera, total_pagado=total_pagado,
                            total_saldo=total_cartera - total_pagado, vencidas=vencidas,
@@ -6394,6 +6669,50 @@ def admin_contratos_renumerar():
 def admin_cartera_eliminar(cid):
     db.cartera_eliminar(cid)
     flash("Registro de cartera eliminado.", "exito")
+    return redirect(url_for("admin_cartera"))
+
+
+@app.route("/admin/cartera/acuerdos/<int:aid>/resolver", methods=["POST"])
+@requiere_admin
+def admin_acuerdo_pago_resolver(aid):
+    """Autoriza o rechaza el pago diferido solicitado por un cliente."""
+    acuerdo = db.acuerdo_pago_por_id(aid)
+    if not acuerdo:
+        abort(404)
+    accion = request.form.get("accion", "")
+    respuesta = (request.form.get("respuesta") or "").strip()
+    if acuerdo["estado"] != "Pendiente":
+        flash("Esta solicitud ya fue revisada.", "aviso")
+        return redirect(url_for("admin_cartera"))
+    admin = g.usuario.get("nombre") or g.usuario.get("email") or "Administración"
+    if accion == "aprobar":
+        actual = db.cartera_por_id(acuerdo["cartera_id"])
+        saldo_actual = 0.0
+        if actual:
+            saldo_actual = max(0.0, float(actual["valor_total"] or 0) -
+                               float(actual["pagado"] or 0))
+        if saldo_actual <= 0.01:
+            db.acuerdo_pago_resolver(aid, "Rechazado",
+                                     respuesta or "El servicio ya fue pagado.", admin)
+            flash("El servicio ya está pagado; la solicitud se cerró como rechazada.", "aviso")
+            return redirect(url_for("admin_cartera"))
+        # El plan cubre el saldo vigente al momento de autorizar, no el que
+        # existía cuando el cliente envió la solicitud.
+        monto = min(float(acuerdo["monto_total"] or 0), saldo_actual)
+        if monto <= 0:
+            monto = saldo_actual
+        db.ejecutar("UPDATE acuerdos_pago SET monto_total = ? WHERE id = ?", (monto, aid))
+        db.acuerdo_pago_resolver(aid, "Autorizado", respuesta, admin)
+        db.cuotas_crear_para_acuerdo(
+            aid, monto, acuerdo["numero_cuotas"], acuerdo["primera_cuota"])
+        flash("Plan de cuotas autorizado. El cliente ya puede consultar su calendario de pagos.",
+              "exito")
+    elif accion == "rechazar":
+        db.acuerdo_pago_resolver(aid, "Rechazado", respuesta, admin)
+        flash("Solicitud de cuotas rechazada. Puedes explicar el motivo en la respuesta.",
+              "exito")
+    else:
+        flash("Acción no reconocida.", "error")
     return redirect(url_for("admin_cartera"))
 
 

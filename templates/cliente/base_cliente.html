@@ -14,10 +14,15 @@
 </head>
 <body>
 {% set yo = usuario if usuario is defined and usuario else None %}
+{% set es_natural = (yo and ((yo.tipo_persona or 'natural') == 'natural')) %}
 {% set migas = {
-  'cliente_inicio': 'Mis procesos',
-  'cliente_contrato': 'Mi contrato',
-  'cliente_contratos': 'Contratos'
+  'cliente_inicio': 'Inicio',
+  'cliente_cartera': 'Cartera',
+  'cliente_contrato': 'Contratos',
+  'cliente_contratos': 'Contratos',
+  'cliente_procesos': 'Trámites o procesos',
+  'cliente_servicios': 'Solicitud de oferta',
+  'cliente_logo': 'Mi logo'
 } %}
 {% set mig = migas.get(request.endpoint, 'Inicio') %}
 
@@ -42,21 +47,33 @@
       <div class="ix-group" data-ix-group>
         <button class="ix-group-toggle" type="button" aria-expanded="true">Principal <svg class="ix-ico"><use href="#i-chevron"></use></svg></button>
         <div class="ix-group-links">
-          <a class="ix-link" href="{{ url_for('cliente_inicio') }}#estado-cuenta" data-ix-text="cartera pagos servicios">
+          {% if es_natural %}
+          <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('cliente_contrato') }}" href="{{ url_for('cliente_contrato') }}" data-ix-text="contratos firma documento">
+            <svg class="ix-ico"><use href="#i-file"></use></svg><span>Contratos</span>
+          </a>
+          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_cartera' }}" href="{{ url_for('cliente_cartera') }}" data-ix-text="cartera pagos balance cuotas">
             <svg class="ix-ico"><use href="#i-card"></use></svg><span>Cartera</span>
           </a>
-          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_procesos' }}" href="{{ url_for('cliente_procesos') }}" data-ix-text="tramites procesos casos">
-            <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Trámites o procesos</span>
+          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_procesos' }}" href="{{ url_for('cliente_procesos') }}" data-ix-text="tramites procesos flujograma">
+            <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Trámites y procesos</span>
           </a>
-          <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('cliente_contrato') }}" href="{{ url_for('cliente_contrato') }}" data-ix-text="contrato documento">
-            <svg class="ix-ico"><use href="#i-file"></use></svg><span>Mi contrato</span>
+          {% else %}
+          <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('cliente_contrato') }}" href="{{ url_for('cliente_contrato') }}" data-ix-text="contratos firma documento">
+            <svg class="ix-ico"><use href="#i-file"></use></svg><span>Contratos</span>
+          </a>
+          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_cartera' or request.endpoint == 'cliente_inicio' }}" href="{{ url_for('cliente_cartera') }}" data-ix-text="cartera pagos balance cuotas">
+            <svg class="ix-ico"><use href="#i-card"></use></svg><span>Cartera</span>
+          </a>
+          <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_procesos' }}" href="{{ url_for('cliente_procesos') }}" data-ix-text="tramites procesos flujograma">
+            <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Trámites y procesos</span>
           </a>
           <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_servicios' }}" href="{{ url_for('cliente_servicios') }}" data-ix-text="servicios oferta">
-            <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Solicitud de oferta</span>
+            <svg class="ix-ico"><use href="#i-mail"></use></svg><span>Solicitud de oferta</span>
           </a>
           <a class="ix-link {{ 'activo' if request.endpoint == 'cliente_logo' }}" href="{{ url_for('cliente_logo') }}" data-ix-text="logo empresa">
-            <svg class="ix-ico"><use href="#i-file"></use></svg><span>Mi logo</span>
+            <svg class="ix-ico"><use href="#i-building"></use></svg><span>Mi logo</span>
           </a>
+          {% endif %}
         </div>
       </div>
 
@@ -127,7 +144,7 @@
         {% endwith %}
         {% if session.get('preview_uid') %}
 <div class="notas aviso" style="margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412">
-  <b>Vista previa (solo lectura).</b> Estás viendo el portal del cliente. 
+  <b>Vista previa (solo lectura).</b> Estás viendo el portal del cliente.
   <a href="{{ url_for('cliente_salir_preview') }}" style="color:#9a3412;text-decoration:underline;margin-left:8px">Salir de vista previa</a>
 </div>
 {% endif %}

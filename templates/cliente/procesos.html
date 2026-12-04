@@ -1,106 +1,161 @@
 {% extends "cliente/base_cliente.html" %}
-{% block titulo %}Trámites o procesos — Derechos On{% endblock %}
+{% block titulo %}Trámites y procesos — Derechos On{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portal_procesos.css') }}?v=3">
+{% endblock %}
 {% block contenido %}
-<h1>Consulta de trámites y procesos</h1>
-<p class="sub">Vista estilo Rama Judicial: radicado, despacho, estado y actuaciones realizadas.</p>
-
-{% if procesos %}
-<div class="table-wrap" style="margin-bottom:24px">
-  <table class="ec-table">
-    <thead>
-      <tr>
-        <th>Radicado / Caso</th>
-        <th>Despacho</th>
-        <th>Tipo</th>
-        <th>Estado</th>
-        <th>Avance</th>
-        <th>Última actuación</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for p in procesos %}
-    {% set acts = actuaciones|selectattr('proceso_id', 'equalto', p.id)|list %}
-    <tr>
-      <td><b>{{ p.titulo }}</b><br><small class="ec-muted">{{ p.fecha_apertura }}</small></td>
-      <td>{{ p.despacho or 'Por asignar' }}</td>
-      <td>{{ p.tipo }}</td>
-      <td>
-        {% if p.estado == 'Resuelto a favor' %}<span class="badge favor">Resuelto a favor</span>
-        {% elif p.estado == 'Resuelto en contra' %}<span class="badge vencida">Resuelto en contra</span>
-        {% elif p.estado == 'Archivado' %}<span class="badge archivado">Archivado</span>
-        {% else %}<span class="badge tramite">{{ p.estado }}</span>{% endif %}
-      </td>
-      <td><span class="ec-bar sm"><i style="width:{{ p.avance }}%"></i></span> <small class="ec-muted">{{ p.avance }}%</small></td>
-      <td>{% if acts %}{{ acts[-1].fecha }}{% else %}—{% endif %}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-
-<h2 style="margin:18px 0 10px">Detalle de procesos</h2>
-{% for p in procesos %}
-<div class="panel-form" style="margin-bottom:18px" id="proceso-{{ p.id }}">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-    <h3 style="margin:0">{{ p.titulo }}</h3>
-    <span class="badge {{ p.estado|estado_clase }}">{{ p.estado }}</span>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
-    <div class="pp-meta-item"><span class="pp-meta-lab">Radicado</span><b>{{ p.titulo }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Despacho</span><b>{{ p.despacho or 'Por asignar' }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Tipo</span><b>{{ p.tipo }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Abogado</span><b>{{ p.abogado_nombre or 'Por asignar' }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Apertura</span><b>{{ p.fecha_apertura }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Última actualización</span><b>{{ p.fecha_actualizacion[:10] }}</b></div>
-    <div class="pp-meta-item"><span class="pp-meta-lab">Avance</span><b>{{ p.avance }}%</b></div>
-  </div>
-  {% if p.descripcion %}<p class="desc" style="margin:8px 0">{{ p.descripcion }}</p>{% endif %}
-  {% if p.notas %}<div class="pp-nota" style="margin:8px 0"><b>Comentario del equipo:</b> {{ p.notas }}</div>{% endif %}
-  {% set acts = actuaciones|selectattr('proceso_id', 'equalto', p.id)|list %}
-  {% if acts %}
-  <details open>
-    <summary class="pp-toggle">Actuaciones realizadas ({{ acts|length }})</summary>
-    <ol class="timeline">
-      {% for a in acts %}
-      <li class="tl-item">
-        <span class="tl-fecha">{{ a.fecha }}</span>
-        <div class="tl-body">
-          <span class="tl-desc">{{ a.descripcion }}</span>
-          {% set adj = documentos|selectattr('actuacion_id', 'equalto', a.id)|list %}
-          {% if adj %}<small class="ec-muted">Adjuntos: {{ adj|length }}</small>{% endif %}
-        </div>
-      </li>
-      {% endfor %}
-    </ol>
-  </details>
-  {% else %}
-  <p class="sub">Aún no hay actuaciones registradas.</p>
-  {% endif %}
-</div>
-{% endfor %}
-
-{% else %}
-<div class="vacio" style="padding:26px 20px">
-  <p style="margin:0">Aún no tienes trámites o procesos registrados.</p>
-</div>
-{% endif %}
-
-{% if abogados %}
-<div class="panel-form" style="margin-top:24px">
-  <h2 style="margin:0 0 6px">Nuestro equipo de abogados</h2>
-  <p class="sub" style="margin:0 0 14px">Profesionales de talla mundial a tu servicio.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
-    {% for a in abogados if a.activo %}
-    <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 14px rgba(10,45,134,.06);display:flex;gap:12px;align-items:center">
-      <span class="icono" style="width:44px;height:44px;font-size:1.1rem;background:linear-gradient(135deg,var(--blue-800),var(--blue-600));color:#fff;border-radius:10px;display:grid;place-items:center">{{ 'scale'|icono_svg|safe }}</span>
-      <div>
-        <b style="display:block">{{ a.nombre }}</b>
-        <small class="ec-muted">{{ a.especialidad or 'Abogado' }}</small>
-        {% if a.tarjeta_profesional %}<br><small class="ec-muted">{{ a.tarjeta_profesional }}</small>{% endif %}
-      </div>
+<section class="pp-main pc-page">
+  <div class="pc-page-head">
+    <div>
+      <span class="pc-eyebrow">{{ 'scale'|icono_svg|safe }} Trámites y procesos</span>
+      <h1>El avance de tu caso, paso a paso</h1>
+      <p>Cada proceso tiene un flujograma propio según su tipo. El avance se actualiza con el estado del caso y con las actuaciones que registra tu abogado o la administración.</p>
     </div>
+    <div class="pc-page-badge {{ 'ok' if procesos else 'warn' }}">
+      <b>{{ procesos|length }}</b>
+      <span>{{ 'proceso activo' if procesos|length == 1 else 'procesos registrados' }}</span>
+    </div>
+  </div>
+
+  {% if procesos %}
+  {% set tipos = procesos|map(attribute='flujo_nombre')|unique|list %}
+  <div class="flujo-filtros" role="group" aria-label="Filtrar procesos por tipo">
+    <button type="button" class="flujo-chip activo" data-flujo-filtro="todos">Todos</button>
+    {% for t in tipos %}
+    <button type="button" class="flujo-chip" data-flujo-filtro="{{ t }}">{{ t }}</button>
     {% endfor %}
   </div>
-</div>
-{% endif %}
+
+  <div class="pc-process-list" id="pcProcesos">
+    {% for p in procesos %}
+    <article class="pc-process" data-tipo="{{ p.flujo_nombre }}">
+      <div class="pc-process-head">
+        <div>
+          <span class="pc-process-lab">Caso #{{ p.id }} · {{ p.flujo_nombre }}</span>
+          <h2>{{ p.titulo }}</h2>
+          <div class="pp-card-tags">
+            <span class="badge {{ p.estado|estado_clase }}">{{ p.estado }}</span>
+            <span class="pp-chip">{{ 'building'|icono_svg|safe }} {{ p.despacho or 'Despacho por asignar' }}</span>
+            <span class="pp-chip">{{ 'users'|icono_svg|safe }} {{ p.abogado_nombre or 'Abogado por asignar' }}</span>
+          </div>
+        </div>
+        <div class="pc-process-progress">
+          <b>{{ p.avance }}%</b>
+          <span>avance</span>
+          <i><em style="width:{{ p.avance }}%"></em></i>
+        </div>
+      </div>
+
+      <div class="pp-meta">
+        <div class="pp-meta-item"><span class="pp-meta-lab">Tipo de proceso</span><b>{{ p.tipo or p.flujo_nombre }}</b></div>
+        <div class="pp-meta-item"><span class="pp-meta-lab">Apertura</span><b>{{ p.fecha_apertura }}</b></div>
+        <div class="pp-meta-item"><span class="pp-meta-lab">Última actualización</span><b>{{ p.fecha_actualizacion[:10] }}</b></div>
+        <div class="pp-meta-item"><span class="pp-meta-lab">Etapa actual</span><b>{{ p.paso_actual }}</b></div>
+      </div>
+
+      {% if p.descripcion %}<p class="desc">{{ p.descripcion }}</p>{% endif %}
+      {% if p.notas %}<div class="pp-nota"><b>Comentario del equipo:</b> {{ p.notas }}</div>{% endif %}
+
+      <div class="flujo-wrap">
+        <div class="flujo-title">
+          <h3>Flujograma del proceso</h3>
+          <span>Ruta {{ p.flujo_nombre|lower }}</span>
+        </div>
+        <div class="flujo" aria-label="Flujograma de {{ p.titulo }}">
+          {% for paso in p.flujo %}
+          <div class="flujo-paso {{ paso.estado }}">
+            <div class="flujo-nodo">
+              {% if paso.estado == 'done' %}✓{% else %}{{ paso.numero }}{% endif %}
+            </div>
+            <div class="flujo-body">
+              <b>{{ paso.titulo }}</b>
+              {% if paso.fecha %}<span class="flujo-fecha">{{ paso.fecha }}</span>{% endif %}
+              {% if paso.detalle %}<p>{{ paso.detalle }}</p>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="flujo-next">
+          <span>Siguiente paso</span>
+          <b>{{ p.siguiente_paso }}</b>
+        </div>
+      </div>
+
+      {% set acts = actuaciones|selectattr('proceso_id', 'equalto', p.id)|list %}
+      {% if acts %}
+      <details class="pp-sec" open>
+        <summary class="pp-toggle">Actuaciones y movimientos ({{ acts|length }})</summary>
+        <ol class="timeline">
+          {% for a in acts|reverse %}
+          <li class="tl-item">
+            <span class="tl-fecha">{{ a.fecha }}</span>
+            <div class="tl-body">
+              <span class="tl-desc">{{ a.descripcion }}</span>
+              {% set adj = documentos|selectattr('actuacion_id', 'equalto', a.id)|list %}
+              {% if adj %}
+              <div class="adjuntos">
+                {% for d in adj %}
+                <a class="adjunto" href="{{ url_for('ver_documento', did=d.id) }}" target="_blank">{{ d.nombre_archivo or ('Documento ' ~ d.id) }}</a>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </details>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <p class="flujo-vacio" id="flujoVacio" hidden>No hay procesos de ese tipo.</p>
+  {% else %}
+  <div class="vacio" style="padding:34px 24px">
+    <p style="font-size:1.05rem;margin:0 0 6px"><b>Aún no tienes procesos registrados.</b></p>
+    <p style="margin:0">Cuando nuestro equipo abra un caso a tu nombre, aquí verás su flujograma y el avance de cada etapa.</p>
+  </div>
+  {% endif %}
+
+  {% if abogados %}
+  <section class="pp-panel" style="margin-top:26px">
+    <h2 style="margin-bottom:4px">Nuestro equipo de abogados</h2>
+    <p class="sub" style="margin:0 0 14px">Profesionales que acompañan tu proceso.</p>
+    <div class="pc-lawyers">
+      {% for a in abogados if a.activo %}
+      <div class="pc-lawyer">
+        <span class="pc-lawyer-ico">{{ 'scale'|icono_svg|safe }}</span>
+        <div>
+          <b>{{ a.nombre }}</b>
+          <small>{{ a.especialidad or 'Abogado' }}</small>
+          {% if a.tarjeta_profesional %}<small>{{ a.tarjeta_profesional }}</small>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const chips = document.querySelectorAll('[data-flujo-filtro]');
+  const cards = document.querySelectorAll('#pcProcesos .pc-process');
+  const vacio = document.getElementById('flujoVacio');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.remove('activo'); });
+      chip.classList.add('activo');
+      const filtro = chip.getAttribute('data-flujo-filtro');
+      let visibles = 0;
+      cards.forEach(function (card) {
+        const ok = filtro === 'todos' || card.getAttribute('data-tipo') === filtro;
+        card.hidden = !ok;
+        if (ok) visibles++;
+      });
+      if (vacio) vacio.hidden = visibles > 0;
+    });
+  });
+})();
+</script>
 {% endblock %}

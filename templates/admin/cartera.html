@@ -4,6 +4,69 @@
 <h1>Cartera de clientes</h1>
 <p class="sub">Estado de cartera por cliente y servicio. El saldo y el estado se calculan automáticamente.</p>
 
+{% if acuerdos_pendientes %}
+<div class="panel-form" style="border:1px solid #f3dfb1;background:#fffaf0;margin-bottom:22px">
+  <h3>Solicitudes de pago a cuotas por autorizar</h3>
+  <p class="sub">El cliente propone diferir el saldo de un servicio. Autoriza para generar el calendario de cuotas o rechaza indicando el motivo.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Cliente</th><th>Servicio / saldo</th><th>Plan propuesto</th><th>Primera cuota</th><th>Observación</th><th>Decisión</th></tr></thead>
+      <tbody>
+      {% for a in acuerdos_pendientes %}
+        <tr>
+          <td><b>{{ a.cliente }}</b><br><small style="color:var(--muted)">{{ a.correo_cliente }}</small></td>
+          <td>{{ a.servicio }}<br><small style="color:var(--muted)">Saldo: ${{ a.monto_total|cop }}</small></td>
+          <td><b>{{ a.numero_cuotas }} cuotas</b></td>
+          <td>{{ a.primera_cuota }}</td>
+          <td style="max-width:240px">{{ a.observacion or '—' }}</td>
+          <td style="min-width:280px">
+            <form method="post" action="{{ url_for('admin_acuerdo_pago_resolver', aid=a.id) }}" style="display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap">
+              <input type="hidden" name="accion" value="aprobar">
+              <input name="respuesta" placeholder="Respuesta (opcional)" style="flex:1;min-width:120px">
+              <button class="btn btn-sm btn-navy" type="submit">Autorizar plan</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_acuerdo_pago_resolver', aid=a.id) }}" style="display:flex;gap:6px;align-items:center;margin:0;flex-wrap:wrap">
+              <input type="hidden" name="accion" value="rechazar">
+              <input name="respuesta" placeholder="Motivo del rechazo (opcional)" style="flex:1;min-width:120px">
+              <button class="btn btn-sm btn-danger" type="submit">Rechazar</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if acuerdos_recientes %}
+<details class="panel-form" style="margin-bottom:22px">
+  <summary style="cursor:pointer;font-weight:700;color:var(--blue-900)">Historial de planes de pago ({{ acuerdos_recientes|length }})</summary>
+  <div class="table-wrap" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Cliente</th><th>Servicio</th><th>Cuotas</th><th>Monto</th><th>Solicitado</th><th>Estado</th><th>Respuesta</th></tr></thead>
+      <tbody>
+      {% for a in acuerdos_recientes %}
+        <tr>
+          <td>{{ a.cliente }}</td>
+          <td>{{ a.servicio }}</td>
+          <td>{{ a.numero_cuotas }}</td>
+          <td>${{ a.monto_total|cop }}</td>
+          <td>{{ a.creado_el[:10] }}</td>
+          <td>
+            {% if a.estado == 'Autorizado' %}<span class="badge favor">Autorizado</span>
+            {% elif a.estado == 'Rechazado' %}<span class="badge vencida">Rechazado</span>
+            {% else %}<span class="badge tramite">Pendiente</span>{% endif %}
+          </td>
+          <td>{{ a.respuesta or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}
+
 {% set JS_TARIFAS = [] %}
 {% for t in tarifario %}
   {% set _ = JS_TARIFAS.append({

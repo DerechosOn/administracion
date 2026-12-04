@@ -1,55 +1,100 @@
 {% extends "cliente/base_cliente.html" %}
-{% block titulo %}Mi contrato — Derechos On{% endblock %}
+{% block titulo %}Contratos — Derechos On{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portal_procesos.css') }}?v=3">
+{% endblock %}
 {% block contenido %}
-<div class="dash">
-  <aside class="dash-side">
-    <a class="brand" href="{{ url_for('inicio') }}"><img class="brand-logo" src="{{ url_for('static', filename='img/logo.png') }}?v=2" alt="Derechos On"></a>
-    <div class="usuario">
-      <b>{{ usuario.nombre }}</b>
-      <span>{{ usuario.email }}</span>
+<section class="pp-main pc-page">
+  <div class="pc-page-head">
+    <div>
+      <span class="pc-eyebrow">{{ 'book'|icono_svg|safe }} Contratos</span>
+      <h1>Contratos y firma electrónica</h1>
+      <p>Genera, revisa y suscribe tus contratos con la firma electrónica de Derechos On. Cada firma queda protegida con una huella de verificación SHA-256 conforme a la Ley 527 de 1999.</p>
     </div>
-    <nav>
-      <a href="{{ url_for('inicio') }}">Inicio</a>
-      <a href="{{ url_for('cliente_inicio') }}">Mis procesos</a>
-      <a href="#si" class="activo">Mi contrato</a>
-      <a href="{{ url_for('salir') }}">Cerrar sesión</a>
-    </nav>
-    <div class="foot">Versión cliente · Datos confidenciales protegidos</div>
-  </aside>
+    {% set pendientes = contratos|rejectattr('firmado_el')|list %}
+    <div class="pc-page-badge {{ 'ok' if not pendientes else 'warn' }}">
+      <b>{{ pendientes|length }}</b>
+      <span>{{ 'contrato por firmar' if pendientes|length == 1 else 'contratos por firmar' }}</span>
+    </div>
+  </div>
 
-  <section class="dash-main">
-    <h1>Mi contrato</h1>
-    <p class="sub">Contrato electrónico de prestación de servicios jurídicos. Puedes imprimirlo o guardarlo; su validez se rige por la Ley 527 de 1999.</p>
-
+  {% if contratos %}
+  <div class="pc-contracts">
     {% for c in contratos %}
-    <article class="proceso">
-      <div class="proceso-head">
-        <h3>{{ c.servicio or 'Servicios jurídicos' }}</h3>
+    <article class="pc-contract-card {{ 'firmado' if c.firmado_el else 'pendiente' }}">
+      <div class="pc-contract-top">
+        <div class="pc-contract-id">
+          <span class="pc-contract-ico">{{ 'book'|icono_svg|safe }}</span>
+          <div>
+            <span class="pc-contract-lab">Contrato N.º {{ c.numero }}</span>
+            <h2>{{ c.servicio or 'Servicios jurídicos' }}</h2>
+            <p>{{ c.ciudad }} · Generado el {{ c.creado_el|fecha_es }}</p>
+          </div>
+        </div>
         {% if c.firmado_el %}
-        <span class="badge favor">Firmado</span>
+        <span class="badge favor">Firmado electrónicamente</span>
         {% else %}
         <span class="badge tramite">Pendiente de firma</span>
         {% endif %}
       </div>
-      <div class="proceso-meta">
-        <span>Referencia: <b>{{ c.numero }}</b></span>
-        <span>Fecha de generación: <b>{{ c.creado_el|fecha_es }}</b></span>
-        <span>Ciudad: <b>{{ c.ciudad }}</b></span>
-        {% if c.firmado_el %}<span>Firmado el: <b>{{ c.firmado_el|fecha_es }}</b></span>{% endif %}
+
+      {% if c.firmado_el %}
+      <div class="pc-sign-cert">
+        <div class="pc-sign-cert-head">
+          <span class="pc-sign-check">✓</span>
+          <div>
+            <b>Contrato suscrito</b>
+            <span>Firma electrónica generada por la plataforma Derechos On</span>
+          </div>
+        </div>
+        <dl class="pc-sign-data">
+          <div><dt>Firmante</dt><dd>{{ c.firma_nombre }}</dd></div>
+          <div><dt>Fecha y hora</dt><dd>{{ c.firmado_el }}</dd></div>
+          <div><dt>Lugar</dt><dd>{{ c.ciudad }}, Colombia</dd></div>
+        </dl>
+        {% if c.huella %}
+        <div class="pc-huella">
+          <span>Huella de verificación SHA-256</span>
+          <code>{{ c.huella }}</code>
+        </div>
+        {% endif %}
       </div>
-      <p class="desc">Documento generado electrónicamente al momento de tu registro, con plena validez conforme a la Ley 527 de 1999 (mensajes de datos) y la Ley 1581 de 2012 (protección de datos personales).</p>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <a class="btn btn-navy" href="{{ url_for('cliente_contrato_ver', cid=c.id) }}" target="_blank">Ver e imprimir contrato</a>
+      {% else %}
+      <div class="pc-sign-pending">
+        <div>
+          <b>Tu contrato está listo para firmar.</b>
+          <span>La firma se genera automáticamente con tu nombre, la fecha, la hora y una huella digital única. No necesitas dibujar nada.</span>
+        </div>
+        <form method="post" action="{{ url_for('cliente_contrato_firmar', cid=c.id) }}" class="pc-sign-form">
+          <input type="hidden" name="acepto" value="1">
+          <label class="pc-check">
+            <input type="checkbox" name="confirmo" value="1" required>
+            <span>He leído y acepto el contrato.</span>
+          </label>
+          <button type="submit" class="btn btn-navy">Firmar electrónicamente</button>
+        </form>
+      </div>
+      {% endif %}
+
+      <div class="pc-contract-actions">
+        <a class="btn btn-outline" href="{{ url_for('cliente_contrato_ver', cid=c.id) }}" target="_blank">Ver e imprimir contrato</a>
         {% if not c.firmado_el %}
-        <a class="btn btn-outline" href="{{ url_for('cliente_contrato_ver', cid=c.id) }}#firma">Firmar digitalmente</a>
+        <a class="btn btn-ghost" href="{{ url_for('cliente_contrato_ver', cid=c.id) }}#firma">Revisar antes de firmar</a>
         {% endif %}
       </div>
     </article>
-    {% else %}
-    <div class="vacio">
-      <p style="margin:0">Aún no tienes un contrato generado. Se creará automáticamente cuando completes tu registro con el tipo de servicio.</p>
-    </div>
     {% endfor %}
-  </section>
-</div>
+  </div>
+  {% else %}
+  <div class="vacio" style="padding:34px 24px">
+    <p style="margin:0 0 6px"><b>Aún no tienes un contrato generado.</b></p>
+    <p style="margin:0">Se creará automáticamente cuando completes tu registro con el tipo de servicio.</p>
+  </div>
+  {% endif %}
+
+  <div class="pc-legal-note">
+    <b>Validez de la firma electrónica.</b>
+    La firma se asocia a tu contrato mediante una huella SHA-256 que identifica el documento, el firmante, la fecha y la hora de suscripción. Este mecanismo cumple los requisitos de los mensajes de datos y la firma electrónica de la Ley 527 de 1999.
+  </div>
+</section>
 {% endblock %}

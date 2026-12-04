@@ -1,0 +1,289 @@
+{% extends "cliente/base_cliente.html" %}
+{% block titulo %}Cartera — Derechos On{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portal_procesos.css') }}?v=3">
+{% endblock %}
+{% block contenido %}
+<section class="pp-main pc-page">
+  {% set total_valor = cartera|sum(attribute='valor_total') %}
+  {% set total_pagado = cartera|sum(attribute='pagado') %}
+  {% set total_saldo = total_valor - total_pagado %}
+  {% set pct_total = (total_pagado / total_valor * 100) if total_valor else 0 %}
+
+  <div class="pc-page-head">
+    <div>
+      <span class="pc-eyebrow">{{ 'chart'|icono_svg|safe }} Cartera</span>
+      <h1>Balance de pagos</h1>
+      <p>Consulta cuánto has pagado, cuánto falta y solicita un plan de cuotas. La empresa debe autorizar el diferido antes de que empiece a regir.</p>
+    </div>
+    <div class="pc-page-badge {{ 'danger' if en_mora else ('ok' if total_saldo <= 0 else 'warn') }}">
+      <b>{{ '$' ~ (total_saldo|pesos) if total_saldo > 0 else 'Al día' }}</b>
+      <span>{{ 'saldo pendiente' if total_saldo > 0 else 'sin saldo pendiente' }}</span>
+    </div>
+  </div>
+
+  {% if en_mora %}
+  <div class="cc-alert danger">
+    <b>Tienes un saldo vencido.</b> Regulariza tu pago o solicita un plan de cuotas para que la empresa lo autorice.
+  </div>
+  {% endif %}
+
+  <div class="cc-balance">
+    <div class="ec-resumen">
+      <div class="ec-resumen-nums">
+        <div class="ec-num"><span>Total facturado</span><b>${{ total_valor|pesos }}</b></div>
+        <div class="ec-num verde"><span>Pagado a la fecha</span><b>${{ total_pagado|pesos }}</b></div>
+        <div class="ec-num rojo"><span>Saldo pendiente</span><b>${{ total_saldo|pesos }}</b></div>
+      </div>
+      <div class="ec-resumen-bar">
+        <span class="ec-bar"><i style="width:{{ pct_total }}%"></i></span>
+        <b>{{ pct_total|round(1) }}%</b>
+        <span class="ec-muted">pagado del total</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pc-section-head">
+    <span class="pc-eyebrow">{{ 'briefcase'|icono_svg|safe }} Servicios</span>
+    <h2>Saldo por servicio</h2>
+    <p>Solo se muestra el balance de pagos de cada servicio.</p>
+  </div>
+
+  {% if cartera %}
+  <p class="cc-scroll-hint">Desliza la tabla para ver todas las columnas.</p>
+  <div class="table-wrap cc-table-wrap">
+    <table class="ec-table">
+      <thead>
+        <tr><th>Servicio</th><th>Valor</th><th>Pagado</th><th>Saldo</th><th>Vence</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        {% for r in cartera %}
+        <tr>
+          <td><b>{{ r.servicio }}</b>{% if r.descripcion %}<br><small class="ec-muted">{{ r.descripcion }}</small>{% endif %}</td>
+          <td>${{ r.valor_total|pesos }}</td>
+          <td class="cc-positivo">${{ r.pagado|pesos }}</td>
+          <td><b class="{{ 'cc-negativo' if r.saldo > 0 else 'cc-positivo' }}">${{ r.saldo|pesos }}</b></td>
+          <td>{{ r.vencimiento or '—' }}</td>
+          <td>
+            {% if r.estado == 'Pagada' %}<span class="badge favor">Pagada</span>
+            {% elif r.estado == 'Vencida' %}<span class="badge vencida">Vencida</span>
+            {% elif r.estado == 'Al día' %}<span class="badge estudio">Al día</span>
+            {% else %}<span class="badge tramite">Por pagar</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vacio" style="padding:30px 22px">
+    <p style="margin:0">Aún no tienes servicios facturados. Cuando la administración registre tu cartera, el balance aparecerá aquí.</p>
+  </div>
+  {% endif %}
+
+  <div class="pc-section-head">
+    <span class="pc-eyebrow">{{ 'calendar'|icono_svg|safe }} Diferir pago</span>
+    <h2>Planes de pago a cuotas</h2>
+    <p>Solicita diferir el saldo de un servicio. La empresa revisará la propuesta y, si la autoriza, podrás consultar el calendario de cuotas.</p>
+  </div>
+
+  {% if cartera %}
+  <div class="cc-plans">
+    {% for r in cartera if r.saldo > 0 %}
+    {% set planes = acuerdos|selectattr('cartera_id', 'equalto', r.id)|list %}
+    {% set pendiente = planes|selectattr('estado', 'equalto', 'Pendiente')|list %}
+    {% set autorizado = planes|selectattr('estado', 'equalto', 'Autorizado')|list %}
+    <div class="cc-plan-card">
+      <div class="cc-plan-head">
+        <div>
+          <span class="cc-plan-lab">Servicio</span>
+          <b>{{ r.servicio }}</b>
+          <small>Saldo disponible para diferir: ${{ r.saldo|pesos }}</small>
+        </div>
+        {% if autorizado %}
+        <span class="badge favor">Plan autorizado</span>
+        {% elif pendiente %}
+        <span class="badge tramite">En revisión</span>
+        {% else %}
+        <span class="badge estudio">Sin plan</span>
+        {% endif %}
+      </div>
+
+      {% if pendiente %}
+      {% set p = pendiente[0] %}
+      <div class="cc-plan-note">
+        <b>Solicitud enviada.</b> Propusiste {{ p.numero_cuotas }} cuotas por ${{ p.monto_total|pesos }}. La empresa aún no la ha autorizado.
+      </div>
+      {% endif %}
+
+      {% if autorizado %}
+      {% for a in autorizado %}
+      <div class="cc-plan-approved">
+        <div class="cc-plan-approved-head">
+          <b>{{ a.numero_cuotas }} cuotas</b>
+          <span>${{ a.monto_total|pesos }} · primera cuota {{ a.primera_cuota }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="ec-table cc-cuotas">
+            <thead><tr><th>Cuota</th><th>Vence</th><th>Valor</th><th>Pagado</th><th>Estado</th></tr></thead>
+            <tbody>
+              {% for q in a.cuotas %}
+              <tr>
+                <td>{{ q.numero }}</td>
+                <td>{{ q.vencimiento }}</td>
+                <td>${{ q.valor|pesos }}</td>
+                <td>${{ q.pagado|pesos }}</td>
+                <td>
+                  {% if q.estado == 'Pagada' %}<span class="badge favor">Pagada</span>
+                  {% elif q.estado == 'Abono' %}<span class="badge estudio">Abono</span>
+                  {% else %}<span class="badge tramite">Pendiente</span>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if not pendiente and not autorizado %}
+      <details class="cc-plan-form">
+        <summary class="btn btn-outline">Solicitar pago a cuotas</summary>
+        <form method="post" action="{{ url_for('cliente_cuotas_solicitar') }}">
+          <input type="hidden" name="cartera_id" value="{{ r.id }}">
+          <div class="form-row">
+            <div class="campo">
+              <label>Número de cuotas</label>
+              <select name="numero_cuotas" required>
+                {% for n in [2,3,4,5,6,8,10,12,18,24,36] %}
+                <option value="{{ n }}" {{ 'selected' if n == 6 }}>{{ n }} cuotas</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="campo">
+              <label>Primera cuota</label>
+              <input type="date" name="primera_cuota" value="{{ hoy.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="campo" style="flex:2">
+              <label>Observación (opcional)</label>
+              <input name="observacion" maxlength="300" placeholder="Ej. solicito iniciar en la próxima quincena">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy">Enviar solicitud a la empresa</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if acuerdos %}
+  <div class="cc-history">
+    <h3>Historial de solicitudes</h3>
+    {% for a in acuerdos %}
+    <div class="cc-history-row">
+      <div>
+        <b>{{ a.servicio }}</b>
+        <span>{{ a.numero_cuotas }} cuotas · ${{ a.monto_total|pesos }} · solicitado el {{ a.creado_el[:10] }}</span>
+        {% if a.respuesta %}<small>Respuesta de la empresa: {{ a.respuesta }}</small>{% endif %}
+      </div>
+      {% if a.estado == 'Autorizado' %}<span class="badge favor">Autorizado</span>
+      {% elif a.estado == 'Rechazado' %}<span class="badge vencida">Rechazado</span>
+      {% else %}<span class="badge tramite">Pendiente</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="pc-section-head">
+    <span class="pc-eyebrow">{{ 'mail'|icono_svg|safe }} Pagos</span>
+    <h2>Registrar pago</h2>
+    <p>Adjunta tu comprobante. La administración lo validará y aplicará el abono a tu cartera o a las cuotas autorizadas.</p>
+  </div>
+
+  {% if cartera %}
+  <div class="panel-form cc-pay">
+    <form method="post" action="{{ url_for('cliente_comprobante_subir') }}" enctype="multipart/form-data">
+      <div class="form-row">
+        <div class="campo">
+          <label>Servicio (opcional)</label>
+          <select name="cartera_id">
+            <option value="">Pago general / otro</option>
+            {% for r in cartera %}
+            <option value="{{ r.id }}">{{ r.servicio }} — saldo ${{ r.saldo|pesos }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label>Importe pagado</label>
+          <input type="number" name="importe" min="0" step="0.01" placeholder="0">
+        </div>
+        <div class="campo" style="flex:1">
+          <label>Comprobante *</label>
+          <input type="file" name="archivo" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="campo" style="flex:1">
+          <label>Nota / referencia</label>
+          <input name="nota" placeholder="Ej. transferencia #1234, junio">
+        </div>
+      </div>
+      <button class="btn btn-navy" type="submit">Enviar comprobante</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if comprobantes %}
+  <h3 class="ec-h">Comprobantes enviados</h3>
+  <p class="cc-scroll-hint">Desliza la tabla para ver todas las columnas.</p>
+  <div class="table-wrap cc-table-wrap">
+    <table class="ec-table">
+      <thead><tr><th>Fecha</th><th>Servicio</th><th>Importe</th><th>Soporte</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for cp in comprobantes %}
+        <tr>
+          <td>{{ cp.cargado_el[:10] if cp.cargado_el else '—' }}</td>
+          <td>{{ cp.servicio or 'Pago general' }}</td>
+          <td><b>${{ cp.importe|pesos }}</b></td>
+          <td>
+            {% if cp.archivo %}
+            <a class="adjunto" href="{{ url_for('ver_comprobante_cliente', cid=cp.id) }}" target="_blank">{{ cp.nombre_archivo or 'Ver soporte' }}</a>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if cp.estado == 'Validado' %}<span class="badge favor">Validado</span>
+            {% elif cp.estado == 'Rechazado' %}<span class="badge vencida">Rechazado</span>
+            {% else %}<span class="badge tramite">Pendiente</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if formas_pago %}
+  <h3 class="ec-h">Formas de pago disponibles</h3>
+  {% set fp_nombre = {'bancaria': 'Transferencia / consignación', 'movil': 'Billetera móvil', 'efectivo': 'Efectivo', 'online': 'Pago en línea', 'otro': 'Otro medio'} %}
+  <div class="formas-pago">
+    {% for fp in formas_pago %}
+    <div class="forma-pago">
+      <div class="fp-head">
+        <div class="fp-icon">{{ 'briefcase'|icono_svg|safe }}</div>
+        <div>
+          <h4>{{ fp.nombre }}</h4>
+          <span>{{ fp_nombre.get(fp.tipo, 'Otro medio') }}</span>
+        </div>
+      </div>
+      {% if fp.beneficiario %}<p style="font-size:.85rem;color:var(--ink)"><b>Beneficiario:</b> {{ fp.beneficiario }}</p>{% endif %}
+      {% if fp.datos %}<div class="fp-datos">{{ fp.datos }}</div>{% endif %}
+      {% if fp.instrucciones %}<p class="fp-instr">{{ fp.instrucciones }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

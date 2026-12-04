@@ -480,3 +480,215 @@ details[open] .pp-toggle { margin-bottom: 12px; }
   .pp-hero h1 { font-size: 1.45rem; }
   .pp-hero p { font-size: .9rem; }
 }
+
+/* ==========================================================================
+   PÁGINAS DEL PORTAL DEL CLIENTE (contratos, cartera y trámites)
+   ========================================================================== */
+.pc-page { max-width: 1180px; }
+.pc-page-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 22px; flex-wrap: wrap; margin-bottom: 24px;
+}
+.pc-page-head h1 { margin: 6px 0 8px; font-size: clamp(1.55rem, 2.4vw, 2.1rem); color: var(--blue-900); line-height: 1.15; }
+.pc-page-head p { margin: 0; color: var(--muted); font-size: .94rem; max-width: 720px; }
+.pc-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: .7rem; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--blue-700);
+}
+.pc-eyebrow svg { width: 15px; height: 15px; }
+.pc-page-badge {
+  min-width: 150px; padding: 16px 18px; border-radius: 16px;
+  background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 10px 26px rgba(10,45,134,.07); text-align: center;
+}
+.pc-page-badge b { display: block; font-size: 1.45rem; color: var(--blue-900); line-height: 1.1; }
+.pc-page-badge span { display: block; margin-top: 2px; color: var(--muted); font-size: .74rem; }
+.pc-page-badge.ok { border-color: #bfe8d4; background: #f2fcf7; }
+.pc-page-badge.ok b { color: #0f7a50; }
+.pc-page-badge.warn { border-color: #f4ddb0; background: #fffaf0; }
+.pc-page-badge.warn b { color: #a86a00; }
+.pc-page-badge.danger { border-color: #f2c5c5; background: #fff5f5; }
+.pc-page-badge.danger b { color: #b42323; }
+
+/* ---------- Contratos ---------- */
+.pc-contracts { display: flex; flex-direction: column; gap: 18px; }
+.pc-contract-card {
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid #d9b25b;
+  border-radius: 18px; box-shadow: 0 12px 30px rgba(10,45,134,.07);
+  padding: 22px 24px;
+}
+.pc-contract-card.firmado { border-left-color: #0f9d63; }
+.pc-contract-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pc-contract-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pc-contract-ico {
+  width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #e9f1ff, #d9e8ff); color: var(--blue-700);
+}
+.pc-contract-ico svg { width: 23px; height: 23px; }
+.pc-contract-lab { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pc-contract-id h2 { margin: 2px 0 3px; font-size: 1.16rem; color: var(--blue-900); }
+.pc-contract-id p { margin: 0; color: var(--muted); font-size: .82rem; }
+.pc-sign-cert, .pc-sign-pending {
+  margin-top: 18px; padding: 16px 18px; border-radius: 14px;
+}
+.pc-sign-cert { background: #f3fcf8; border: 1px solid #c8ecd9; }
+.pc-sign-pending { background: #fffaf0; border: 1px solid #f3dfb1; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.pc-sign-cert-head { display: flex; align-items: center; gap: 12px; }
+.pc-sign-cert-head b { display: block; color: #0f7a50; }
+.pc-sign-cert-head span { display: block; color: #4b6a5d; font-size: .82rem; }
+.pc-sign-check {
+  width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #0f9d63; color: #fff; font-weight: 900;
+}
+.pc-sign-data { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 14px 0 0; }
+.pc-sign-data div { min-width: 150px; }
+.pc-sign-data dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: #6b8b7b; }
+.pc-sign-data dd { margin: 2px 0 0; font-weight: 700; color: #123c2a; font-size: .88rem; }
+.pc-huella { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #bfe3ce; }
+.pc-huella span { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: #6b8b7b; }
+.pc-huella code { display: block; margin-top: 4px; font-size: .72rem; color: #2b5540; word-break: break-all; }
+.pc-sign-pending > div { max-width: 560px; }
+.pc-sign-pending b { display: block; color: #8a5b00; }
+.pc-sign-pending span { display: block; margin-top: 3px; color: #7a6437; font-size: .84rem; }
+.pc-sign-form { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.pc-check { display: inline-flex; align-items: center; gap: 9px; font-size: .86rem; color: var(--ink); cursor: pointer; }
+.pc-check input { width: 17px; height: 17px; accent-color: var(--blue-800); }
+.pc-contract-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.pc-legal-note {
+  margin-top: 22px; padding: 16px 18px; border-radius: 14px;
+  background: #f7faff; border: 1px solid #e3ebf8; color: #40506e; font-size: .85rem;
+}
+.pc-legal-note b { color: var(--blue-900); }
+
+/* Firma electrónica impresa */
+.firma-script {
+  font-family: "Segoe Script", "Brush Script MT", cursive;
+  font-size: 1.9rem; color: #1a2a5b; margin: 6px 0 2px;
+  border-bottom: 1px solid #9aa8be; padding: 0 8px 6px;
+  display: inline-block; min-width: 180px;
+}
+.ct-cert-tabla { width: 100%; border-collapse: collapse; margin: 12px 0 10px; font-size: .84rem; }
+.ct-cert-tabla th, .ct-cert-tabla td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e2e8f2; vertical-align: top; }
+.ct-cert-tabla th { width: 155px; color: #556279; font-weight: 700; }
+.ct-huella { font-size: .7rem; word-break: break-all; color: #40506e; }
+.ct-firma-electronica {
+  margin: 30px 0 8px; padding: 18px 20px; border-radius: 12px;
+  background: #f5f9ff; border: 1px solid #d9e6fa; page-break-inside: avoid;
+}
+.ct-firma-electronica h3 { margin: 0 0 6px; color: #0a2d86; font-size: .98rem; }
+
+/* ---------- Cartera ---------- */
+.cc-alert { padding: 14px 18px; border-radius: 12px; margin: 0 0 18px; font-size: .9rem; }
+.cc-alert.danger { background: #fff5f5; border: 1px solid #f1c6c6; color: #8f2020; }
+.cc-balance { margin-bottom: 10px; }
+.cc-table-wrap { margin-bottom: 10px; }
+.cc-positivo { color: #0f7d52; }
+.cc-negativo { color: #b42323; }
+.cc-plans { display: flex; flex-direction: column; gap: 14px; }
+.cc-plan-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px; box-shadow: 0 8px 22px rgba(10,45,134,.05);
+}
+.cc-plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.cc-plan-lab { display: block; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cc-plan-head b { display: block; color: var(--blue-900); font-size: 1rem; margin-top: 2px; }
+.cc-plan-head small { display: block; color: var(--muted); margin-top: 2px; }
+.cc-plan-note { margin-top: 12px; padding: 10px 13px; border-radius: 10px; background: #fffaf0; border: 1px solid #f3dfb1; color: #7a6437; font-size: .84rem; }
+.cc-plan-approved { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f6fcf9; border: 1px solid #d5ecdf; }
+.cc-plan-approved-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cc-plan-approved-head b { color: #0f7a50; }
+.cc-plan-approved-head span { color: #4b6a5d; font-size: .8rem; }
+.cc-cuotas { min-width: 520px; }
+.cc-plan-form { margin-top: 14px; }
+.cc-plan-form summary { display: inline-block; cursor: pointer; list-style: none; }
+.cc-plan-form summary::-webkit-details-marker { display: none; }
+.cc-plan-form form { margin-top: 14px; padding: 16px; border-radius: 12px; background: #f7faff; border: 1px solid #e3ebf8; }
+.cc-history { margin-top: 20px; }
+.cc-history h3 { font-size: 1rem; color: var(--blue-900); margin-bottom: 10px; }
+.cc-history-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cc-history-row b { display: block; color: var(--blue-900); }
+.cc-history-row span { display: block; color: var(--muted); font-size: .8rem; }
+.cc-history-row small { display: block; color: #7a6437; font-size: .78rem; margin-top: 2px; }
+.cc-pay { margin-top: 6px; }
+
+/* ---------- Flujograma ---------- */
+.flujo-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+.flujo-chip {
+  border: 1px solid #dbe5f4; background: #fff; color: #40506e;
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .8rem;
+  font-weight: 700; cursor: pointer; transition: all .16s;
+}
+.flujo-chip:hover { border-color: #a9c2ea; color: var(--blue-800); }
+.flujo-chip.activo { background: var(--blue-800); border-color: var(--blue-800); color: #fff; }
+.pc-process-list { display: flex; flex-direction: column; gap: 20px; }
+.pc-process {
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(10,45,134,.07); padding: 22px 24px;
+}
+.pc-process-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.pc-process-lab { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pc-process-head h2 { margin: 3px 0 9px; font-size: 1.2rem; color: var(--blue-900); }
+.pc-process-progress { min-width: 130px; text-align: right; }
+.pc-process-progress b { display: block; font-size: 1.6rem; color: var(--blue-900); line-height: 1; }
+.pc-process-progress span { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pc-process-progress i { display: block; height: 8px; border-radius: 999px; background: #eef2fa; overflow: hidden; margin-top: 8px; }
+.pc-process-progress em { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue-500), var(--blue-700)); }
+.flujo-wrap { margin-top: 18px; padding: 18px 18px 16px; border-radius: 14px; background: #f7faff; border: 1px solid #e6eefb; }
+.flujo-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.flujo-title h3 { margin: 0; font-size: 1rem; color: var(--blue-900); }
+.flujo-title span { font-size: .76rem; color: var(--muted); }
+.flujo { display: flex; flex-direction: column; }
+.flujo-paso { display: flex; gap: 14px; position: relative; padding-bottom: 16px; }
+.flujo-paso:last-child { padding-bottom: 0; }
+.flujo-paso::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: #e1e9f6; }
+.flujo-paso:last-child::before { display: none; }
+.flujo-paso.done::before { background: #b8e6cf; }
+.flujo-nodo {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 2px solid #d7e2f3; color: #8a94a8;
+  font-size: .78rem; font-weight: 800; position: relative; z-index: 1;
+}
+.flujo-paso.done .flujo-nodo { background: #0f9d63; border-color: #0f9d63; color: #fff; }
+.flujo-paso.now .flujo-nodo {
+  background: var(--blue-700); border-color: var(--blue-700); color: #fff;
+  box-shadow: 0 0 0 5px rgba(30,109,240,.15);
+}
+.flujo-body { min-width: 0; padding-top: 4px; }
+.flujo-body b { display: block; color: #40506e; font-size: .9rem; }
+.flujo-paso.done .flujo-body b { color: #24513c; }
+.flujo-paso.now .flujo-body b { color: var(--blue-900); }
+.flujo-paso.pending .flujo-body b { color: #8a94a8; font-weight: 600; }
+.flujo-fecha { display: inline-block; margin-top: 2px; font-size: .74rem; color: #6b778c; }
+.flujo-body p { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+.flujo-next { margin-top: 16px; padding: 11px 14px; border-radius: 10px; background: #fff; border-left: 3px solid var(--blue-600); }
+.flujo-next span { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.flujo-next b { color: var(--blue-900); font-size: .88rem; }
+.flujo-vacio { padding: 24px; text-align: center; color: var(--muted); }
+.pc-lawyers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.pc-lawyer { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #f7faff; border: 1px solid #e6eefb; }
+.pc-lawyer-ico { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--blue-800), var(--blue-600)); color: #fff; }
+.pc-lawyer-ico svg { width: 19px; height: 19px; }
+.pc-lawyer b { display: block; color: var(--blue-900); font-size: .9rem; }
+.pc-lawyer small { display: block; color: var(--muted); font-size: .76rem; }
+
+/* Ajustes responsive */
+@media (max-width: 720px) {
+  .pc-page-head { margin-bottom: 18px; }
+  .pc-page-badge { width: 100%; text-align: left; }
+  .pc-process, .pc-contract-card { padding: 18px 16px; }
+  .pc-process-progress { text-align: left; width: 100%; }
+  .pc-sign-pending { flex-direction: column; align-items: flex-start; }
+  .pc-sign-form { align-items: flex-start; }
+  .pc-sign-data { flex-direction: column; gap: 8px; }
+  .pc-plan-form .form-row { flex-direction: column; }
+  .cc-cuotas { min-width: 460px; }
+}
+@media (max-width: 480px) {
+  .pc-contract-top { flex-direction: column; }
+  .pc-contract-ico { width: 42px; height: 42px; flex-basis: 42px; }
+  .pc-page-head h1 { font-size: 1.4rem; }
+}

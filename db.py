@@ -249,6 +249,34 @@ def iniciar():
             FOREIGN KEY (cliente_id) REFERENCES usuarios (id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS acuerdos_pago (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cliente_id INTEGER NOT NULL,
+            cartera_id INTEGER NOT NULL,
+            monto_total REAL NOT NULL DEFAULT 0,
+            numero_cuotas INTEGER NOT NULL DEFAULT 1,
+            estado TEXT NOT NULL DEFAULT 'Pendiente',
+            observacion TEXT DEFAULT '',
+            respuesta TEXT DEFAULT '',
+            primera_cuota TEXT DEFAULT '',
+            creado_el TEXT NOT NULL,
+            resuelto_el TEXT DEFAULT '',
+            resuelto_por TEXT DEFAULT '',
+            FOREIGN KEY (cliente_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+            FOREIGN KEY (cartera_id) REFERENCES cartera (id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS cuotas_pago (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            acuerdo_id INTEGER NOT NULL,
+            numero INTEGER NOT NULL,
+            valor REAL NOT NULL DEFAULT 0,
+            vencimiento TEXT DEFAULT '',
+            pagado REAL NOT NULL DEFAULT 0,
+            estado TEXT NOT NULL DEFAULT 'Pendiente',
+            FOREIGN KEY (acuerdo_id) REFERENCES acuerdos_pago (id) ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS solicitudes_oferta (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             cliente_id INTEGER NOT NULL,
@@ -1448,6 +1476,133 @@ def cartera_editar(cid, datos):
 
 def cartera_eliminar(cid):
     ejecutar("DELETE FROM cartera WHERE id = ?", (cid,))
+
+
+def cartera_por_id(cid):
+    filas = consultar("SELECT * FROM cartera WHERE id = ?", (cid,))
+    return dict(filas[0]) if filas else None
+
+
+# ---------------------------------------------------------------- planes de pago a cuotas
+def _fecha_mas_meses(fecha_txt, meses):
+    """Suma meses a una fecha YYYY-MM-DD cuidando finales de mes."""
+    try:
+        base = datetime.strptime((fecha_txt or "")[:10] or
+                                 _ahora().strftime("%Y-%m-%d"), "%Y-%m-%d")
+    except ValueError:
+        base = _ahora()
+    total = base.month - 1 + int(meses or 0)
+    anio = base.year + total // 12
+    mes = total % 12 + 1
+    dia = min(base.day, 28)
+    return "%04d-%02d-%02d" % (anio, mes, dia)
+
+
+def acuerdo_pago_crear(datos):
+    """Registra la solicitud de pago a cuotas. Queda pendiente de aprobación."""
+    ahora = _ahora().strftime("%Y-%m-%d %H:%M")
+    return ejecutar(
+        "INSERT INTO acuerdos_pago (cliente_id, cartera_id, monto_total, numero_cuotas, "
+        "estado, observacion, primera_cuota, creado_el) VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?)",
+        (datos["cliente_id"], datos["cartera_id"],
+         float(datos.get("monto_total", 0) or 0),
+         max(1, int(datos.get("numero_cuotas", 1) or 1)),
+         datos.get("observacion", "").strip(),
+         datos.get("primera_cuota", "") or ahora[:10], ahora))
+
+
+def acuerdo_pago_por_id(aid):
+    filas = consultar(
+        "SELECT a.*, u.nombre AS cliente, u.email AS correo_cliente, "
+        "c.servicio, c.valor_total, c.pagado AS cartera_pagado "
+        "FROM acuerdos_pago a JOIN usuarios u ON u.id = a.cliente_id "
+        "JOIN cartera c ON c.id = a.cartera_id WHERE a.id = ?", (aid,))
+    return dict(filas[0]) if filas else None
+
+
+def acuerdos_pago_de_cliente(cliente_id):
+    return consultar(
+        "SELECT a.*, c.servicio, c.valor_total, c.pagado AS cartera_pagado "
+        "FROM acuerdos_pago a JOIN cartera c ON c.id = a.cartera_id "
+        "WHERE a.cliente_id = ? ORDER BY a.id DESC", (cliente_id,))
+
+
+def acuerdos_pago_pendientes_admin():
+    return consultar(
+        "SELECT a.*, u.nombre AS cliente, u.email AS correo_cliente, c.servicio "
+        "FROM acuerdos_pago a JOIN usuarios u ON u.id = a.cliente_id "
+        "JOIN cartera c ON c.id = a.cartera_id "
+        "WHERE a.estado = 'Pendiente' ORDER BY a.id ASC")
+
+
+def acuerdos_pago_todos(limite=40):
+    return consultar(
+        "SELECT a.*, u.nombre AS cliente, u.email AS correo_cliente, c.servicio "
+        "FROM acuerdos_pago a JOIN usuarios u ON u.id = a.cliente_id "
+        "JOIN cartera c ON c.id = a.cartera_id "
+        "ORDER BY a.id DESC LIMIT ?", (int(limite),))
+
+
+def acuerdo_pago_resolver(aid, estado, respuesta="", admin=""):
+    ejecutar(
+        "UPDATE acuerdos_pago SET estado = ?, respuesta = ?, resuelto_el = ?, "
+        "resuelto_por = ? WHERE id = ?",
+        (estado, respuesta.strip(), _ahora().strftime("%Y-%m-%d %H:%M"),
+         admin, aid))
+
+
+def cuotas_de_acuerdo(aid):
+    return consultar(
+        "SELECT * FROM cuotas_pago WHERE acuerdo_id = ? ORDER BY numero ASC", (aid,))
+
+
+def cuotas_crear_para_acuerdo(aid, monto_total, numero_cuotas, primera_cuota):
+    """Genera el calendario de cuotas de un acuerdo ya aprobado."""
+    numero_cuotas = max(1, int(numero_cuotas or 1))
+    monto_total = float(monto_total or 0)
+    base = round(monto_total / numero_cuotas)
+    cuotas = []
+    acumulado = 0.0
+    for i in range(1, numero_cuotas + 1):
+        valor = base if i < numero_cuotas else round(monto_total - acumulado)
+        acumulado += valor
+        cuotas.append((aid, i, valor, _fecha_mas_meses(primera_cuota, i - 1)))
+    ejecutar("DELETE FROM cuotas_pago WHERE acuerdo_id = ?", (aid,))
+    for fila in cuotas:
+        ejecutar(
+            "INSERT INTO cuotas_pago (acuerdo_id, numero, valor, vencimiento, pagado, estado) "
+            "VALUES (?, ?, ?, ?, 0, 'Pendiente')", fila)
+    return len(cuotas)
+
+
+def aplicar_pago_cuotas(cartera_id, importe):
+    """Aplica un abono validado a las cuotas pendientes del acuerdo vigente."""
+    restante = float(importe or 0)
+    if restante <= 0 or not cartera_id:
+        return 0.0
+    acuerdos = consultar(
+        "SELECT id FROM acuerdos_pago WHERE cartera_id = ? AND estado = 'Autorizado' "
+        "AND (monto_total - COALESCE((SELECT SUM(pagado) FROM cuotas_pago q "
+        "WHERE q.acuerdo_id = acuerdos_pago.id), 0)) > 0 "
+        "ORDER BY id DESC", (cartera_id,))
+    if not acuerdos:
+        return 0.0
+    aid = acuerdos[0]["id"]
+    aplicado = 0.0
+    for cuota in cuotas_de_acuerdo(aid):
+        if restante <= 0:
+            break
+        saldo_cuota = float(cuota["valor"] or 0) - float(cuota["pagado"] or 0)
+        if saldo_cuota <= 0:
+            continue
+        abono = min(restante, saldo_cuota)
+        nuevo = float(cuota["pagado"] or 0) + abono
+        estado = "Pagada" if nuevo >= float(cuota["valor"] or 0) - 0.01 else "Abono"
+        ejecutar("UPDATE cuotas_pago SET pagado = ?, estado = ? WHERE id = ?",
+                 (nuevo, estado, cuota["id"]))
+        restante -= abono
+        aplicado += abono
+    return aplicado
 
 
 # ---------------------------------------------------------------- solicitudes de oferta (servicios)

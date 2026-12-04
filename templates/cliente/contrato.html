@@ -1,9 +1,12 @@
 {% extends "cliente/base_cliente.html" %}
 {% block titulo %}{{ c.numero }} — Contrato Derechos On{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portal_procesos.css') }}?v=3">
+{% endblock %}
 {% block contenido %}
 <div class="ct-toolbar no-print">
   <a class="btn btn-outline" href="{{ url_for('cliente_contrato') }}">← Mis contratos</a>
-  <span class="ct-ver">Contrato N.° {{ c.numero }} — cliente: {{ c.cliente_nombre }}</span>
+  <span class="ct-ver">Contrato N.º {{ c.numero }} — cliente: {{ c.cliente_nombre }}</span>
   <button class="btn btn-navy" onclick="window.print()">Imprimir / Guardar PDF</button>
 </div>
 <div class="ct-pag">
@@ -37,41 +40,56 @@
         {% endif %}
         <p class="ct-firma-nombre"><b>{{ f_nombre or 'DERECHOS ON' }}</b></p>
         <p class="ct-firma-cargo">{{ f_cargo or 'Firma autorizada del despacho' }}</p>
-        <p class="ct-firma-rol">EL DESPACHO · DERECHOS ON</p>
+        <p class="ct-firma-rol">EL DESPACHO — DERECHOS ON</p>
       </div>
       <div class="ct-f-col">
         {% if c.firmado_el %}
         {% if c.firma_imagen %}
-        <img class="firma-img" src="{{ c.firma_imagen }}" alt="Firma digital de {{ c.firma_nombre }}">
+        <img class="firma-img" src="{{ c.firma_imagen }}" alt="Firma electrónica de {{ c.firma_nombre }}">
         {% else %}
-        <p class="ct-linea">{{ c.firma_nombre }}</p>
+        <p class="firma-script">{{ c.firma_nombre }}</p>
         {% endif %}
         <p class="ct-firma-nombre"><b>{{ c.firma_nombre }}</b></p>
-        <p class="ct-firma-fecha">Firmado digitalmente el {{ c.firmado_el|fecha_es }} — {{ c.ciudad }}, Colombia.</p>
+        <p class="ct-firma-fecha">Firmado electrónicamente el {{ c.firmado_el }} — {{ c.ciudad }}, Colombia.</p>
         {% if c.huella %}
         <p class="ct-firma-fecha" style="font-size:.72rem;color:var(--muted);word-break:break-all">Huella de verificación: {{ c.huella }}</p>
         {% endif %}
         <p class="ct-firma-rol">EL CLIENTE</p>
         {% else %}
         <p class="ct-linea"></p>
-        <p class="ct-firma-cargo">Pendiente de firma digital del cliente</p>
+        <p class="ct-firma-cargo">Pendiente de firma electrónica del cliente</p>
         <p class="ct-firma-rol">EL CLIENTE</p>
         {% endif %}
       </div>
     </div>
 
     {% if c.firmado_el %}
-    <p class="ct-nota">Huella electrónica del cliente con plena validez conforme a la Ley 527 de 1999.</p>
+    <div class="ct-firma-electronica">
+      <h3>Certificado de firma electrónica</h3>
+      <p>La plataforma Derechos On generó la firma electrónica de este contrato. El documento, el firmante, la fecha y la hora quedaron vinculados mediante una huella digital única.</p>
+      <table class="ct-cert-tabla">
+        <tr><th>Firmante</th><td>{{ c.firma_nombre }}</td></tr>
+        <tr><th>Documento</th><td>{{ c.numero }} — {{ c.servicio }}</td></tr>
+        <tr><th>Fecha y hora</th><td>{{ c.firmado_el }}</td></tr>
+        <tr><th>Lugar</th><td>{{ c.ciudad }}, Colombia</td></tr>
+        <tr><th>Método</th><td>Firma electrónica generada por la plataforma (Ley 527 de 1999)</td></tr>
+        {% if c.huella %}
+        <tr><th>Huella SHA-256</th><td><code class="ct-huella">{{ c.huella }}</code></td></tr>
+        {% endif %}
+      </table>
+      <p class="ct-nota">Huella electrónica del cliente con plena validez conforme a la Ley 527 de 1999.</p>
+    </div>
     {% endif %}
+
     {% if not c.firmado_el %}
-    <div class="ct-firmar no-print">
+    <div class="ct-firmar no-print" id="firma">
       <h3>Firma electrónica del contrato</h3>
-      <p class="sub">Al aceptar, se generará una huella digital de verificación conforme a la Ley 527 de 1999 (mensajes de datos).</p>
+      <p class="sub">La firma la genera la plataforma con tu nombre, la fecha, la hora y una huella SHA-256. No necesitas dibujar ni subir una firma.</p>
       <form method="post" action="{{ url_for('cliente_contrato_firmar', cid=c.id) }}">
         <input type="hidden" name="acepto" value="1">
-        <label class="chk" style="display:block;margin:12px 0">
+        <label class="pc-check" style="margin:14px 0">
           <input type="checkbox" name="confirmo" value="1" required>
-          He leído y acepto los términos del contrato.
+          <span>He leído y acepto los términos del contrato.</span>
         </label>
         <button type="submit" class="btn btn-navy">Firmar electrónicamente</button>
       </form>
