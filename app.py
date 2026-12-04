@@ -120,6 +120,16 @@ def fecha_es(valor):
     return "%d de %s de %d" % (dto.day, mes, dto.year)
 
 
+@app.template_filter("pesos")
+def pesos(valor):
+    """Formatea un numero como pesos colombianos sin decimales."""
+    try:
+        numero = int(round(float(valor or 0)))
+    except (TypeError, ValueError):
+        return valor
+    return ("{:,}".format(numero)).replace(",", ".")
+
+
 def _fecha_larga_es(dto):
     return "%d de %s de %d" % (dto.day, MESES_ES[dto.month - 1], dto.year)
 

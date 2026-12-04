@@ -35,6 +35,25 @@
       </div>
     </div>
 
+    <nav class="pc-quick" aria-label="Accesos rápidos">
+      <a class="pc-quick-card" href="#estado-cuenta">
+        <span class="pc-quick-ico">{{ 'chart'|icono_svg|safe }}</span>
+        <span><b>Cartera</b><small>Estado de cuenta y pagos</small></span>
+      </a>
+      <a class="pc-quick-card" href="{{ url_for('cliente_procesos') }}">
+        <span class="pc-quick-ico">{{ 'scale'|icono_svg|safe }}</span>
+        <span><b>Trámites</b><small>Consulta tus procesos</small></span>
+      </a>
+      <a class="pc-quick-card" href="{{ url_for('cliente_contrato') }}">
+        <span class="pc-quick-ico">{{ 'book'|icono_svg|safe }}</span>
+        <span><b>Mi contrato</b><small>Documento y firma</small></span>
+      </a>
+      <a class="pc-quick-card" href="{{ url_for('cliente_servicios') }}">
+        <span class="pc-quick-ico">{{ 'mail'|icono_svg|safe }}</span>
+        <span><b>Solicitud de oferta</b><small>Pide una cotización</small></span>
+      </a>
+    </nav>
+
     {% if C.get('portal_aviso') %}
     <div class="notas aviso" style="margin-top:22px"><b>Aviso:</b> {{ C.get('portal_aviso') }}</div>
     {% endif %}
@@ -45,6 +64,11 @@
       <p>Por un saldo pendiente vencido, la información de tus procesos está bloqueada.<br>Regulariza tu situación en el estado de cuenta de arriba y podrás consultar tu expediente completo en cuanto la administración valide tu pago.</p>
     </div>
     {% else %}
+    <div class="pc-section-head">
+      <span class="pc-eyebrow">{{ 'chart'|icono_svg|safe }} Resumen</span>
+      <h2>Tu actividad procesal</h2>
+      <p>Indicadores de tus casos, su estado y el avance de cada trámite.</p>
+    </div>
     <div class="pp-kpis">
       <div class="pp-kpi">
         <div class="pp-kpi-top">
@@ -171,9 +195,9 @@
 
       <div class="ec-resumen">
         <div class="ec-resumen-nums">
-          <div class="ec-num"><span>Total facturado</span><b>${{ total_valor|int }}</b></div>
-          <div class="ec-num verde"><span>Pagado a la fecha</span><b>${{ total_pagado|int }}</b></div>
-          <div class="ec-num rojo"><span>Saldo pendiente</span><b>${{ total_saldo|int }}</b></div>
+          <div class="ec-num"><span>Total facturado</span><b>${{ total_valor|pesos }}</b></div>
+          <div class="ec-num verde"><span>Pagado a la fecha</span><b>${{ total_pagado|pesos }}</b></div>
+          <div class="ec-num rojo"><span>Saldo pendiente</span><b>${{ total_saldo|pesos }}</b></div>
         </div>
         <div class="ec-resumen-bar">
           <span class="ec-bar"><i style="width:{{ pct_total }}%"></i></span>
@@ -184,6 +208,7 @@
 
       <h3 class="ec-h">Detalle por servicio</h3>
       {% if cartera %}
+      <p class="cc-scroll-hint">Desliza la tabla para ver todas las columnas.</p>
       <div class="table-wrap">
         <table class="ec-table">
           <thead>
@@ -194,9 +219,9 @@
             {% set pct = (r.pagado / r.valor_total * 100) if r.valor_total else 0 %}
             <tr>
               <td><b>{{ r.servicio }}</b>{% if r.descripcion %}<br><small class="ec-muted">{{ r.descripcion }}</small>{% endif %}</td>
-              <td>${{ r.valor_total|int }}</td>
-              <td>${{ r.pagado|int }}</td>
-              <td><b>${{ r.saldo|int }}</b></td>
+              <td>${{ r.valor_total|pesos }}</td>
+              <td>${{ r.pagado|pesos }}</td>
+              <td><b>${{ r.saldo|pesos }}</b></td>
               <td><span class="ec-bar sm"><i style="width:{{ pct }}%"></i></span> <small class="ec-muted">{{ pct|round }}%</small></td>
               <td>{{ r.vencimiento or '—' }}</td>
               <td>
@@ -223,6 +248,7 @@
 
       <h3 class="ec-h">Pagos y soportes</h3>
       {% if comprobantes %}
+      <p class="cc-scroll-hint">Desliza la tabla para ver todas las columnas.</p>
       <div class="table-wrap">
         <table class="ec-table">
           <thead>
@@ -233,7 +259,7 @@
             <tr>
               <td>{{ cp.cargado_el[:10] if cp.cargado_el else '—' }}</td>
               <td>{{ cp.servicio or 'Pago general' }}</td>
-              <td><b>${{ cp.importe|int }}</b></td>
+              <td><b>${{ cp.importe|pesos }}</b></td>
               <td>{{ cp.nota or '—' }}</td>
               <td>
                 {% if cp.archivo %}
