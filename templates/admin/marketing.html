@@ -226,7 +226,7 @@
       </div>
       <div class="card-body">
         <form method="post" action="{{ url_for('admin_marketing_plan', analisis_id=analisis.id) }}">
-          <button type="submit" class="btn btn-primary" {% if not ia_lista %}aria-disabled="true" title="Falta configurar IA_CLAVE en el servidor"{% endif %}>
+          <button type="submit" class="btn btn-primary" {% if not ia_lista %}disabled title="Falta configurar IA_CLAVE en el servidor"{% endif %}>
             {{ 'Regenerar correcciones' if analisis.ia else 'Corregir errores con IA' }}
           </button>
           {% if not ia_lista %}
