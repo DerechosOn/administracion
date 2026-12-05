@@ -1871,8 +1871,12 @@ def campana_salir():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if usuario_actual() and request.method == "GET":
-        return redirect(destino_segun_rol(usuario_actual()))
+    if request.method == "GET":
+        if usuario_actual():
+            return redirect(destino_segun_rol(usuario_actual()))
+        if _campana_activa():
+            # Sesión de campaña vigente: la app ya pide credenciales propias.
+            return redirect("/campana/")
     error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
