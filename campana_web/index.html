@@ -21,37 +21,97 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027">
 <meta name="twitter:description" content="Bogotá se transforma con voz propia. Súmate al movimiento y registra tu apoyo.">
-<link rel="stylesheet" href="css/styles.css?v=47">
+<link rel="stylesheet" href="css/styles.css?v=48">
 </head>
 <body>
 
-<header class="hero">
-  <div class="container hero-inner">
-    <div class="avatar">KV</div>
-    <div>
-      <h1>Kory Violeta Mendoza Sarabia</h1>
-      <p>Candidata al Concejo de Bogotá 2027</p>
-      <!-- Partido político y número de tarjetón: se agregarán cuando estén definidos. -->
-    </div>
-    <button type="button" id="hero-install" class="hero-install" hidden>Instalar app</button>
-  </div>
-</header>
+<div class="app-shell" id="campShell">
 
-<nav class="nav">
-  <div class="container nav-inner">
-    <button data-section="inicio" class="active">Inicio</button>
-    <button data-section="calendario">Calendario Electoral</button>
-    <button data-section="calendario-agenda">Calendario de Agenda</button>
-    <button data-section="propuestas">Construcción de Agenda</button>
-    <button data-section="partidos">Partidos</button>
-    <button data-section="concejales">Concejales</button>
-    <button data-section="mapa">Mapa por Localidades</button>
-    <button data-section="firmas">Firmas y Umbral</button>
-    <button data-section="difusion">Difusión</button>
-    <button data-section="ia">Seguimiento IA</button>
-    <a class="nav-salir" href="salir">Cerrar sesión</a>
-  </div>
-</nav>
+  <aside class="side" id="campSide" aria-label="Menú de la campaña">
+    <div class="side-head">
+      <div class="avatar avatar-sm">KV</div>
+      <div class="side-brand">
+        <b>Kory 2027</b>
+        <small>Concejo de Bogotá</small>
+      </div>
+      <button class="side-close" id="sideClose" type="button" aria-label="Cerrar menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav" aria-label="Secciones de la campaña">
+      <p class="nav-group">Principal</p>
+      <button data-section="inicio" class="active">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button data-section="calendario">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg>
+        <span>Calendario Electoral</span>
+      </button>
+      <button data-section="calendario-agenda">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="m8.5 14.5 2 2 4-4"/></svg>
+        <span>Calendario de Agenda</span>
+      </button>
+
+      <p class="nav-group">Estrategia</p>
+      <button data-section="propuestas">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 5.5 1.5 1.5L7.5 4M3.5 11.5 5 13l2.5-3M3.5 17.5 5 19l2.5-3"/></svg>
+        <span>Construcción de Agenda</span>
+      </button>
+      <button data-section="partidos">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h11l-1.8 3.5L16 11.5H5"/></svg>
+        <span>Partidos</span>
+      </button>
+      <button data-section="concejales">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.8c2.1.6 3.5 2.4 3.5 4.7"/></svg>
+        <span>Concejales</span>
+      </button>
+      <button data-section="mapa">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <span>Mapa por Localidades</span>
+      </button>
+
+      <p class="nav-group">Campaña</p>
+      <button data-section="firmas">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 3 3"/></svg>
+        <span>Firmas y Umbral</span>
+      </button>
+      <button data-section="difusion">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4l11 5V5L4 10Z"/><path d="M15 8.5a3.5 3.5 0 0 1 0 7"/><path d="M6 14v4h3v-3"/></svg>
+        <span>Difusión</span>
+      </button>
+      <button data-section="ia">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z"/></svg>
+        <span>Seguimiento IA</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <a class="side-salir" href="salir">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m15 8 4 4-4 4M19 12H9"/></svg>
+        <span>Cerrar sesión</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="side-backdrop" id="sideBackdrop" hidden></div>
+
+  <div class="app-main">
+    <header class="hero">
+      <div class="container hero-inner">
+        <button class="menu-btn" id="sideMenuBtn" type="button" aria-label="Abrir menú" aria-controls="campSide" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="avatar">KV</div>
+        <div>
+          <h1>Kory Violeta Mendoza Sarabia</h1>
+          <p>Candidata al Concejo de Bogotá 2027</p>
+          <!-- Partido político y número de tarjetón: se agregarán cuando estén definidos. -->
+        </div>
+        <button type="button" id="hero-install" class="hero-install" hidden>Instalar app</button>
+      </div>
+    </header>
 
 <main class="container">
 
@@ -722,19 +782,19 @@ Fecha: ...</pre>
 
 </main>
 
+    <footer class="footer">
+      © 2027 Campaña Concejo de Bogotá · Kory Violeta Mendoza Sarabia
+    </footer>
+  </div><!-- /app-main -->
+</div><!-- /app-shell -->
+
 <div class="modal-overlay" id="modal">
   <div class="modal" id="modal-body"></div>
 </div>
 
-<footer class="footer">
-  © 2027 Campaña Concejo de Bogotá · Kory Violeta Mendoza Sarabia
-  <span class="footer-sep" aria-hidden="true">·</span>
-  <a class="footer-interno" href="salir">Cerrar sesión</a>
-</footer>
-
 <script src="js/data.js?v=46"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=46"></script>
+<script src="js/app.js?v=47"></script>
 </body>
 </html>

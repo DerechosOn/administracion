@@ -7,9 +7,35 @@
   // ---------- Nav ----------
   const navBtns = document.querySelectorAll('.nav button');
   const sections = document.querySelectorAll('.section');
+  const appShell = document.getElementById('campShell');
+  const sideBackdrop = document.getElementById('sideBackdrop');
+  const sideClose = document.getElementById('sideClose');
+  const sideMenuBtn = document.getElementById('sideMenuBtn');
+  let menuAbierto = false;
+
+  function setMenu(open){
+    if(!appShell) return;
+    menuAbierto = open;
+    appShell.classList.toggle('side-open', open);
+    if(sideBackdrop) sideBackdrop.hidden = !open;
+    if(sideMenuBtn) sideMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(document.body) document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  function esMovil(){ return window.matchMedia && window.matchMedia('(max-width: 1024px)').matches; }
+
+  if(sideMenuBtn) sideMenuBtn.addEventListener('click', () => setMenu(!appShell.classList.contains('side-open')));
+  if(sideClose) sideClose.addEventListener('click', () => setMenu(false));
+  if(sideBackdrop) sideBackdrop.addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') setMenu(false); });
+
   function showSection(id){
     sections.forEach(s => s.classList.toggle('active', s.id === id));
     navBtns.forEach(b => b.classList.toggle('active', b.dataset.section === id));
+    if(esMovil() && menuAbierto){
+      menuAbierto = false;
+      setMenu(false);
+    }
   }
   navBtns.forEach(b => b.addEventListener('click', () => {
     showSection(b.dataset.section);
