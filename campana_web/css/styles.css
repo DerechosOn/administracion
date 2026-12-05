@@ -110,6 +110,27 @@ a:hover { text-decoration: underline; }
 .side-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .side-close:hover { background: rgba(255,255,255,.16); }
 
+/* Flyer */
+.flyer-candidata { flex: 1 1 100%; margin: 0; max-width: 100%; }
+.flyer-candidata img {
+  display: block; width: 100%; max-width: 560px; height: auto;
+  border-radius: 16px; border: 1px solid var(--border);
+  background: var(--bg-card); box-shadow: var(--shadow);
+}
+
+/* Instalar app (menú lateral) */
+.nav-instalar {
+  display: flex; align-items: center; gap: 11px;
+  width: 100%; text-align: left;
+  background: linear-gradient(90deg, rgba(124,58,237,.5), rgba(124,58,237,.12));
+  color: #fff; border: 1px solid rgba(167,139,250,.28);
+  padding: 10px 12px; border-radius: 10px;
+  font-size: .9rem; font-weight: 600; font-family: inherit;
+  cursor: pointer; line-height: 1.25;
+}
+.nav-instalar:hover { background: rgba(124,58,237,.32); }
+.nav-instalar .nav-ico { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #c4b5fd; }
+
 /* Nav vertical */
 .nav { display: flex; flex-direction: column; gap: 2px; padding-bottom: 14px; flex: 1; }
 .nav-group {

@@ -5,7 +5,7 @@
   const MONTHS_FULL = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
   // ---------- Nav ----------
-  const navBtns = document.querySelectorAll('.nav button');
+  const navBtns = document.querySelectorAll('.nav button[data-section]');
   const sections = document.querySelectorAll('.section');
   const appShell = document.getElementById('campShell');
   const sideBackdrop = document.getElementById('sideBackdrop');
