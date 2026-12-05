@@ -1857,6 +1857,9 @@ def campana_web(recurso="index.html"):
     if limpio.lower() == "panel.html":
         # Enlaces antiguos al panel llevan directo a la aplicación.
         return redirect("/campana/")
+    if limpio.lower() == "index.html" and not _campana_activa():
+        # La aplicación de la campaña exige el ingreso con usuario y contraseña.
+        return redirect(url_for("login"))
     return send_from_directory(CAMPANA_DIR, limpio)
 
 
@@ -1868,11 +1871,8 @@ def campana_salir():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "GET":
-        if usuario_actual():
-            return redirect(destino_segun_rol(usuario_actual()))
-        if _campana_activa():
-            return redirect("/campana/")
+    if usuario_actual() and request.method == "GET":
+        return redirect(destino_segun_rol(usuario_actual()))
     error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()

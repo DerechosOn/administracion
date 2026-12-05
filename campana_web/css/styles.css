@@ -78,6 +78,15 @@ a:hover { text-decoration: underline; }
 }
 .nav button:hover { background: rgba(124,58,237,0.15); }
 .nav button.active { background: var(--primary); color: #fff; }
+.nav-salir {
+  margin-left: auto;
+  display: inline-flex; align-items: center;
+  padding: 10px 16px; border-radius: 8px;
+  color: var(--danger); font-size: 14px; font-weight: 600;
+  white-space: nowrap; text-decoration: none;
+  transition: background 0.2s;
+}
+.nav-salir:hover { background: rgba(239,68,68,0.15); text-decoration: none; }
 
 /* Sections */
 .section { display: none; padding: 28px 0; }

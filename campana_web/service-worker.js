@@ -1,12 +1,10 @@
 ﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
 // Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
-const CACHE = 'kv-campana-derechos-v4';
+const CACHE = 'kv-campana-derechos-v5';
 const ASSETS = [
-  './',
-  './index.html',
   './registro.html',
   './manifest.webmanifest',
-  './css/styles.css?v=46',
+  './css/styles.css?v=47',
   './css/registro.css?v=2',
   './js/data.js?v=46',
   './js/map-paths.js?v=46',
@@ -48,6 +46,10 @@ self.addEventListener('fetch', event => {
   if(url.pathname.endsWith('/campana/salir')) return;
 
   if(request.mode === 'navigate'){
+    // La aplicación interna exige sesión: siempre se pide al servidor.
+    if(url.pathname === '/campana/' || url.pathname === '/campana/index.html'){
+      return;
+    }
     event.respondWith(
       fetch(request)
         .then(response => {
@@ -56,9 +58,8 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() => {
-          const fallback = url.pathname.endsWith('/registro.html') ? './registro.html' : './index.html';
           return caches.match(request, { ignoreSearch: true })
-            .then(hit => hit || caches.match(fallback));
+            .then(hit => hit || caches.match('./registro.html'));
         })
     );
     return;
