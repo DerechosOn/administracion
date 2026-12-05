@@ -63,6 +63,13 @@ a:hover { text-decoration: underline; }
   .hero-install { margin-left: 0; width: 100%; }
 }
 
+/* Flyer */
+.flyer-candidata { margin-bottom: 22px; }
+.flyer-candidata img {
+  display: block; width: 100%; max-width: 860px; height: auto;
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+
 /* Layout con menú lateral */
 .app-shell {
   display: grid;
