@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elecciones Concejo de Bogotá 2027 - Kory Violeta Mendoza Sarabia</title>
+<meta name="description" content="Aplicación de trabajo de la campaña de Kory Violeta Mendoza Sarabia al Concejo de Bogotá 2027: agenda, territorio, firmas y difusión.">
+<meta name="theme-color" content="#7c3aed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kory 2027">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027">
+<meta property="og:description" content="Bogotá se transforma con voz propia. Conoce la campaña, súmate al movimiento y registra tu apoyo.">
+<meta property="og:image" content="assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027">
+<meta name="twitter:description" content="Bogotá se transforma con voz propia. Súmate al movimiento y registra tu apoyo.">
+<link rel="stylesheet" href="css/styles.css?v=46">
+</head>
+<body>
+
+<header class="hero">
+  <div class="container hero-inner">
+    <div class="avatar">KV</div>
+    <div>
+      <h1>Kory Violeta Mendoza Sarabia</h1>
+      <p>Candidata al Concejo de Bogotá 2027</p>
+      <!-- Partido político y número de tarjetón: se agregarán cuando estén definidos. -->
+    </div>
+    <button type="button" id="hero-install" class="hero-install" hidden>Instalar app</button>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <button data-section="inicio" class="active">Inicio</button>
+    <button data-section="calendario">Calendario Electoral</button>
+    <button data-section="calendario-agenda">Calendario de Agenda</button>
+    <button data-section="propuestas">Construcción de Agenda</button>
+    <button data-section="partidos">Partidos</button>
+    <button data-section="concejales">Concejales</button>
+    <button data-section="mapa">Mapa por Localidades</button>
+    <button data-section="firmas">Firmas y Umbral</button>
+    <button data-section="difusion">Difusión</button>
+    <button data-section="ia">Seguimiento IA</button>
+  </div>
+</nav>
+
+<main class="container">
+
+  <section id="inicio" class="section active">
+    <h2>Panel General</h2>
+    <p class="subtitle">Resumen de la campaña y datos clave.</p>
+    <div class="kpi-row" id="kpi-row"></div>
+    <div id="inicio-content"></div>
+  </section>
+
+  <section id="calendario" class="section">
+    <h2>Calendario Electoral 2026-2027</h2>
+    <p class="subtitle">Hitos oficiales del proceso electoral.</p>
+    <div class="cal-list" id="cal-list"></div>
+  </section>
+
+  <section id="calendario-agenda" class="section">
+    <h2>Calendario de la Agenda</h2>
+    <p class="subtitle">Vista por mes o por día de las propuestas programadas, con los festivos nacionales de 2026 y 2027 en rojo.</p>
+
+    <div class="agcal-notice">
+      <strong>Integración con Construcción de Agenda:</strong> cada propuesta con fecha aparece aquí automáticamente. Haz clic en un día para ver el detalle y en una propuesta para editarla. Las propuestas sin fecha quedan al final para programarlas. Los festivos nacionales se identifican en rojo.
+    </div>
+
+    <div class="agcal-toolbar card">
+      <div class="agcal-view" role="group" aria-label="Vista del calendario">
+        <button type="button" data-cal-view="mes" class="active">Mes</button>
+        <button type="button" data-cal-view="dia">Día</button>
+      </div>
+      <div class="agcal-nav">
+        <button type="button" id="cal-prev" class="ia-btn" aria-label="Periodo anterior">‹</button>
+        <h3 id="cal-title">Calendario</h3>
+        <button type="button" id="cal-next" class="ia-btn" aria-label="Periodo siguiente">›</button>
+      </div>
+      <button type="button" id="cal-today" class="ia-btn accent">Hoy</button>
+      <span class="agcal-legend"><i></i> Festivo</span>
+    </div>
+
+    <div id="cal-content"></div>
+
+    <div class="card agcal-unscheduled" id="cal-unscheduled">
+      <div class="agcal-unscheduled-head">
+        <div>
+          <h3>Propuestas sin fecha</h3>
+          <p class="meta">Asigna una fecha para que aparezcan en el calendario.</p>
+        </div>
+        <span class="agcal-count" id="cal-unscheduled-count">0</span>
+      </div>
+      <div id="cal-unscheduled-list"></div>
+    </div>
+  </section>
+
+  <section id="propuestas" class="section">
+    <h2>Construcción de Agenda</h2>
+    <p class="subtitle">Espacio para construir, priorizar y hacer seguimiento a las propuestas programáticas de la campaña.</p>
+
+    <div class="ag-notice">
+      <strong>Cómo funciona:</strong> registra cada propuesta con su eje, localidad, prioridad y estado. Si le asignas fecha y hora, aparecerá automáticamente en el <strong>Calendario de Agenda</strong>. Los apoyos y el balance por eje ayudan a decidir qué entra a la agenda final. Flujo sugerido: <strong>Idea → En discusión → Priorizada → Aprobada</strong>. Todo se guarda en este navegador; exporta un respaldo con frecuencia.
+    </div>
+
+    <div class="sup-kpis" id="ag-kpis"></div>
+
+    <div class="card" id="banco-propuestas">
+      <div class="ag-head">
+        <div>
+          <h3>Banco de propuestas</h3>
+          <p class="meta">Registra una idea ciudadana, una propuesta del equipo o un tema de control político.</p>
+        </div>
+        <div class="ag-head-actions">
+          <button type="button" id="ag-export" class="ia-btn">Exportar CSV</button>
+          <button type="button" id="ag-clear" class="ia-btn danger">Borrar todas</button>
+        </div>
+      </div>
+
+      <form id="ag-form" class="sup-form" autocomplete="off" style="margin-top:14px">
+        <input type="hidden" id="ag-id">
+        <label class="sup-wide">Título de la propuesta *
+          <input id="ag-titulo" type="text" maxlength="140" required placeholder="Ej.: Red de ciclorrutas seguras en Suba">
+        </label>
+        <label>Eje temático *
+          <select id="ag-eje" required></select>
+        </label>
+        <label>Localidad *
+          <select id="ag-localidad" required></select>
+        </label>
+        <label>Origen
+          <select id="ag-origen"></select>
+        </label>
+        <label>Prioridad
+          <select id="ag-prioridad"></select>
+        </label>
+        <label>Estado
+          <select id="ag-estado"></select>
+        </label>
+        <label>Responsable
+          <input id="ag-responsable" type="text" maxlength="80" placeholder="Equipo o persona a cargo">
+        </label>
+        <label>Apoyos iniciales
+          <input id="ag-apoyos" type="number" min="0" step="1" value="0">
+        </label>
+        <label>Fecha en calendario
+          <input id="ag-fecha" type="date" min="2026-01-01" max="2027-12-31">
+        </label>
+        <label>Hora
+          <input id="ag-hora" type="time">
+        </label>
+        <label class="sup-wide">Descripción, problema y acción propuesta
+          <textarea id="ag-descripcion" rows="3" maxlength="800" placeholder="Qué problema resuelve, a quién beneficia y cómo se implementaría."></textarea>
+        </label>
+        <div class="sup-form-actions">
+          <button type="submit" class="ia-btn primary" id="ag-submit">Guardar propuesta</button>
+          <button type="button" class="ia-btn" id="ag-cancel" hidden>Cancelar edición</button>
+        </div>
+      </form>
+
+      <div class="sup-list-head">
+        <h4>Propuestas registradas: <span id="ag-count">0</span></h4>
+        <div class="ag-list-tools">
+          <input id="ag-search" type="search" placeholder="Buscar propuesta, responsable o descripción">
+          <select id="ag-filter-eje"><option value="">Todos los ejes</option></select>
+          <select id="ag-filter-localidad"><option value="">Todas las localidades</option></select>
+          <select id="ag-filter-estado"><option value="">Todos los estados</option></select>
+          <select id="ag-sort">
+            <option value="recientes">Más recientes</option>
+            <option value="prioridad">Mayor prioridad</option>
+            <option value="apoyos">Más apoyos</option>
+          </select>
+        </div>
+      </div>
+      <div id="ag-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>Balance por eje temático</h3>
+      <p class="meta">Distribución de propuestas y apoyos. Un eje con muchas ideas y pocos apoyos puede requerir validación territorial.</p>
+      <div id="ag-balance"></div>
+    </div>
+  </section>
+
+  <section id="partidos" class="section">
+    <h2>Estadísticas de Partidos</h2>
+    <p class="subtitle">Conformación del Concejo de Bogotá 2024-2027 · Resultados oficiales de 2023 (Registraduría Nacional del Estado Civil).</p>
+    <div class="card">
+      <h3>Curules por partido</h3>
+      <div id="party-chart"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Votación y curules por lista</h3>
+      <div id="parties"></div>
+      <p class="meta" style="margin-top:14px">
+        La votación corresponde a la elección de Concejo del 29 de octubre de 2023. La curul de oposición
+        (Juan Daniel Oviedo, 614.233 votos a la Alcaldía) fue asignada al Pacto Histórico tras su renuncia en 2025.
+        Fuente: <a href="https://www.registraduria.gov.co/" target="_blank" rel="noopener">Registraduría Nacional del Estado Civil</a>.
+      </p>
+    </div>
+  </section>
+
+  <section id="concejales" class="section">
+    <h2>Concejales Actuales - Fichas Técnicas</h2>
+    <p class="subtitle">Los 45 integrantes del Concejo de Bogotá en ejercicio (2024-2027), incluidos los reemplazos posesionados en 2025 y 2026.</p>
+    <div class="filters">
+      <input id="concejal-search" type="text" placeholder="Buscar por nombre...">
+      <select id="concejal-party"></select>
+    </div>
+    <div class="grid grid-2" id="concejal-list"></div>
+    <p class="meta" style="margin-top:16px">
+      Datos electorales: <a href="https://www.registraduria.gov.co/" target="_blank" rel="noopener">Registraduría Nacional del Estado Civil</a>
+      · Composición y reemplazos: <a href="https://concejodebogota.gov.co/" target="_blank" rel="noopener">Concejo de Bogotá</a>.
+      Los reemplazos de 2026 constan en las Resoluciones 002 y 004 de 2026 del Concejo.
+      No se publican índices de asistencia ni conteos de proyectos sin fuente oficial verificada.
+    </p>
+  </section>
+
+  <section id="mapa" class="section">
+    <h2>Mapa de Bogotá por Localidades</h2>
+    <p class="subtitle">Censo electoral, registro de simpatizantes y avance territorial por localidad.</p>
+
+    <div class="sup-kpis" id="sup-kpis"></div>
+
+    <div class="map-toolbar">
+      <div class="month-slider">
+        <span>Mes:</span>
+        <input type="range" id="month-slider" min="0" max="11">
+        <span class="month-name" id="month-name">Enero 2027</span>
+      </div>
+      <select id="map-metric" title="Métrica del mapa">
+        <option value="censo">Censo electoral</option>
+        <option value="simpatizantes">Simpatizantes registrados</option>
+        <option value="avance">Avance de la meta</option>
+        <option value="actividad">Actividad del mes</option>
+      </select>
+      <button type="button" id="sup-jump" class="ia-btn primary">Registrar simpatizante</button>
+    </div>
+    <div class="map-main">
+      <div id="bogota-map"></div>
+      <div class="map-legend">
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-labels"><span id="legend-min">Menor</span><span id="legend-max">Mayor</span></div>
+      </div>
+      <p class="meta map-note">Norte del mapa: ← · Haz clic o pasa el cursor sobre una localidad. Sumapaz (rural) se muestra en recuadro.</p>
+    </div>
+    <div class="map-panels grid grid-3" style="margin-top:16px">
+      <div class="side-panel" id="selected-info">
+        <h4>Selecciona una localidad</h4>
+        <p class="meta">Haz clic en el mapa para ver censo electoral y detalles.</p>
+      </div>
+      <div class="side-panel">
+        <h4 id="ranking-title">Ranking</h4>
+        <div id="map-ranking"></div>
+      </div>
+      <div class="side-panel">
+        <h4>Resumen del mapa</h4>
+        <div id="map-summary"></div>
+      </div>
+    </div>
+
+    <div class="card sup-registry" id="registro-simpatizantes">
+      <div class="sup-head">
+        <div>
+          <h3>Registro de simpatizantes</h3>
+          <p class="meta">Registra cada apoyo y asígnalo a una localidad. Los conteos alimentan el mapa y el avance de la meta.</p>
+        </div>
+        <div class="sup-head-actions">
+          <label class="sup-meta-field" for="sup-meta">Meta total de simpatizantes
+            <input id="sup-meta" type="number" min="1" step="50" value="1000">
+          </label>
+          <button type="button" id="sup-import-jump" class="ia-btn">Importar de WhatsApp</button>
+          <button type="button" id="sup-export" class="ia-btn">Exportar CSV</button>
+          <button type="button" id="sup-clear" class="ia-btn danger">Borrar todos</button>
+        </div>
+      </div>
+
+      <p class="sup-privacy" id="sup-privacy"></p>
+
+      <form id="sup-form" class="sup-form" autocomplete="off">
+        <input type="hidden" id="sup-id">
+        <label class="sup-wide">Nombre completo *
+          <input id="sup-nombre" type="text" maxlength="120" required placeholder="Nombre y apellidos">
+        </label>
+        <label>Cédula / documento
+          <input id="sup-doc" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional">
+        </label>
+        <label>Teléfono
+          <input id="sup-tel" type="tel" maxlength="30" placeholder="Opcional">
+        </label>
+        <label>Correo electrónico
+          <input id="sup-email" type="email" maxlength="120" placeholder="Opcional">
+        </label>
+        <label>Localidad *
+          <select id="sup-localidad" required></select>
+        </label>
+        <label>Barrio / dirección
+          <input id="sup-barrio" type="text" maxlength="120" placeholder="Opcional">
+        </label>
+        <label>Tipo de apoyo
+          <select id="sup-tipo"></select>
+        </label>
+        <label class="sup-wide">Observaciones
+          <textarea id="sup-notas" rows="2" maxlength="500" placeholder="Temas de interés, cómo se enteró, disponibilidad..."></textarea>
+        </label>
+        <label class="sup-consent">
+          <input type="checkbox" id="sup-consent">
+          <span>La persona autoriza el tratamiento de sus datos personales para fines de contacto y organización de la campaña (Ley 1581 de 2012).</span>
+        </label>
+        <div class="sup-form-actions">
+          <button type="submit" class="ia-btn primary" id="sup-submit">Guardar simpatizante</button>
+          <button type="button" class="ia-btn" id="sup-cancel" hidden>Cancelar edición</button>
+        </div>
+      </form>
+
+      <div class="sup-list-head">
+        <h4>Simpatizantes registrados: <span id="sup-count">0</span></h4>
+        <div class="sup-list-tools">
+          <input id="sup-search" type="search" placeholder="Buscar nombre, barrio o teléfono">
+          <select id="sup-filter-loc"><option value="">Todas las localidades</option></select>
+        </div>
+      </div>
+      <div id="sup-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>Avance de simpatizantes por localidad</h3>
+      <p class="meta" id="sup-progress-note">La meta de cada localidad se distribuye según su peso en el censo electoral. Haz clic en una fila para verla en el mapa.</p>
+      <div id="sup-progress"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>Censo electoral por localidad</h3>
+      <p class="meta">Censo electoral 2023, base para la proyección 2027. Fuente: Registraduría Nacional del Estado Civil / elaboración propia.</p>
+      <div id="censo-table"></div>
+    </div>
+  </section>
+
+  <section id="firmas" class="section">
+    <h2>Firmas y Umbral</h2>
+    <p class="subtitle">Análisis de la participación de la candidata por firmas a través de un movimiento político (grupo significativo de ciudadanos, GSC), cálculo del mínimo legal y análisis separado del umbral electoral.</p>
+
+    <div class="firmas-notice">
+      <strong>Punto de partida:</strong> la candidata no necesita el aval de un partido para inscribirse por firmas, pero <strong>no puede hacerlo como candidatura individual</strong>: debe hacerlo a través de un <strong>movimiento político</strong>, que en esta ruta toma la forma de un <strong>grupo significativo de ciudadanos (GSC)</strong> con un comité de tres ciudadanos. El comité se registra antes de recolectar y las firmas deben ser válidas. Un GSC es una organización política temporal: aspira al poder en una elección, pero no pretende mantenerse en el tiempo como un partido. Los simpatizantes registrados en esta plataforma <strong>no son firmas oficiales</strong>.
+    </div>
+
+    <div class="sup-kpis" id="firmas-kpis"></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>1. La ruta por firmas, paso a paso</h3>
+        <p class="meta">Requisitos legales y operativos del grupo significativo de ciudadanos.</p>
+        <ol class="firmas-steps" id="firmas-steps"></ol>
+      </div>
+      <div class="card">
+        <h3>2. La candidatura va por un movimiento político</h3>
+        <div id="firmas-movimiento"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>3. Calculadora de firmas mínimas</h3>
+      <p class="meta">La ley exige el 20% de dividir el censo electoral entre las curules a proveer, con un tope de 50.000 firmas. Ajusta el censo proyectado, el divisor y el margen de seguridad.</p>
+      <form class="firmas-form" id="firmas-calc-form" autocomplete="off">
+        <label>Censo electoral proyectado
+          <input id="firmas-censo" type="number" min="100000" step="1000">
+        </label>
+        <label>Curules a proveer
+          <select id="firmas-divisor">
+            <option value="45">45 · total del Concejo</option>
+            <option value="44">44 · cifra repartidora</option>
+          </select>
+        </label>
+        <label>Margen de seguridad
+          <span class="firmas-range"><input id="firmas-margen" type="range" min="0" max="40" step="5"> <strong id="firmas-margen-val">20%</strong></span>
+        </label>
+      </form>
+      <div id="firmas-calc-result"></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:16px">
+      <div class="card">
+        <h3>4. Avance de recolección</h3>
+        <p class="meta">Registra solo firmas recolectadas en formularios. La tasa de validez es una estimación de planeación; la certificación oficial la hace la Registraduría.</p>
+        <form class="firmas-form" id="firmas-avance-form" autocomplete="off">
+          <label>Firmas recolectadas
+            <input id="firmas-recolectadas" type="number" min="0" step="1">
+          </label>
+          <label>Tasa estimada de validez (%)
+            <input id="firmas-validez" type="number" min="1" max="100" step="1">
+          </label>
+          <label>Ritmo actual (firmas/día)
+            <input id="firmas-ritmo" type="number" min="0" step="1">
+          </label>
+        </form>
+        <div id="firmas-avance-result"></div>
+        <div class="firmas-actions">
+          <button type="button" id="firmas-reset" class="ia-btn danger">Reiniciar avance</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>5. Base de simpatizantes vs. firmas</h3>
+        <p class="meta">Los simpatizantes son una base de contacto; no son firmas. Esta comparación ayuda a dimensionar el esfuerzo de recolección.</p>
+        <div id="firmas-base-result"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="ia-card-head">
+        <div>
+          <h3>6. Distribución territorial de la meta</h3>
+          <p class="meta">Propuesta de reparto proporcional al censo electoral. No es una exigencia por localidad: la Registraduría verifica el total distrital. Úsala para organizar el trabajo de campo.</p>
+        </div>
+        <button type="button" id="firmas-export" class="ia-btn">Exportar CSV</button>
+      </div>
+      <div id="firmas-territorio"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>7. Umbral: dos conceptos independientes</h3>
+      <p class="meta">El requisito de firmas para inscribir el GSC no es lo mismo que el umbral de votación del 3%. Son dos discusiones separadas.</p>
+      <div class="firmas-umbral-grid">
+        <div class="firmas-umbral-box">
+          <span class="firmas-tag">Requisito de entrada</span>
+          <h4>Umbral de firmas</h4>
+          <p>20% de dividir el censo electoral entre las curules a proveer, con tope de 50.000 firmas. Se verifica antes de inscribir la candidatura.</p>
+          <div class="firmas-umbral-num" id="firmas-umbral-firmas"></div>
+        </div>
+        <div class="firmas-umbral-box">
+          <span class="firmas-tag no">No aplica al Concejo</span>
+          <h4>Umbral electoral del 3%</h4>
+          <p>El 3% no es requisito para asignar curules en el Concejo de Bogotá. Las curules se asignan por cifra repartidora y la curul de oposición va aparte.</p>
+          <div class="firmas-umbral-num" id="firmas-umbral-votos"></div>
+        </div>
+      </div>
+      <div id="firmas-umbral-ejemplo"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>8. Calendario oficial de la ruta por firmas</h3>
+      <p class="meta">Fechas del calendario electoral 2027 relacionadas con comités, firmas y certificación.</p>
+      <div id="firmas-plazos"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>9. Análisis de participación por firmas</h3>
+      <div id="firmas-lectura"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>10. Fuentes y advertencias</h3>
+      <div id="firmas-fuentes"></div>
+    </div>
+  </section>
+
+  <section id="difusion" class="section">
+    <h2>Centro de Difusión</h2>
+    <p class="subtitle">Genera el enlace público del formulario, compártelo por WhatsApp y redes, e incorpora los registros que lleguen a la campaña.</p>
+
+    <div class="difusion-notice">
+      <strong>Cómo funciona:</strong> publicas esta aplicación en internet, configuras el WhatsApp de la campaña y compartes el enlace del formulario. La persona llena sus datos y los envía por WhatsApp; después pegas ese mensaje en <strong>Recibir registros</strong> y la app lo convierte en un simpatizante del mapa. Sin un servidor, los datos no llegan solos: WhatsApp es el canal de entrega.
+    </div>
+
+    <div id="difusion-feedback" class="difusion-feedback" hidden></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>1. Configuración del enlace</h3>
+        <p class="meta">Estos datos se guardan solo en este navegador. El número de WhatsApp se incluye en el enlace para que el formulario sepa a dónde enviar el registro.</p>
+        <form id="difusion-form" class="difusion-form" autocomplete="off">
+          <label>WhatsApp de la campaña
+            <input id="difusion-wa" type="tel" inputmode="numeric" maxlength="20" placeholder="573001234567">
+            <small>Con indicativo del país. Sin +, espacios ni guiones. Ejemplo: 573001234567.</small>
+          </label>
+          <label>URL pública de la aplicación
+            <input id="difusion-base" type="url" maxlength="300" placeholder="https://tucampana.github.io/elecciones-2027/">
+            <small>Es la dirección donde publicaste esta carpeta. Un enlace localhost no funciona en otros celulares.</small>
+          </label>
+          <label>Mensaje para compartir
+            <textarea id="difusion-mensaje" rows="4" maxlength="600"></textarea>
+          </label>
+        </form>
+        <div class="difusion-actions">
+          <button type="button" id="difusion-save" class="ia-btn primary">Guardar configuración</button>
+          <button type="button" id="difusion-reset-msg" class="ia-btn">Restablecer mensaje</button>
+        </div>
+        <div id="difusion-status" class="difusion-status"></div>
+      </div>
+
+      <div class="card">
+        <h3>2. Enlace para llenar</h3>
+        <p class="meta">Este es el enlace que se comparte. Abre el formulario público en el celular de la persona y guarda el registro en su dispositivo antes de enviarlo por WhatsApp.</p>
+        <div class="difusion-link-box">
+          <input id="difusion-link" type="text" readonly placeholder="Configura la URL y el WhatsApp para generar el enlace">
+          <button type="button" id="difusion-copy" class="ia-btn primary">Copiar</button>
+        </div>
+        <div class="difusion-link-actions">
+          <button type="button" id="difusion-open" class="ia-btn">Abrir formulario</button>
+          <button type="button" id="difusion-native" class="ia-btn">Compartir con el celular</button>
+        </div>
+        <div id="difusion-link-meta" class="difusion-link-meta"></div>
+        <div class="difusion-preview">
+          <span class="difusion-preview-label">Vista previa del mensaje</span>
+          <div id="difusion-preview-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>3. Compartir por canal</h3>
+      <p class="meta">Cada botón agrega un identificador de canal al enlace para saber de dónde llegó el registro. En Instagram, TikTok y presencial se copia el mensaje para que lo pegues en la historia, la bio o un mensaje directo.</p>
+      <div class="difusion-channels" id="difusion-channels"></div>
+      <div class="difusion-templates">
+        <span class="meta">Plantillas de mensaje:</span>
+        <div id="difusion-templates"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:16px">
+      <div class="card">
+        <h3>4. Instalar en el computador</h3>
+        <p class="meta">Instala la app como una ventana independiente y úsala sin conexión después de la primera carga. También funciona en el celular. En este computador, ejecuta primero <strong>INICIAR.bat</strong>: abre la app desde <code>127.0.0.1</code>, que sí permite instalarla.</p>
+        <div class="difusion-install">
+          <button type="button" id="difusion-install" class="ia-btn primary">Instalar aplicación</button>
+          <span id="difusion-install-status" class="meta">Verificando...</span>
+        </div>
+        <details class="difusion-help">
+          <summary>Si el botón no aparece</summary>
+          <p>En Chrome o Edge, abre el menú del navegador y elige <strong>Instalar aplicación</strong> o <strong>Instalar esta página como aplicación</strong>. En Safari (Mac), usa <strong>Archivo → Agregar al Dock</strong>. La app debe abrirse desde una URL publicada o desde <code>http://127.0.0.1:8087</code> usando <strong>INICIAR.bat</strong>, no desde un archivo local. En iPhone o iPad, abre el enlace en Safari y usa <strong>Compartir → Agregar a inicio</strong>.</p>
+        </details>
+      </div>
+
+      <div class="card" id="difusion-import">
+        <h3>5. Recibir registros por WhatsApp</h3>
+        <p class="meta">Cuando una persona envíe el formulario, te llegará un mensaje con sus datos. Pégalo aquí y la app lo convierte en un simpatizante del mapa. Si la persona ya existe por cédula o teléfono, el registro se actualiza.</p>
+        <textarea id="difusion-import-text" rows="7" placeholder="Pega el mensaje completo que llegó por WhatsApp..."></textarea>
+        <div class="difusion-actions">
+          <button type="button" id="difusion-import-btn" class="ia-btn primary">Importar registro</button>
+          <button type="button" id="difusion-import-clear" class="ia-btn">Limpiar</button>
+        </div>
+        <div id="difusion-import-status" class="difusion-status"></div>
+        <details class="difusion-help">
+          <summary>Ver formato esperado</summary>
+          <pre>NUEVO SIMPATIZANTE — KORY VIOLETA 2027
+Nombre: ...
+Documento: ...
+Teléfono: ...
+Correo: ...
+Localidad: ...
+Barrio / dirección: ...
+Tipo de apoyo: ...
+Canal: ...
+Observaciones: ...
+Consentimiento: Sí (Ley 1581 de 2012)
+Fecha: ...</pre>
+        </details>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>6. Publicar el enlace</h3>
+      <p class="meta">El formulario es estático: no necesita base de datos ni servidor. Para que el enlace funcione en otros celulares, la carpeta debe estar publicada en internet.</p>
+      <ol class="difusion-steps" id="difusion-publish-steps"></ol>
+      <div class="difusion-publish-links">
+        <a class="ia-btn" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Abrir Netlify Drop</a>
+        <a class="ia-btn" href="https://pages.github.com/" target="_blank" rel="noopener">Guía de GitHub Pages</a>
+      </div>
+      <div class="difusion-warning" id="difusion-publish-warning"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>7. Respaldo de los datos</h3>
+      <p class="meta">Todo el trabajo vive en este navegador. Descarga un respaldo con frecuencia y guárdalo en un lugar seguro. Si cambias de computador, restaura el archivo y recuperas agenda, simpatizantes, firmas y configuración.</p>
+      <div class="difusion-actions">
+        <button type="button" id="difusion-backup-export" class="ia-btn primary">Descargar respaldo</button>
+        <button type="button" id="difusion-backup-import" class="ia-btn">Restaurar desde archivo</button>
+        <input type="file" id="difusion-backup-file" accept="application/json,.json" hidden>
+      </div>
+      <div id="difusion-backup-status" class="difusion-status"></div>
+      <p class="meta" id="difusion-backup-meta" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <section id="ia" class="section">
+    <h2>Seguimiento IA</h2>
+    <p class="subtitle">Simulador local y explicable para pronosticar el cuociente electoral y las curules por partido en 2027.</p>
+
+    <div class="ia-notice">
+      <strong>Importante:</strong> este módulo no es una encuesta ni un resultado oficial. Es un modelo de escenarios construido con la votación de 2023 y supuestos editables. Los resultados cambian si cambian los supuestos.
+    </div>
+
+    <div class="ia-layout">
+      <aside class="card ia-controls">
+        <h3>1. Escenario</h3>
+        <label class="ia-field">
+          <span>Preset</span>
+          <select id="ia-preset"></select>
+        </label>
+        <p class="meta" id="ia-preset-desc"></p>
+
+        <label class="ia-field">
+          <span>Censo electoral 2027</span>
+          <input id="ia-censo" type="number" min="1000000" step="50000">
+        </label>
+        <label class="ia-field">
+          <span>Participación: <strong id="ia-turnout-val"></strong></span>
+          <input id="ia-turnout" type="range" min="35" max="65" step="0.5">
+        </label>
+        <label class="ia-field">
+          <span>Tasa de validez: <strong id="ia-validez-val"></strong></span>
+          <input id="ia-validez" type="range" min="88" max="99" step="0.1">
+        </label>
+
+        <label class="ia-switch">
+          <input id="ia-fusion" type="checkbox">
+          <span>Fusión DEF + SN aprobada</span>
+        </label>
+
+        <label class="ia-field">
+          <span>Curul de oposición</span>
+          <select id="ia-opposition"></select>
+        </label>
+
+        <div class="ia-actions">
+          <button id="ia-apply" class="ia-btn primary">Aplicar preset</button>
+          <button id="ia-normalize" class="ia-btn">Normalizar a 100%</button>
+          <button id="ia-save" class="ia-btn accent">Guardar en bitácora</button>
+        </div>
+
+        <p class="meta">Los porcentajes de votación se normalizan automáticamente. El modelo asigna 44 curules por cifra repartidora y suma la curul de oposición si se selecciona.</p>
+      </aside>
+
+      <div class="ia-main">
+        <div class="kpi-row" id="ia-kpis"></div>
+
+        <div class="card">
+          <div class="ia-card-head">
+            <div>
+              <h3>2. Cuociente electoral y curules por partido</h3>
+              <p class="meta">Votos proyectados, porcentaje de votos válidos, costo por curul y diferencia frente a 2023.</p>
+            </div>
+            <span class="ia-pill" id="ia-scenario-pill"></span>
+          </div>
+          <div id="ia-table"></div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:16px">
+          <div class="card">
+            <h3>3. Composición proyectada</h3>
+            <p class="meta" id="ia-seat-subtitle"></p>
+            <div id="ia-seat-grid" class="ia-seat-grid"></div>
+            <div id="ia-seat-legend" class="ia-seat-legend"></div>
+          </div>
+          <div class="card">
+            <h3>4. Lectura del escenario</h3>
+            <div id="ia-narrative"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>5. Sensibilidad: ganar o perder una curul</h3>
+          <p class="meta">Puntos porcentuales de votos válidos que cada lista necesitaría ganar (o ceder) para cambiar su número de curules. Cálculo aproximado, moviendo votos desde Otras listas.</p>
+          <div id="ia-sensitivity"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>6. Ajuste fino de votación por lista</h3>
+      <p class="meta">Porcentaje sobre votos válidos. Puedes editar cada lista; el total se muestra abajo y se normaliza para el cálculo. Otras listas no participa en la asignación.</p>
+      <div id="ia-shares" class="ia-shares"></div>
+      <div class="ia-share-total" id="ia-share-total"></div>
+    </div>
+
+    <div class="ia-section-head">
+      <h3>7. Análisis especial</h3>
+      <p class="meta">Nuevo Liberalismo, Defensores de la Patria y Salvación Nacional: datos verificados, fortalezas, riesgos y lectura del escenario.</p>
+    </div>
+    <div class="grid grid-3" id="ia-analysis"></div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>8. Asistente IA de escenarios</h3>
+      <p class="meta">Respuestas basadas en reglas y en los datos cargados. No consulta internet ni usa modelos generativos externos.</p>
+      <div class="ia-chat" id="ia-chat"></div>
+      <form class="ia-chat-input" id="ia-form">
+        <input id="ia-question" type="text" autocomplete="off" placeholder="Pregunta sobre cuociente, curules, NL, Defensores, Salvación...">
+        <button type="submit" class="ia-btn primary">Preguntar</button>
+      </form>
+      <div class="ia-quick" id="ia-quick"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="ia-card-head">
+        <div>
+          <h3>9. Bitácora de escenarios</h3>
+          <p class="meta">Guarda escenarios en este navegador para compararlos después. Los datos quedan en localStorage.</p>
+        </div>
+        <div class="ia-actions">
+          <button id="ia-export" class="ia-btn">Exportar JSON</button>
+          <button id="ia-clear" class="ia-btn danger">Borrar todo</button>
+        </div>
+      </div>
+      <div id="ia-log"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>10. Metodología y fuentes</h3>
+      <div id="ia-methodology"></div>
+      <div id="ia-sources"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<footer class="footer">
+  © 2027 Campaña Concejo de Bogotá · Kory Violeta Mendoza Sarabia
+  <span class="footer-sep" aria-hidden="true">·</span>
+  <a class="footer-interno" href="panel.html">Panel interno</a>
+</footer>
+
+<script src="js/data.js?v=46"></script>
+<script src="js/map-paths.js?v=46"></script>
+<script src="js/pwa.js?v=4"></script>
+<script src="js/app.js?v=46"></script>
+</body>
+</html>

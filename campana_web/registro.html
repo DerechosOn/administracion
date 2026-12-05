@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de simpatizantes · Kory Violeta 2027</title>
+<meta name="description" content="Regístrate y suma tu voz al movimiento de Kory Violeta Mendoza Sarabia para el Concejo de Bogotá 2027.">
+<meta name="theme-color" content="#7c3aed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kory 2027">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Súmate al movimiento de Kory Violeta · Bogotá 2027">
+<meta property="og:description" content="Tu voz transforma Bogotá. Regístrate en un minuto y cuéntanos qué le hace falta a tu barrio.">
+<meta property="og:image" content="assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Súmate al movimiento de Kory Violeta · Bogotá 2027">
+<meta name="twitter:description" content="Tu voz transforma Bogotá. Regístrate en un minuto y cuéntanos qué le hace falta a tu barrio.">
+<link rel="stylesheet" href="css/styles.css?v=46">
+<link rel="stylesheet" href="css/registro.css?v=2">
+</head>
+<body class="reg-page">
+
+<header class="reg-hero">
+  <div class="container reg-hero-inner">
+    <div class="avatar reg-avatar">KV</div>
+    <div class="reg-hero-text">
+      <span class="reg-kicker">Movimiento político · Bogotá 2027</span>
+      <h1>Kory Violeta Mendoza Sarabia</h1>
+      <p>Tu voz transforma Bogotá. Cuéntanos quién eres y qué le hace falta a tu barrio.</p>
+    </div>
+  </div>
+</header>
+
+<main class="container reg-main">
+
+  <div class="reg-local-warning" id="reg-local-warning" hidden>
+    <strong>Estás viendo el formulario de forma local.</strong>
+    Para compartirlo por WhatsApp o redes, la aplicación debe estar publicada en internet. Este aviso no impide probar el registro en este equipo.
+  </div>
+
+  <section class="card reg-card" id="reg-card">
+    <div class="reg-stepbar">
+      <span class="reg-step active">1</span>
+      <span class="reg-step-line"></span>
+      <span class="reg-step">2</span>
+      <span class="reg-step-label">Tus datos · Confirmar y enviar</span>
+    </div>
+
+    <div class="reg-card-head">
+      <div>
+        <h2>Registro de simpatizantes</h2>
+        <p class="meta">Es un registro de contacto y organización del movimiento. No es una firma oficial ni un trámite ante la Registraduría.</p>
+      </div>
+      <span class="reg-source" id="reg-source">Enlace directo</span>
+    </div>
+
+    <form id="reg-form" class="sup-form reg-form" autocomplete="on" novalidate>
+      <label class="sup-wide">Nombre completo *
+        <input id="reg-nombre" name="nombre" type="text" maxlength="120" required autocomplete="name" placeholder="Nombre y apellidos">
+      </label>
+
+      <label>Teléfono / WhatsApp *
+        <input id="reg-tel" name="telefono" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="300 000 0000">
+      </label>
+
+      <label>Correo electrónico
+        <input id="reg-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Opcional">
+      </label>
+
+      <label>Cédula / documento
+        <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional">
+      </label>
+
+      <label>Localidad *
+        <select id="reg-localidad" name="localidad" required></select>
+      </label>
+
+      <label>Barrio / dirección
+        <input id="reg-barrio" name="barrio" type="text" maxlength="120" autocomplete="street-address" placeholder="Opcional">
+      </label>
+
+      <label>Tipo de apoyo
+        <select id="reg-tipo" name="tipo"></select>
+      </label>
+
+      <label class="sup-wide">¿Qué le hace falta a tu barrio o localidad?
+        <textarea id="reg-notas" name="notas" rows="3" maxlength="500" placeholder="Un tema, una propuesta o una necesidad concreta..."></textarea>
+      </label>
+
+      <label class="sup-consent sup-wide">
+        <input type="checkbox" id="reg-consent" required>
+        <span>Autorizo el tratamiento de mis datos personales para fines de contacto, organización y difusión de esta campaña, conforme a la Ley 1581 de 2012. Entiendo que puedo solicitar su corrección o eliminación.</span>
+      </label>
+
+      <div class="reg-honeypot" aria-hidden="true">
+        <label>No llenar este campo
+          <input id="reg-web" name="website" type="text" tabindex="-1" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="reg-form-status" id="reg-form-status" hidden></div>
+
+      <div class="sup-form-actions reg-actions">
+        <button type="submit" class="ia-btn primary reg-submit" id="reg-submit">Registrarme y enviar por WhatsApp</button>
+      </div>
+      <p class="reg-form-note">Al terminar, tus datos quedan guardados en este dispositivo y se abre WhatsApp para enviarlos a la campaña. Si prefieres no usar WhatsApp, podrás copiar el mensaje.</p>
+    </form>
+
+    <details class="reg-privacy-box">
+      <summary>Aviso de privacidad y tratamiento de datos</summary>
+      <p>Los datos que escribes se guardan únicamente en el almacenamiento de este navegador. No se envían a un servidor de la campaña ni a terceros por esta página.</p>
+      <p>Si decides enviarlos por WhatsApp, el mensaje se compartirá con la campaña a través de ese canal y quedará sujeto a las condiciones de WhatsApp. La campaña usará los datos para contactarte, organizar el movimiento y compartir información de la candidatura.</p>
+      <p>La autorización es voluntaria. Puedes pedir la corrección o eliminación de tus datos escribiendo al mismo número de WhatsApp por el que recibiste este enlace. Este formulario no es un trámite oficial de la Registraduría Nacional del Estado Civil.</p>
+    </details>
+  </section>
+
+  <section class="card reg-success" id="reg-success" hidden>
+    <div class="reg-success-icon">✓</div>
+    <h2>¡Gracias, <span id="reg-thanks">vecino/a</span>!</h2>
+    <p id="reg-success-text">Tu registro quedó guardado en este dispositivo. Para que la campaña lo reciba, envía el mensaje por WhatsApp.</p>
+    <div class="reg-success-actions">
+      <a id="reg-wa" class="ia-btn primary reg-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <button type="button" id="reg-copy" class="ia-btn">Copiar mis datos</button>
+      <button type="button" id="reg-edit" class="ia-btn">Editar mis datos</button>
+      <button type="button" id="reg-new" class="ia-btn">Registrar otra persona</button>
+    </div>
+    <div class="reg-form-status" id="reg-success-status" hidden></div>
+    <p class="reg-success-hint" id="reg-success-hint"></p>
+    <p class="meta">Este registro no es una firma oficial. Si más adelante la campaña abre la recolección de firmas, te contactaremos con el procedimiento.</p>
+  </section>
+
+  <footer class="reg-footer">
+    <p><strong>Kory Violeta Mendoza Sarabia</strong> · Candidata al Concejo de Bogotá 2027</p>
+    <p><a href="index.html">Información de la campaña</a> · Movimiento político en construcción</p>
+  </footer>
+</main>
+
+<script src="js/data.js?v=46"></script>
+<script src="js/pwa.js?v=4"></script>
+<script src="js/registro.js?v=2"></script>
+</body>
+</html>

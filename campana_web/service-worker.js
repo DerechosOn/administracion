@@ -1,0 +1,76 @@
+﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
+// Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
+const CACHE = 'kv-campana-derechos-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './registro.html',
+  './manifest.webmanifest',
+  './css/styles.css?v=46',
+  './css/registro.css?v=2',
+  './css/panel.css?v=2',
+  './js/data.js?v=46',
+  './js/map-paths.js?v=46',
+  './js/app.js?v=46',
+  './js/pwa.js?v=4',
+  './js/registro.js?v=2',
+  './js/panel.js?v=2',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon-maskable-512.png',
+  './assets/apple-touch-icon.png',
+  './assets/favicon-32.png',
+  './assets/bogota-localidades.svg'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if(request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if(url.origin !== self.location.origin) return;
+
+  if(request.mode === 'navigate'){
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
+          return response;
+        })
+        .catch(() => {
+          const fallback = url.pathname.endsWith('/registro.html') ? './registro.html' : './index.html';
+          return caches.match(request, { ignoreSearch: true })
+            .then(hit => hit || caches.match(fallback));
+        })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request)
+      .then(hit => hit || fetch(request).then(response => {
+        if(response && response.ok){
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      }))
+  );
+});

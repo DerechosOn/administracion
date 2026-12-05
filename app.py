@@ -18,6 +18,7 @@ import mimetypes
 import threading
 import html as html_mod
 import hashlib
+import hmac
 import uuid
 import calendar as calendario_py
 from datetime import datetime, timezone, date, timedelta
@@ -93,6 +94,23 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "derechos-on-clave-segura-de-sesion")
 app.config["JSON_AS_ASCII"] = False
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+
+# ---------------------------------------------------------------- campaña
+# Panel interno de la campaña al Concejo de Bogotá 2027. Vive dentro de
+# Derechos On para que se ingrese con el mismo formulario, sin tocar el
+# diseño del sitio. La carpeta no está en /static: solo se sirve por la ruta
+# /campana/ y el panel exige la sesión de campaña.
+CAMPANA_DIR = os.path.join(BASE_DIR, "campana_web")
+CAMPANA_USUARIO = (os.environ.get("CAMPANA_USUARIO") or "coordinacion").strip().lower()
+CAMPANA_SALT = (os.environ.get("CAMPANA_SALT")
+                or "02c67b541a5aab65b727b6160243670c").strip()
+CAMPANA_HASH = (os.environ.get("CAMPANA_HASH")
+                or "8cc1fba41ddc52ca608372fbe6404e392ef4691b936df985467542ff6ea8d056").strip()
+CAMPANA_ITER = int(os.environ.get("CAMPANA_ITER") or 210000)
+CAMPANA_SESION_SEG = 4 * 60 * 60
+CAMPANA_MAX_FALLOS = 5
+CAMPANA_BLOQUEO_SEG = 60
+_CAMPANA_INTENTOS = {}
 
 
 MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -1763,22 +1781,152 @@ def cliente_contrato_firmar(cid):
     return redirect(url_for("cliente_contrato_ver", cid=cid))
 
 
+# ---------------------------------------------------------------- campaña
+def _campana_es_usuario(valor):
+    usuario = (valor or "").strip().lower()
+    return usuario in (CAMPANA_USUARIO, CAMPANA_USUARIO + "@campana.local")
+
+
+def _campana_clave_valida(clave):
+    if not clave:
+        return False
+    try:
+        sal = bytes.fromhex(CAMPANA_SALT)
+        calculado = hashlib.pbkdf2_hmac(
+            "sha256", str(clave).encode("utf-8"), sal, CAMPANA_ITER).hex()
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(calculado, CAMPANA_HASH)
+
+
+def _campana_ip():
+    reenviada = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return reenviada or request.remote_addr or "local"
+
+
+def _campana_espera():
+    registro = _CAMPANA_INTENTOS.get(_campana_ip())
+    if not registro:
+        return 0
+    return max(0, int(registro.get("hasta", 0) - time.time()))
+
+
+def _campana_registrar_fallo():
+    ip = _campana_ip()
+    registro = _CAMPANA_INTENTOS.get(ip) or {"fallos": 0, "hasta": 0}
+    registro["fallos"] = int(registro.get("fallos", 0)) + 1
+    if registro["fallos"] >= CAMPANA_MAX_FALLOS:
+        registro["fallos"] = 0
+        registro["hasta"] = time.time() + CAMPANA_BLOQUEO_SEG
+    _CAMPANA_INTENTOS[ip] = registro
+    if len(_CAMPANA_INTENTOS) > 1000:
+        limite = time.time() - 3600
+        for clave in [k for k, v in _CAMPANA_INTENTOS.items()
+                      if v.get("hasta", 0) < limite]:
+            _CAMPANA_INTENTOS.pop(clave, None)
+
+
+def _campana_iniciar():
+    _CAMPANA_INTENTOS.pop(_campana_ip(), None)
+    session["campana_exp"] = time.time() + CAMPANA_SESION_SEG
+
+
+def _campana_activa():
+    try:
+        expira = float(session.get("campana_exp") or 0)
+    except (TypeError, ValueError):
+        expira = 0
+    if expira and expira > time.time():
+        return True
+    session.pop("campana_exp", None)
+    return False
+
+
+def _campana_panel():
+    with open(os.path.join(CAMPANA_DIR, "panel.html"), encoding="utf-8") as archivo:
+        html = archivo.read()
+    expira = int(float(session.get("campana_exp") or 0) * 1000)
+    # El panel es estático y valida en el navegador. Al entrar desde Derechos On
+    # se deja la sesión lista para que no pida la contraseña dos veces.
+    puente = (
+        "<script>try{sessionStorage.setItem('kv_panel_sesion_v1',"
+        "JSON.stringify({usuario:%s,exp:%d}));}catch(e){}</script>"
+        % (json.dumps(CAMPANA_USUARIO), expira))
+    marcador = '<script src="js/panel.js'
+    if marcador in html:
+        html = html.replace(marcador, puente + "\n" + marcador, 1)
+    else:
+        html = html.replace("</body>", puente + "\n</body>", 1)
+    # Cerrar sesión también cierra la sesión del servidor.
+    salida = (
+        "<script>(function(){function salir(ev){ev.preventDefault();"
+        "ev.stopImmediatePropagation();"
+        "try{sessionStorage.removeItem('kv_panel_sesion_v1');}catch(e){}"
+        "window.location.href=%s;}"
+        "document.addEventListener('DOMContentLoaded',function(){"
+        "var b=document.getElementById('btn-salir');"
+        "if(b)b.addEventListener('click',salir,true);});})();</script>"
+        % json.dumps(url_for("campana_salir")))
+    html = html.replace("</body>", salida + "\n</body>", 1)
+    respuesta = Response(html, mimetype="text/html")
+    respuesta.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    respuesta.headers["Pragma"] = "no-cache"
+    return respuesta
+
+
+@app.route("/campana")
+def campana_raiz():
+    return redirect(url_for("campana_web", recurso="index.html"))
+
+
+@app.route("/campana/", defaults={"recurso": "index.html"})
+@app.route("/campana/<path:recurso>")
+def campana_web(recurso="index.html"):
+    limpio = os.path.normpath((recurso or "index.html").replace("\\", "/"))
+    limpio = limpio.replace("\\", "/").lstrip("/")
+    if not limpio or limpio.endswith("/"):
+        limpio += "index.html"
+    if limpio.lower() == "panel.html":
+        if not _campana_activa():
+            return redirect(url_for("login"))
+        return _campana_panel()
+    return send_from_directory(CAMPANA_DIR, limpio)
+
+
+@app.route("/campana/salir")
+def campana_salir():
+    session.pop("campana_exp", None)
+    return redirect(url_for("login"))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if usuario_actual():
+    if usuario_actual() and request.method == "GET":
         return redirect(destino_segun_rol(usuario_actual()))
     error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         clave = request.form.get("clave", "")
-        usuario = db.usuario_por_email(email)
-        if not usuario or not check_password_hash(usuario["password_hash"], clave):
-            error = "Correo o contraseña incorrectos."
-        elif not usuario["activo"]:
-            error = "La cuenta está desactivada. Contacte a la administración."
+        if _campana_es_usuario(email):
+            espera = _campana_espera()
+            if espera:
+                error = ("Demasiados intentos fallidos. Espera %d segundo%s e "
+                         "inténtalo de nuevo." % (espera, "" if espera == 1 else "s"))
+            elif _campana_clave_valida(clave):
+                _campana_iniciar()
+                return redirect(url_for("campana_web", recurso="panel.html"))
+            else:
+                _campana_registrar_fallo()
+                error = "Usuario o contraseña incorrectos."
         else:
-            session["uid"] = usuario["id"]
-            return redirect(destino_segun_rol(usuario))
+            usuario = db.usuario_por_email(email)
+            if not usuario or not check_password_hash(usuario["password_hash"], clave):
+                error = "Correo o contraseña incorrectos."
+            elif not usuario["activo"]:
+                error = "La cuenta está desactivada. Contacte a la administración."
+            else:
+                session["uid"] = usuario["id"]
+                return redirect(destino_segun_rol(usuario))
     return render_template("login.html", usuario=usuario_actual(), error=error)
 
 
