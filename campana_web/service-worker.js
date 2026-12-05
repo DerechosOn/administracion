@@ -1,6 +1,6 @@
 ﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
 // Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
-const CACHE = 'kv-campana-derechos-v1';
+const CACHE = 'kv-campana-derechos-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -45,6 +45,10 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if(url.origin !== self.location.origin) return;
+
+  // El panel y el cierre de sesión dependen del servidor: nunca se cachean
+  // ni se sirven desde caché.
+  if(url.pathname.endsWith('/panel.html') || url.pathname.endsWith('/campana/salir')) return;
 
   if(request.mode === 'navigate'){
     event.respondWith(
