@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Súmate al movimiento de Kory Violeta · Bogotá 2027">
 <meta name="twitter:description" content="Tu voz transforma Bogotá. Regístrate en un minuto y cuéntanos qué le hace falta a tu barrio.">
 <link rel="stylesheet" href="css/styles.css?v=52">
-<link rel="stylesheet" href="css/registro.css?v=5">
+<link rel="stylesheet" href="css/registro.css?v=6">
 </head>
 <body class="reg-page">
 
@@ -70,11 +70,11 @@
       </label>
 
       <label>Correo electrónico
-        <input id="reg-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Opcional">
+        <input id="reg-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Opcional" required>
       </label>
 
       <label>Cédula / documento
-        <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional">
+        <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional" required>
       </label>
 
       <label>Localidad *
@@ -82,11 +82,11 @@
       </label>
 
       <label>Barrio / dirección
-        <input id="reg-barrio" name="barrio" type="text" maxlength="120" autocomplete="street-address" placeholder="Opcional">
+        <input id="reg-barrio" name="barrio" type="text" maxlength="120" autocomplete="street-address" placeholder="Opcional" required>
       </label>
 
       <label>Tipo de apoyo
-        <select id="reg-tipo" name="tipo"></select>
+        <select id="reg-tipo" name="tipo" required></select>
       </label>
 
       <label class="sup-wide">¿Qué le hace falta a tu barrio o localidad?
@@ -143,6 +143,6 @@
 
 <script src="js/data.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/registro.js?v=2"></script>
+<script src="js/registro.js?v=3"></script>
 </body>
 </html>

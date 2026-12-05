@@ -107,8 +107,12 @@
     if(rec.nombre.split(' ').length < 2) return 'Escribe nombre y apellido para poder identificarte.';
     const tel = rec.telefono.replace(/\D/g, '');
     if(tel.length < 7) return 'Escribe un teléfono o WhatsApp válido.';
-    if(rec.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.email)) return 'Revisa el correo electrónico.';
+    if(!rec.email) return 'Escribe tu correo electrónico.';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.email)) return 'Revisa el correo electrónico.';
+    if(!rec.documento) return 'Escribe tu cédula o documento.';
     if(!rec.localidad) return 'Selecciona tu localidad.';
+    if(!rec.barrio) return 'Escribe tu barrio o dirección.';
+    if(!rec.tipo) return 'Selecciona el tipo de apoyo.';
     if(!rec.consentimiento) return 'Debes autorizar el tratamiento de tus datos para continuar.';
     return '';
   }
