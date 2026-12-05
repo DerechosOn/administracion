@@ -1,6 +1,6 @@
 ﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
 // Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
-const CACHE = 'kv-campana-derechos-v2';
+const CACHE = 'kv-campana-derechos-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS = [
   './js/app.js?v=46',
   './js/pwa.js?v=4',
   './js/registro.js?v=2',
-  './js/panel.js?v=2',
+  './js/panel.js?v=3',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',

@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Panel interno · Elecciones al Concejo de Bogotá 2027
    Lee las mismas claves de localStorage que la aplicación de campaña.
    ========================================================================== */
@@ -307,16 +307,9 @@
   function cerrarSesion(porExpiracion) {
     borrarSesion();
     clearTimeout(temporizadorSesion);
-    var panel = $('panel');
-    var login = $('pantalla-acceso');
-    if (panel) panel.hidden = true;
-    if (login) login.hidden = false;
-    document.body.classList.add('sin-sesion');
-    var form = $('form-acceso');
-    if (form) form.reset();
-    mostrarError(porExpiracion ? 'La sesión expiró. Vuelve a ingresar para continuar.' : '');
-    var usuario = $('usuario');
-    if (usuario) setTimeout(function () { usuario.focus(); }, 60);
+    // El acceso lo controla el servidor de Derechos On: al cerrar o expirar
+    // se vuelve al ingreso del sitio.
+    window.location.href = 'salir';
   }
 
   /* ---------- Carga y normalización de datos ---------- */
@@ -955,17 +948,9 @@
   /* ---------- Arranque ---------- */
   function iniciar() {
     conectarEventos();
-    if (leerSesion()) {
-      abrirPanel();
-    } else {
-      try {
-        if (sessionStorage.getItem(CLAVES.sesion)) {
-          mostrarError('La sesión expiró. Vuelve a ingresar para continuar.');
-        }
-      } catch (e) { /* sin almacenamiento */ }
-      var usuario = $('usuario');
-      if (usuario) setTimeout(function () { usuario.focus(); }, 120);
-    }
+    // El servidor de Derechos On ya valid? el acceso: se muestra el tablero
+    // directamente, sin pantalla intermedia de ingreso.
+    abrirPanel();
   }
 
   if (document.readyState === 'loading') {
