@@ -96,10 +96,10 @@ app.config["JSON_AS_ASCII"] = False
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 
 # ---------------------------------------------------------------- campaña
-# Panel interno de la campaña al Concejo de Bogotá 2027. Vive dentro de
+# Aplicación de la campaña al Concejo de Bogotá 2027. Vive dentro de
 # Derechos On para que se ingrese con el mismo formulario, sin tocar el
 # diseño del sitio. La carpeta no está en /static: solo se sirve por la ruta
-# /campana/ y el panel exige la sesión de campaña.
+# /campana/ y el ingreso con las credenciales de campaña lleva directo a ella.
 CAMPANA_DIR = os.path.join(BASE_DIR, "campana_web")
 CAMPANA_USUARIO = (os.environ.get("CAMPANA_USUARIO") or "coordinacion").strip().lower()
 CAMPANA_SALT = (os.environ.get("CAMPANA_SALT")
@@ -1842,38 +1842,6 @@ def _campana_activa():
     return False
 
 
-def _campana_panel():
-    with open(os.path.join(CAMPANA_DIR, "panel.html"), encoding="utf-8") as archivo:
-        html = archivo.read()
-    expira = int(float(session.get("campana_exp") or 0) * 1000)
-    # El panel es estático y valida en el navegador. Al entrar desde Derechos On
-    # se deja la sesión lista para que no pida la contraseña dos veces.
-    puente = (
-        "<script>try{sessionStorage.setItem('kv_panel_sesion_v1',"
-        "JSON.stringify({usuario:%s,exp:%d}));}catch(e){}</script>"
-        % (json.dumps(CAMPANA_USUARIO), expira))
-    marcador = '<script src="js/panel.js'
-    if marcador in html:
-        html = html.replace(marcador, puente + "\n" + marcador, 1)
-    else:
-        html = html.replace("</body>", puente + "\n</body>", 1)
-    # Cerrar sesión también cierra la sesión del servidor.
-    salida = (
-        "<script>(function(){function salir(ev){ev.preventDefault();"
-        "ev.stopImmediatePropagation();"
-        "try{sessionStorage.removeItem('kv_panel_sesion_v1');}catch(e){}"
-        "window.location.href=%s;}"
-        "document.addEventListener('DOMContentLoaded',function(){"
-        "var b=document.getElementById('btn-salir');"
-        "if(b)b.addEventListener('click',salir,true);});})();</script>"
-        % json.dumps(url_for("campana_salir")))
-    html = html.replace("</body>", salida + "\n</body>", 1)
-    respuesta = Response(html, mimetype="text/html")
-    respuesta.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    respuesta.headers["Pragma"] = "no-cache"
-    return respuesta
-
-
 @app.route("/campana")
 def campana_raiz():
     return redirect(url_for("campana_web", recurso="index.html"))
@@ -1887,9 +1855,8 @@ def campana_web(recurso="index.html"):
     if not limpio or limpio.endswith("/"):
         limpio += "index.html"
     if limpio.lower() == "panel.html":
-        if not _campana_activa():
-            return redirect(url_for("login"))
-        return _campana_panel()
+        # Enlaces antiguos al panel llevan directo a la aplicación.
+        return redirect("/campana/")
     return send_from_directory(CAMPANA_DIR, limpio)
 
 
@@ -1901,8 +1868,11 @@ def campana_salir():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if usuario_actual() and request.method == "GET":
-        return redirect(destino_segun_rol(usuario_actual()))
+    if request.method == "GET":
+        if usuario_actual():
+            return redirect(destino_segun_rol(usuario_actual()))
+        if _campana_activa():
+            return redirect("/campana/")
     error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -1914,7 +1884,7 @@ def login():
                          "inténtalo de nuevo." % (espera, "" if espera == 1 else "s"))
             elif _campana_clave_valida(clave):
                 _campana_iniciar()
-                return redirect(url_for("campana_web", recurso="panel.html"))
+                return redirect("/campana/")
             else:
                 _campana_registrar_fallo()
                 error = "Usuario o contraseña incorrectos."
