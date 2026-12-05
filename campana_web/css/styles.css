@@ -113,7 +113,7 @@ a:hover { text-decoration: underline; }
 /* Flyer */
 .flyer-candidata { flex: 1 1 100%; margin: 0; max-width: 100%; }
 .flyer-candidata img {
-  display: block; width: 100%; max-width: 560px; height: auto;
+  display: block; width: 100%; max-width: 100%; height: auto;
   border-radius: 16px; border: 1px solid var(--border);
   background: var(--bg-card); box-shadow: var(--shadow);
 }
