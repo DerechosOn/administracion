@@ -42,7 +42,7 @@
     if(b.dataset.section === 'calendario-agenda') renderCalendar();
   }));
   const initialSection = (location.hash || '').replace('#','');
-  const validSections = ['inicio','calendario','calendario-agenda','propuestas','partidos','concejales','mapa','firmas','difusion','equipo','ia'];
+  const validSections = ['inicio','calendario','calendario-agenda','propuestas','partidos','concejales','mapa','firmas','difusion','identidad','equipo','ia'];
   showSection(validSections.includes(initialSection) ? initialSection : 'inicio');
 
   // ---------- Hero KPIs ----------
@@ -4061,4 +4061,46 @@
   renderTemplates();
   renderPublishSteps();
   renderLink();
+})();
+
+// Identidad visual: copiar códigos de color al portapapeles
+(function(){
+  const swatches = document.querySelectorAll('.idv-swatch[data-hex]');
+  if(!swatches.length) return;
+
+  function fallbackCopy(text){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    ta.remove();
+  }
+
+  swatches.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const hex = btn.getAttribute('data-hex') || '';
+      if(!hex) return;
+      try {
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(hex).catch(() => fallbackCopy(hex));
+        } else {
+          fallbackCopy(hex);
+        }
+      } catch(e){
+        fallbackCopy(hex);
+      }
+      const hexEl = btn.querySelector('.idv-swatch-hex');
+      const original = hexEl ? hexEl.textContent : '';
+      btn.classList.add('copied');
+      if(hexEl) hexEl.textContent = '¡Copiado!';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        if(hexEl) hexEl.textContent = original;
+      }, 1400);
+    });
+  });
 })();

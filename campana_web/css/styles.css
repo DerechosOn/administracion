@@ -1512,3 +1512,109 @@ a:hover { text-decoration: underline; }
   .difusion-link-box { flex-direction: column; }
   .difusion-channel-badge { width: 30px; height: 30px; }
 }
+
+/* ============================================================
+   Identidad visual de la candidata
+   ============================================================ */
+.idv-flyer { padding: 0; overflow: hidden; }
+.idv-flyer > img { display: block; width: 100%; height: auto; }
+.idv-flyer-foot,
+.idv-app figcaption {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  font-size: 12.5px; color: var(--text-muted);
+}
+.idv-flyer-foot .ia-btn,
+.idv-app figcaption .ia-btn,
+.idv-logo figcaption .ia-btn { padding: 5px 10px; font-size: 11.5px; }
+.idv-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.idv-kicker {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: #86efac;
+}
+.idv-brand h3 { margin-top: 0; }
+.idv-brand p { color: var(--text-muted); font-size: 13.5px; }
+.idv-brand-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+.idv-isotipo {
+  width: 104px; height: 104px; flex: 0 0 auto;
+  background: #fff; border-radius: 16px; padding: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+}
+.idv-list { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 12.5px; color: var(--text-muted); }
+.idv-list strong { color: var(--text); }
+.idv-type-card {
+  margin-top: 12px; padding: 14px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+}
+.idv-type-label {
+  display: block; font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text-muted);
+}
+.idv-type-sample { margin-top: 8px; color: var(--text); }
+.idv-font-outfit {
+  font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 800; font-size: 25px; line-height: 1.15; letter-spacing: -.02em;
+}
+.idv-font-jakarta {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 500; font-size: 15px; line-height: 1.6;
+}
+.idv-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.idv-swatch {
+  text-align: left; font-family: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px; cursor: pointer;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.idv-swatch:hover { transform: translateY(-2px); border-color: var(--primary-2); }
+.idv-swatch:focus-visible { outline: 2px solid var(--primary-2); outline-offset: 2px; }
+.idv-swatch.copied { border-color: var(--success); box-shadow: 0 0 0 1px var(--success) inset; }
+.idv-chip {
+  display: block; height: 44px; margin-bottom: 8px; border-radius: 8px;
+  background: var(--sw); border: 1px solid rgba(255,255,255,.16);
+}
+.idv-swatch-name { display: block; font-size: 12.5px; font-weight: 600; }
+.idv-swatch-hex { display: block; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.idv-swatch.copied .idv-swatch-hex { color: #86efac; font-weight: 700; }
+.idv-swatch-use { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-muted); }
+.idv-axes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+.idv-axis {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+}
+.idv-axis-letter {
+  font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  font-size: 30px; font-weight: 800; line-height: 1; min-width: 24px;
+  color: var(--primary-2);
+}
+.idv-axis h4 { margin: 0 0 2px; font-size: 14px; }
+.idv-axis p { margin: 0; font-size: 12px; color: var(--text-muted); }
+.idv-logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+.idv-logo {
+  margin: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+}
+.idv-logo-frame { display: flex; align-items: center; justify-content: center; min-height: 132px; padding: 20px; }
+.idv-logo-frame.idv-on-light { background: #FAFAFA; }
+.idv-logo-frame.idv-on-violet { background: #5B2A86; }
+.idv-logo-frame img { max-width: 100%; max-height: 110px; width: auto; height: auto; }
+.idv-logo figcaption {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 12px; border-top: 1px solid var(--border); font-size: 12.5px;
+}
+.idv-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+.idv-app {
+  margin: 0; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  display: flex; flex-direction: column;
+}
+.idv-app img { display: block; width: 100%; height: auto; background: #fff; }
+.idv-app figcaption { margin-top: auto; }
+@media (max-width: 620px) {
+  .idv-font-outfit { font-size: 20px; }
+  .idv-brand-row { gap: 12px; }
+  .idv-isotipo { width: 78px; height: 78px; }
+  .idv-palette { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .idv-flyer-foot, .idv-app figcaption { align-items: flex-start; flex-direction: column; }
+}

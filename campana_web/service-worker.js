@@ -1,14 +1,14 @@
-﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
-// Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
-const CACHE = 'kv-campana-derechos-v15';
+﻿// Service worker de la aplicación de campaña.
+// Cachea el shell para que la app funcione sin conexión después de la primera visita.
+const CACHE = 'kv-campana-derechos-v16';
 const ASSETS = [
   './registro.html',
   './manifest.webmanifest',
-  './css/styles.css?v=54',
+  './css/styles.css?v=55',
   './css/registro.css?v=7',
   './js/data.js?v=48',
   './js/map-paths.js?v=46',
-  './js/app.js?v=50',
+  './js/app.js?v=51',
   './js/pwa.js?v=4',
   './js/registro.js?v=4',
   './assets/ruta-violeta-flor-ruta-logo-totem.png',
@@ -18,7 +18,14 @@ const ASSETS = [
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
   './assets/favicon-32.png',
-  './assets/bogota-localidades.svg'
+  './assets/bogota-localidades.svg',
+  './assets/identidad/logo-horizontal.svg',
+  './assets/identidad/logo-horizontal-oscuro.svg',
+  './assets/identidad/logo-vertical-totem.svg',
+  './assets/identidad/isotipo.svg',
+  './assets/identidad/flyer-horizontal-violeta.svg',
+  './assets/identidad/flyer-horizontal-claro.svg',
+  './assets/identidad/credencial-bog-2027.svg'
 ];
 
 self.addEventListener('install', event => {
