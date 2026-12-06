@@ -1,4 +1,4 @@
-// Formulario público de registro · Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027
+// Formulario público de registro · Violeta Mendoza Sarabia · Concejo de Bogotá 2027
 // Guarda el registro en este dispositivo (localStorage) y arma el mensaje para enviarlo por WhatsApp.
 (function(){
   const D = window.APP_DATA;
@@ -161,7 +161,7 @@
 
   function buildMessage(rec){
     const lines = [
-      'NUEVO SIMPATIZANTE — KORY VIOLETA 2027',
+      'NUEVO SIMPATIZANTE — VIOLETA MENDOZA SARABIA 2027',
       'Nombre: ' + rec.nombre,
       'Documento: ' + (rec.documento || 'No indicado'),
       'Teléfono: ' + (rec.telefono || 'No indicado'),

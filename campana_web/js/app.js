@@ -2010,7 +2010,7 @@
   function eqWhatsAppUrl(entry){
     const tipoTexto = entry.tipo === 'Otro' && entry.tipoDetalle ? 'Otro · ' + entry.tipoDetalle : entry.tipo;
     const texto = [
-      '*Registro de equipo — Kory Violeta 2027*',
+      '*Registro de equipo — Violeta Mendoza Sarabia 2027*',
       '',
       'Nombre completo: ' + entry.nombre,
       'Profesión: ' + entry.profesion,
@@ -2063,7 +2063,7 @@
 
   function eqShareForm(){
     const url = eqPublicFormUrl();
-    const msg = 'Te invito a sumarte al equipo de campaña de Kory Violeta Mendoza Sarabia al Concejo de Bogotá 2027. Registra tus datos en este formulario: ' + url;
+    const msg = 'Te invito a sumarte al equipo de campaña de Violeta Mendoza Sarabia al Concejo de Bogotá 2027. Registra tus datos en este formulario: ' + url;
     const waUrl = 'https://wa.me/?text=' + encodeURIComponent(msg);
     try {
       if(navigator.clipboard && navigator.clipboard.writeText){
@@ -4011,7 +4011,7 @@
     else if(c.tipo === 'facebook') url = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link) + '&quote=' + encodeURIComponent(msg);
     else if(c.tipo === 'x') url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(msg) + '&url=' + encodeURIComponent(link);
     else if(c.tipo === 'telegram') url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(msg);
-    else if(c.tipo === 'email') url = 'mailto:?subject=' + encodeURIComponent('Kory Violeta · Concejo de Bogotá 2027') + '&body=' + encodeURIComponent(text);
+    else if(c.tipo === 'email') url = 'mailto:?subject=' + encodeURIComponent('Violeta Mendoza Sarabia · Concejo de Bogotá 2027') + '&body=' + encodeURIComponent(text);
     if(url){ window.open(url, '_blank', 'noopener'); return; }
     copyText(text).then(ok => {
       notify(ok ? 'Mensaje y enlace copiados. Pégalos en ' + c.nombre + '.' : 'No se pudo copiar. Selecciona el enlace y cópialo manualmente.', ok ? 'ok' : 'warn');
@@ -4099,7 +4099,7 @@
     const link = linkFor('general');
     if(!link){ notify('Primero configura la URL pública.', 'warn'); return; }
     if(!baseOk()){ notify('El enlace es local. Publícalo antes de compartirlo.', 'warn'); return; }
-    const data = { title: 'Kory Violeta · Concejo de Bogotá 2027', text: String(cfg.mensaje || '').trim(), url: link };
+    const data = { title: 'Violeta Mendoza Sarabia · Concejo de Bogotá 2027', text: String(cfg.mensaje || '').trim(), url: link };
     if(navigator.share){
       try { await navigator.share(data); return; } catch(e){}
     }
@@ -4204,7 +4204,7 @@
     });
     const sups = Array.isArray(data['kv_simpatizantes_v1']) ? data['kv_simpatizantes_v1'].length : 0;
     const payload = {
-      app: 'Kory Violeta 2027',
+      app: 'Violeta Mendoza Sarabia 2027',
       version: 1,
       exportado: new Date().toISOString(),
       simpatizantes: sups,
@@ -4214,7 +4214,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'respaldo-campana-kory-2027-' + todayLabel() + '.json';
+    a.download = 'respaldo-campana-violeta-2027-' + todayLabel() + '.json';
     document.body.appendChild(a);
     a.click();
     a.remove();

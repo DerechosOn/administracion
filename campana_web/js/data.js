@@ -1,10 +1,10 @@
 // Datos de la aplicación - Elecciones Concejo de Bogotá 2027
-// Candidata: Kory Violeta Mendoza Sarabia
+// Candidata: Violeta Mendoza Sarabia
 
 window.APP_DATA = {
 
   candidata: {
-    nombre: "Kory Violeta Mendoza Sarabia",
+    nombre: "Violeta Mendoza Sarabia",
     cargo: "Candidata al Concejo de Bogotá 2027",
     slogan: "Bogotá se transforma con voz propia",
     bio: "Líder comunitaria y gestora social con amplia trayectoria en trabajo territorial en las localidades de Bogotá. Promotora de la participación ciudadana, la transparencia pública y el desarrollo social incluyente.",
@@ -54,12 +54,12 @@ window.APP_DATA = {
   // El número de WhatsApp se configura dentro de la app y no se escribe en el código.
   difusion: {
     whatsapp: "",
-    mensaje: "Hola, soy Kory Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027. Estoy recorriendo la ciudad y construyendo una agenda con la gente. Si quieres sumarte al movimiento, déjame tus datos en este enlace:",
+    mensaje: "Hola, soy Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027. Estoy recorriendo la ciudad y construyendo una agenda con la gente. Si quieres sumarte al movimiento, déjame tus datos en este enlace:",
     plantillas: [
-      { nombre: "Cercana", texto: "Hola, soy Kory Violeta Mendoza Sarabia. Estoy recorriendo Bogotá para construir una agenda con la gente y necesito tu voz. Si quieres sumarte al movimiento, regístrate aquí:" },
-      { nombre: "Barrio", texto: "Tu barrio y tu localidad tienen mucho que decir en el Concejo de Bogotá. Súmate al movimiento de Kory Violeta y cuéntanos qué le hace falta a tu territorio. Regístrate en un minuto:" },
+      { nombre: "Cercana", texto: "Hola, soy Violeta Mendoza Sarabia. Estoy recorriendo Bogotá para construir una agenda con la gente y necesito tu voz. Si quieres sumarte al movimiento, regístrate aquí:" },
+      { nombre: "Barrio", texto: "Tu barrio y tu localidad tienen mucho que decir en el Concejo de Bogotá. Súmate al movimiento de Violeta Mendoza Sarabia y cuéntanos qué le hace falta a tu territorio. Regístrate en un minuto:" },
       { nombre: "Jóvenes", texto: "Bogotá se transforma cuando la gente participa. Si quieres que las ideas de tu generación lleguen al Concejo, súmate a este movimiento. Regístrate aquí:" },
-      { nombre: "Institucional", texto: "Kory Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027, abre este espacio para escuchar a la ciudadanía y organizar el movimiento. Puedes registrar tu apoyo y tus propuestas en el siguiente enlace:" }
+      { nombre: "Institucional", texto: "Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027, abre este espacio para escuchar a la ciudadanía y organizar el movimiento. Puedes registrar tu apoyo y tus propuestas en el siguiente enlace:" }
     ],
     canales: [
       { id: "whatsapp", nombre: "WhatsApp", badge: "WA", tipo: "wa", accion: "Compartir por WhatsApp", detalle: "Estados, grupos y chats." },
