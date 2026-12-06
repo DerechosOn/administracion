@@ -66,6 +66,13 @@
   white-space: nowrap;
 }
 .reg-form { margin-top: 18px; }
+.reg-required-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-2);
+  letter-spacing: .02em;
+}
 .reg-form .sup-wide { grid-column: 1 / -1; }
 .reg-form label { font-size: 12px; }
 .reg-form input, .reg-form select, .reg-form textarea { font-size: 15px; }

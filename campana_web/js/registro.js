@@ -113,6 +113,7 @@
     if(!rec.localidad) return 'Selecciona tu localidad.';
     if(!rec.barrio) return 'Escribe tu barrio o dirección.';
     if(!rec.tipo) return 'Selecciona el tipo de apoyo.';
+    if(!rec.notas) return 'Cuéntanos qué le hace falta a tu barrio o localidad.';
     if(!rec.consentimiento) return 'Debes autorizar el tratamiento de tus datos para continuar.';
     return '';
   }

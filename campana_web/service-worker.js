@@ -1,16 +1,16 @@
 ﻿// Service worker de la aplicaciÃ³n de campaÃ±a.
 // Cachea el shell para que la app funcione sin conexiÃ³n despuÃ©s de la primera visita.
-const CACHE = 'kv-campana-derechos-v12';
+const CACHE = 'kv-campana-derechos-v13';
 const ASSETS = [
   './registro.html',
   './manifest.webmanifest',
   './css/styles.css?v=52',
-  './css/registro.css?v=6',
+  './css/registro.css?v=7',
   './js/data.js?v=46',
   './js/map-paths.js?v=46',
   './js/app.js?v=48',
   './js/pwa.js?v=4',
-  './js/registro.js?v=3',
+  './js/registro.js?v=4',
   './assets/ruta-violeta-flor-ruta-logo-totem.png',
   './assets/ruta-violeta-flyer.png',
   './assets/icon-192.png',

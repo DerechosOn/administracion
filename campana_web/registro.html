@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Súmate al movimiento de Kory Violeta · Bogotá 2027">
 <meta name="twitter:description" content="Tu voz transforma Bogotá. Regístrate en un minuto y cuéntanos qué le hace falta a tu barrio.">
 <link rel="stylesheet" href="css/styles.css?v=52">
-<link rel="stylesheet" href="css/registro.css?v=6">
+<link rel="stylesheet" href="css/registro.css?v=7">
 </head>
 <body class="reg-page">
 
@@ -60,6 +60,7 @@
       <span class="reg-source" id="reg-source">Enlace directo</span>
     </div>
 
+    <p class="reg-required-note">Todos los campos son obligatorios *</p>
     <form id="reg-form" class="sup-form reg-form" autocomplete="on" novalidate>
       <label class="sup-wide">Nombre completo *
         <input id="reg-nombre" name="nombre" type="text" maxlength="120" required autocomplete="name" placeholder="Nombre y apellidos">
@@ -69,28 +70,28 @@
         <input id="reg-tel" name="telefono" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="300 000 0000">
       </label>
 
-      <label>Correo electrónico
-        <input id="reg-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Opcional" required>
+      <label>Correo electrónico *
+        <input id="reg-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="tucorreo@ejemplo.com" required>
       </label>
 
-      <label>Cédula / documento
-        <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional" required>
+      <label>Cédula / documento *
+        <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Número de documento" required>
       </label>
 
       <label>Localidad *
         <select id="reg-localidad" name="localidad" required></select>
       </label>
 
-      <label>Barrio / dirección
-        <input id="reg-barrio" name="barrio" type="text" maxlength="120" autocomplete="street-address" placeholder="Opcional" required>
+      <label>Barrio / dirección *
+        <input id="reg-barrio" name="barrio" type="text" maxlength="120" autocomplete="street-address" placeholder="Barrio o dirección" required>
       </label>
 
-      <label>Tipo de apoyo
+      <label>Tipo de apoyo *
         <select id="reg-tipo" name="tipo" required></select>
       </label>
 
-      <label class="sup-wide">¿Qué le hace falta a tu barrio o localidad?
-        <textarea id="reg-notas" name="notas" rows="3" maxlength="500" placeholder="Un tema, una propuesta o una necesidad concreta..."></textarea>
+      <label class="sup-wide">¿Qué le hace falta a tu barrio o localidad? *
+        <textarea id="reg-notas" name="notas" rows="3" maxlength="500" required placeholder="Un tema, una propuesta o una necesidad concreta..."></textarea>
       </label>
 
       <label class="sup-consent sup-wide">
@@ -143,6 +144,6 @@
 
 <script src="js/data.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/registro.js?v=3"></script>
+<script src="js/registro.js?v=4"></script>
 </body>
 </html>
