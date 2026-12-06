@@ -45,6 +45,11 @@ window.APP_DATA = {
     aviso: "Los registros se guardan únicamente en este navegador (localStorage) y no se envían a ningún servidor. Exporta un respaldo con frecuencia: si borras los datos del navegador, se pierden."
   },
 
+  // Configuración del registro de equipo (estructura de la campaña)
+  equipo: {
+    tipos: ["Voluntario/a", "Coordinador/a", "Gerente de campaña", "Programático/a", "Estratega", "Otro"]
+  },
+
   // Centro de difusión y formulario público para compartir por WhatsApp y redes.
   // El número de WhatsApp se configura dentro de la app y no se escribe en el código.
   difusion: {

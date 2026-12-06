@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027">
 <meta name="twitter:description" content="Bogotá se transforma con voz propia. Súmate al movimiento y registra tu apoyo.">
-<link rel="stylesheet" href="css/styles.css?v=52">
+<link rel="stylesheet" href="css/styles.css?v=53">
 </head>
 <body>
 
@@ -80,6 +80,10 @@
       <button data-section="difusion">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4l11 5V5L4 10Z"/><path d="M15 8.5a3.5 3.5 0 0 1 0 7"/><path d="M6 14v4h3v-3"/></svg>
         <span>Difusión</span>
+      </button>
+      <button data-section="equipo">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.8c2.1.6 3.5 2.4 3.5 4.7"/></svg>
+        <span>Equipo de campaña</span>
       </button>
       <button data-section="ia">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z"/></svg>
@@ -652,6 +656,61 @@ Fecha: ...</pre>
     </div>
   </section>
 
+  <section id="equipo" class="section">
+    <h2>Registro de equipo (estructura)</h2>
+    <p class="subtitle">Organiza la estructura de la campaña: quién la integra, su profesión y el rol que cumple.</p>
+
+    <div class="sup-kpis" id="eq-kpis"></div>
+
+    <div class="card" id="equipo-registro">
+      <div class="ag-head">
+        <div>
+          <h3>Integrantes del equipo</h3>
+          <p class="meta">Registra a cada persona del equipo y clasifícala por tipo de colaborador. Los datos quedan guardados en este navegador.</p>
+        </div>
+        <div class="ag-head-actions">
+          <button type="button" id="eq-export" class="ia-btn">Exportar CSV</button>
+          <button type="button" id="eq-clear" class="ia-btn danger">Borrar todos</button>
+        </div>
+      </div>
+
+      <form id="eq-form" class="sup-form" autocomplete="on" style="margin-top:14px">
+        <input type="hidden" id="eq-id">
+        <label class="sup-wide">Nombre completo *
+          <input id="eq-nombre" type="text" maxlength="120" required autocomplete="name" placeholder="Nombre y apellidos">
+        </label>
+        <label>Profesión *
+          <input id="eq-profesion" type="text" maxlength="120" required placeholder="Ej.: Abogada, ingeniero, comunicador social">
+        </label>
+        <label>Tipo de colaborador *
+          <select id="eq-tipo" required></select>
+        </label>
+        <label class="sup-wide" id="eq-tipo-otro-wrap" hidden>¿Cuál es el rol? 
+          <input id="eq-tipo-otro" type="text" maxlength="80" placeholder="Describe el rol o tipo de colaboración">
+        </label>
+        <div class="sup-form-actions">
+          <button type="submit" class="ia-btn primary" id="eq-submit">Guardar integrante</button>
+          <button type="button" class="ia-btn" id="eq-cancel" hidden>Cancelar edición</button>
+        </div>
+      </form>
+
+      <div class="sup-list-head">
+        <h4>Integrantes registrados: <span id="eq-count">0</span></h4>
+        <div class="sup-list-tools">
+          <input id="eq-search" type="search" placeholder="Buscar nombre, profesión o rol">
+          <select id="eq-filter-tipo"><option value="">Todos los tipos</option></select>
+        </div>
+      </div>
+      <div id="eq-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>Composición del equipo</h3>
+      <p class="meta">Distribución de integrantes por tipo de colaborador. Sirve para detectar vacíos en la estructura.</p>
+      <div id="eq-structure"></div>
+    </div>
+  </section>
+
   <section id="ia" class="section">
     <h2>Seguimiento IA</h2>
     <p class="subtitle">Simulador local y explicable para pronosticar el cuociente electoral y las curules por partido en 2027.</p>
@@ -793,9 +852,9 @@ Fecha: ...</pre>
   <div class="modal" id="modal-body"></div>
 </div>
 
-<script src="js/data.js?v=46"></script>
+<script src="js/data.js?v=47"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=48"></script>
+<script src="js/app.js?v=49"></script>
 </body>
 </html>

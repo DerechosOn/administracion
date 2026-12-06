@@ -42,7 +42,7 @@
     if(b.dataset.section === 'calendario-agenda') renderCalendar();
   }));
   const initialSection = (location.hash || '').replace('#','');
-  const validSections = ['inicio','calendario','calendario-agenda','propuestas','partidos','concejales','mapa','firmas','difusion','ia'];
+  const validSections = ['inicio','calendario','calendario-agenda','propuestas','partidos','concejales','mapa','firmas','difusion','equipo','ia'];
   showSection(validSections.includes(initialSection) ? initialSection : 'inicio');
 
   // ---------- Hero KPIs ----------
@@ -1701,6 +1701,297 @@
   renderSupKpis();
   renderSupList();
   renderSupProgress();
+
+  // ---------- Registro de equipo (estructura) ----------
+  const EQ_KEY = 'kv_equipo_estructura_v1';
+  const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Voluntario/a','Coordinador/a','Gerente de campaña','Programático/a','Estratega','Otro'];
+  const EQ_CLASS = {
+    'Voluntario/a': 'voluntario',
+    'Coordinador/a': 'coordinador',
+    'Gerente de campaña': 'gerente',
+    'Programático/a': 'programatico',
+    'Estratega': 'estratega',
+    'Otro': 'otro'
+  };
+  let equipo = readEq();
+  let eqEditingId = null;
+
+  const eqKpis = document.getElementById('eq-kpis');
+  const eqForm = document.getElementById('eq-form');
+  const eqList = document.getElementById('eq-list');
+  const eqTypeSel = document.getElementById('eq-tipo');
+  const eqTypeOtroWrap = document.getElementById('eq-tipo-otro-wrap');
+  const eqTypeOtro = document.getElementById('eq-tipo-otro');
+  const eqFilterType = document.getElementById('eq-filter-tipo');
+  const eqSubmit = document.getElementById('eq-submit');
+  const eqCancel = document.getElementById('eq-cancel');
+
+  function readEq(){
+    try {
+      const arr = JSON.parse(localStorage.getItem(EQ_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch(e){ return []; }
+  }
+  function writeEq(){
+    try { localStorage.setItem(EQ_KEY, JSON.stringify(equipo)); return true; }
+    catch(e){ return false; }
+  }
+  function eqClass(tipo){ return EQ_CLASS[tipo] || 'otro'; }
+  function eqTypeText(item){
+    if(!item) return '';
+    return item.tipo === 'Otro' && item.tipoDetalle ? 'Otro · ' + item.tipoDetalle : (item.tipo || 'Otro');
+  }
+  function eqCountsByType(){
+    const counts = {};
+    EQ_TYPES.forEach(t => { counts[t] = 0; });
+    equipo.forEach(e => {
+      const t = EQ_TYPES.includes(e.tipo) ? e.tipo : 'Otro';
+      counts[t] = (counts[t] || 0) + 1;
+    });
+    return counts;
+  }
+
+  if(eqTypeSel){
+    eqTypeSel.innerHTML = '<option value="">Selecciona el tipo</option>' +
+      EQ_TYPES.map(t => `<option value="${escSup(t)}">${escSup(t)}</option>`).join('');
+  }
+  if(eqFilterType){
+    eqFilterType.innerHTML = '<option value="">Todos los tipos</option>' +
+      EQ_TYPES.map(t => `<option value="${escSup(t)}">${escSup(t)}</option>`).join('');
+  }
+  function syncEqOtro(){
+    if(!eqTypeOtroWrap) return;
+    const on = eqTypeSel && eqTypeSel.value === 'Otro';
+    eqTypeOtroWrap.hidden = !on;
+    if(!on && eqTypeOtro) eqTypeOtro.value = '';
+  }
+  if(eqTypeSel) eqTypeSel.addEventListener('change', syncEqOtro);
+
+  function renderEqKpis(){
+    if(!eqKpis) return;
+    const counts = eqCountsByType();
+    const total = equipo.length;
+    const activos = EQ_TYPES.filter(t => (counts[t] || 0) > 0).length;
+    eqKpis.innerHTML = `
+      <div class="sup-kpi">
+        <div class="n">${fmt(total)}</div>
+        <div class="l">Integrantes registrados</div>
+        <div class="s">Equipo de la campaña</div>
+      </div>
+      <div class="sup-kpi">
+        <div class="n">${fmt(counts['Voluntario/a'] || 0)}</div>
+        <div class="l">Voluntarios/as</div>
+        <div class="s">Apoyo de base</div>
+      </div>
+      <div class="sup-kpi">
+        <div class="n">${fmt(counts['Coordinador/a'] || 0)}</div>
+        <div class="l">Coordinadores/as</div>
+        <div class="s">Organización y territorio</div>
+      </div>
+      <div class="sup-kpi ${activos === EQ_TYPES.length ? 'ok' : ''}">
+        <div class="n">${activos}<span style="font-size:15px;color:var(--text-muted)"> / ${EQ_TYPES.length}</span></div>
+        <div class="l">Roles cubiertos</div>
+        <div class="s">Tipos con al menos una persona</div>
+      </div>
+    `;
+  }
+
+  function renderEqStructure(){
+    const el = document.getElementById('eq-structure');
+    if(!el) return;
+    if(!equipo.length){
+      el.innerHTML = '<p class="sup-empty">Aún no hay integrantes registrados. Registra el primero para ver la composición del equipo.</p>';
+      return;
+    }
+    const counts = eqCountsByType();
+    const max = Math.max(1, ...EQ_TYPES.map(t => counts[t] || 0));
+    el.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
+      <thead><tr><th>Tipo de colaborador</th><th class="num">Integrantes</th><th>Distribución</th></tr></thead>
+      <tbody>${EQ_TYPES.map(t => `
+        <tr>
+          <td><span class="eq-type ${eqClass(t)}">${escSup(t)}</span></td>
+          <td class="num"><strong>${fmt(counts[t] || 0)}</strong></td>
+          <td><div class="sup-bar"><span style="width:${((counts[t] || 0) / max * 100).toFixed(1)}%"></span></div></td>
+        </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  function renderEqList(){
+    if(!eqList) return;
+    const q = (document.getElementById('eq-search')?.value || '').trim();
+    const typeFilter = eqFilterType ? eqFilterType.value : '';
+    let rows = equipo.slice().sort((a,b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+    if(typeFilter) rows = rows.filter(e => e.tipo === typeFilter);
+    if(q){
+      const nq = normKey(q);
+      rows = rows.filter(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle]
+        .some(v => normKey(v).includes(nq)));
+    }
+    const countEl = document.getElementById('eq-count');
+    if(countEl) countEl.textContent = rows.length === equipo.length ? String(rows.length) : `${rows.length} de ${equipo.length}`;
+
+    if(!rows.length){
+      eqList.innerHTML = `<p class="sup-empty">${equipo.length
+        ? 'No hay integrantes que coincidan con los filtros.'
+        : 'Aún no hay integrantes registrados. Usa el formulario de arriba para comenzar.'}</p>`;
+      return;
+    }
+
+    eqList.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
+      <thead><tr>
+        <th>Nombre</th><th>Profesión</th><th>Tipo de colaborador</th><th>Registro</th><th></th>
+      </tr></thead>
+      <tbody>${rows.map(e => `
+        <tr>
+          <td><div class="sup-name">${escSup(e.nombre)}</div></td>
+          <td>${escSup(e.profesion || '—')}</td>
+          <td><span class="eq-type ${eqClass(e.tipo)}">${escSup(eqTypeText(e))}</span></td>
+          <td><span class="sup-sub">${supDate(e.fecha)}</span></td>
+          <td><div class="sup-actions">
+            <button type="button" class="ia-btn" data-eq-edit="${escSup(e.id)}">Editar</button>
+            <button type="button" class="ia-btn danger" data-eq-del="${escSup(e.id)}">Eliminar</button>
+          </div></td>
+        </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  function refreshEq(){
+    renderEqKpis();
+    renderEqList();
+    renderEqStructure();
+  }
+
+  function resetEqForm(){
+    if(!eqForm) return;
+    eqForm.reset();
+    const idEl = document.getElementById('eq-id');
+    if(idEl) idEl.value = '';
+    eqEditingId = null;
+    if(eqSubmit) eqSubmit.textContent = 'Guardar integrante';
+    if(eqCancel) eqCancel.hidden = true;
+    if(eqTypeSel) eqTypeSel.value = '';
+    if(eqTypeOtro) eqTypeOtro.value = '';
+    syncEqOtro();
+  }
+
+  function startEqEdit(id){
+    const e = equipo.find(x => x.id === id);
+    if(!e) return;
+    eqEditingId = id;
+    const setVal = (elId, v) => { const el = document.getElementById(elId); if(el) el.value = v == null ? '' : v; };
+    setVal('eq-id', e.id);
+    setVal('eq-nombre', e.nombre);
+    setVal('eq-profesion', e.profesion);
+    if(eqTypeSel) eqTypeSel.value = e.tipo || '';
+    setVal('eq-tipo-otro', e.tipoDetalle);
+    syncEqOtro();
+    if(eqSubmit) eqSubmit.textContent = 'Actualizar integrante';
+    if(eqCancel) eqCancel.hidden = false;
+    const card = document.getElementById('equipo-registro');
+    if(card) card.scrollIntoView({ behavior:'smooth', block:'start' });
+    setTimeout(() => { const n = document.getElementById('eq-nombre'); if(n) n.focus({ preventScroll:true }); }, 260);
+  }
+
+  function exportEqCsv(){
+    if(!equipo.length){ alert('No hay integrantes para exportar.'); return; }
+    const head = ['Nombre completo','Profesión','Tipo de colaborador','Detalle del rol','Fecha de registro','Última actualización'];
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = equipo.slice()
+      .sort((a,b) => String(a.tipo || '').localeCompare(String(b.tipo || ''), 'es') || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+      .map(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle || '', supDate(e.fecha), supDate(e.actualizado)]);
+    const csv = '\uFEFF' + [head].concat(rows).map(r => r.map(cell).join(';')).join('\r\n');
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'equipo-campana-concejo-bogota-2027.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  if(eqForm){
+    eqForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const nombre = (document.getElementById('eq-nombre')?.value || '').trim();
+      const profesion = (document.getElementById('eq-profesion')?.value || '').trim();
+      const tipo = eqTypeSel ? eqTypeSel.value : '';
+      if(nombre.length < 3){ alert('Escribe el nombre completo del integrante.'); return; }
+      if(!profesion){ alert('Escribe la profesión del integrante.'); return; }
+      if(!tipo){ alert('Selecciona el tipo de colaborador.'); return; }
+      const detalle = tipo === 'Otro' ? (eqTypeOtro?.value || '').trim() : '';
+      const prev = eqEditingId ? equipo.find(x => x.id === eqEditingId) : null;
+      const entry = {
+        id: prev ? prev.id : 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        nombre,
+        profesion,
+        tipo,
+        tipoDetalle: detalle,
+        fecha: prev ? prev.fecha : new Date().toISOString(),
+        actualizado: new Date().toISOString()
+      };
+      const backup = equipo.slice();
+      if(prev) equipo = equipo.map(x => x.id === prev.id ? entry : x);
+      else equipo.push(entry);
+      if(!writeEq()){
+        equipo = backup;
+        alert('No se pudo guardar en este navegador. Revisa la configuración de almacenamiento.');
+        return;
+      }
+      resetEqForm();
+      refreshEq();
+    });
+    if(eqCancel) eqCancel.addEventListener('click', resetEqForm);
+  }
+
+  const eqSearch = document.getElementById('eq-search');
+  if(eqSearch) eqSearch.addEventListener('input', renderEqList);
+  if(eqFilterType) eqFilterType.addEventListener('change', renderEqList);
+
+  if(eqList){
+    eqList.addEventListener('click', e => {
+      const editBtn = e.target.closest('button[data-eq-edit]');
+      if(editBtn){ startEqEdit(editBtn.dataset.eqEdit); return; }
+      const delBtn = e.target.closest('button[data-eq-del]');
+      if(delBtn){
+        const item = equipo.find(x => x.id === delBtn.dataset.eqDel);
+        if(!item) return;
+        if(confirm(`¿Eliminar a "${item.nombre}" del equipo?`)){
+          equipo = equipo.filter(x => x.id !== item.id);
+          if(writeEq()){
+            if(eqEditingId === item.id) resetEqForm();
+            refreshEq();
+          }
+        }
+      }
+    });
+  }
+
+  const eqClear = document.getElementById('eq-clear');
+  if(eqClear){
+    eqClear.addEventListener('click', () => {
+      if(!equipo.length){ alert('No hay integrantes para borrar.'); return; }
+      if(confirm(`¿Borrar los ${equipo.length} integrantes registrados? Esta acción no se puede deshacer.`)){
+        equipo = [];
+        if(writeEq()){ resetEqForm(); refreshEq(); }
+      }
+    });
+  }
+
+  const eqExport = document.getElementById('eq-export');
+  if(eqExport) eqExport.addEventListener('click', exportEqCsv);
+
+  window.addEventListener('storage', e => {
+    if(!e.key || e.key === EQ_KEY){
+      equipo = readEq();
+      refreshEq();
+    }
+  });
+
+  renderEqKpis();
+  renderEqList();
+  renderEqStructure();
 
   if(monthSlider){
     monthSlider.min = 0; monthSlider.max = 11; monthSlider.value = 0;
@@ -3586,6 +3877,7 @@
     'kv_agenda_propuestas_v1',
     'kv_simpatizantes_v1',
     'kv_meta_simpatizantes_v1',
+    'kv_equipo_estructura_v1',
     'kv_ia_bitacora_v1',
     'kv_firmas_avance_v1',
     DIF_KEY
