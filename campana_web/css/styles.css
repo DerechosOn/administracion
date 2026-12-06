@@ -680,6 +680,7 @@ a:hover { text-decoration: underline; }
 }
 .sup-consent input { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 .sup-form-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.eq-wa-note { grid-column: 1 / -1; margin: 0; }
 .sup-list-head {
   display: flex; justify-content: space-between; align-items: center;
   gap: 10px; flex-wrap: wrap; margin: 24px 0 10px;
@@ -868,6 +869,8 @@ a:hover { text-decoration: underline; }
 .ia-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .ia-btn.accent { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.6); color: #fcd34d; }
 .ia-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+.ia-btn.wa { background: rgba(37,211,102,0.14); border-color: rgba(37,211,102,0.55); color: #86efac; }
+.ia-btn.wa:hover { border-color: #25D366; background: rgba(37,211,102,0.22); }
 .ia-main { min-width: 0; }
 .ia-card-head {
   display: flex; justify-content: space-between; align-items: flex-start;

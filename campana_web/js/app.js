@@ -1891,6 +1891,7 @@
           <td><span class="eq-type ${eqClass(e.tipo)}">${escSup(eqTypeText(e))}</span></td>
           <td><span class="sup-sub">${supDate(e.fecha)}</span></td>
           <td><div class="sup-actions">
+            <button type="button" class="ia-btn wa" data-eq-wa="${escSup(e.id)}">WhatsApp</button>
             <button type="button" class="ia-btn" data-eq-edit="${escSup(e.id)}">Editar</button>
             <button type="button" class="ia-btn danger" data-eq-del="${escSup(e.id)}">Eliminar</button>
           </div></td>
@@ -1957,45 +1958,99 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function eqCollectForm(){
+    const nombre = (document.getElementById('eq-nombre')?.value || '').trim();
+    const profesion = (document.getElementById('eq-profesion')?.value || '').trim();
+    const celular = (document.getElementById('eq-cel')?.value || '').trim();
+    const email = (document.getElementById('eq-email')?.value || '').trim();
+    const tipo = eqTypeSel ? eqTypeSel.value : '';
+    if(nombre.length < 3){ alert('Escribe el nombre completo del integrante.'); return null; }
+    if(!profesion){ alert('Escribe la profesión del integrante.'); return null; }
+    if(!tipo){ alert('Selecciona el tipo de colaborador.'); return null; }
+    const celDigits = celular.replace(/[^\d]/g, '');
+    if(celDigits.length < 7){ alert('Escribe un número de celular válido.'); return null; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('Escribe un correo electrónico válido.'); return null; }
+    const detalle = tipo === 'Otro' ? (eqTypeOtro?.value || '').trim() : '';
+    const prev = eqEditingId ? equipo.find(x => x.id === eqEditingId) : null;
+    const entry = {
+      id: prev ? prev.id : 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      nombre,
+      profesion,
+      celular,
+      email,
+      tipo,
+      tipoDetalle: detalle,
+      fecha: prev ? prev.fecha : new Date().toISOString(),
+      actualizado: new Date().toISOString()
+    };
+    return { prev, entry };
+  }
+
+  function eqPersist(data){
+    const backup = equipo.slice();
+    if(data.prev) equipo = equipo.map(x => x.id === data.prev.id ? data.entry : x);
+    else equipo.push(data.entry);
+    if(!writeEq()){
+      equipo = backup;
+      alert('No se pudo guardar en este navegador. Revisa la configuración de almacenamiento.');
+      return false;
+    }
+    return true;
+  }
+
+  function eqCampaignWa(){
+    try {
+      const cfg = JSON.parse(localStorage.getItem('kv_difusion_v1') || '{}') || {};
+      let n = String(cfg.whatsapp || (D.difusion && D.difusion.whatsapp) || '').replace(/\D/g, '');
+      if(n.length === 10 && n.charAt(0) === '3') n = '57' + n;
+      return (n.length >= 10 && n.length <= 15) ? n : '';
+    } catch(e){ return ''; }
+  }
+
+  function eqWhatsAppUrl(entry){
+    const tipoTexto = entry.tipo === 'Otro' && entry.tipoDetalle ? 'Otro · ' + entry.tipoDetalle : entry.tipo;
+    const texto = [
+      '*Registro de equipo — Kory Violeta 2027*',
+      '',
+      'Nombre completo: ' + entry.nombre,
+      'Profesión: ' + entry.profesion,
+      'Tipo de colaborador: ' + tipoTexto,
+      'Celular: ' + entry.celular,
+      'Correo: ' + entry.email
+    ].join('\n');
+    const num = eqCampaignWa();
+    return 'https://wa.me/' + (num ? num : '') + '?text=' + encodeURIComponent(texto);
+  }
+
+  function eqOpenWhatsApp(entry){
+    const a = document.createElement('a');
+    a.href = eqWhatsAppUrl(entry);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   if(eqForm){
     eqForm.addEventListener('submit', e => {
       e.preventDefault();
-      const nombre = (document.getElementById('eq-nombre')?.value || '').trim();
-      const profesion = (document.getElementById('eq-profesion')?.value || '').trim();
-      const celular = (document.getElementById('eq-cel')?.value || '').trim();
-      const email = (document.getElementById('eq-email')?.value || '').trim();
-      const tipo = eqTypeSel ? eqTypeSel.value : '';
-      if(nombre.length < 3){ alert('Escribe el nombre completo del integrante.'); return; }
-      if(!profesion){ alert('Escribe la profesión del integrante.'); return; }
-      if(!tipo){ alert('Selecciona el tipo de colaborador.'); return; }
-      const celDigits = celular.replace(/[^\d]/g, '');
-      if(celDigits.length < 7){ alert('Escribe un número de celular válido.'); return; }
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('Escribe un correo electrónico válido.'); return; }
-      const detalle = tipo === 'Otro' ? (eqTypeOtro?.value || '').trim() : '';
-      const prev = eqEditingId ? equipo.find(x => x.id === eqEditingId) : null;
-      const entry = {
-        id: prev ? prev.id : 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-        nombre,
-        profesion,
-        celular,
-        email,
-        tipo,
-        tipoDetalle: detalle,
-        fecha: prev ? prev.fecha : new Date().toISOString(),
-        actualizado: new Date().toISOString()
-      };
-      const backup = equipo.slice();
-      if(prev) equipo = equipo.map(x => x.id === prev.id ? entry : x);
-      else equipo.push(entry);
-      if(!writeEq()){
-        equipo = backup;
-        alert('No se pudo guardar en este navegador. Revisa la configuración de almacenamiento.');
-        return;
-      }
+      const data = eqCollectForm();
+      if(!data) return;
+      if(!eqPersist(data)) return;
       resetEqForm();
       refreshEq();
     });
     if(eqCancel) eqCancel.addEventListener('click', resetEqForm);
+    const eqWa = document.getElementById('eq-wa');
+    if(eqWa) eqWa.addEventListener('click', () => {
+      const data = eqCollectForm();
+      if(!data) return;
+      if(!eqPersist(data)) return;
+      resetEqForm();
+      refreshEq();
+      eqOpenWhatsApp(data.entry);
+    });
   }
 
   const eqSearch = document.getElementById('eq-search');
@@ -2004,6 +2059,12 @@
 
   if(eqList){
     eqList.addEventListener('click', e => {
+      const waBtn = e.target.closest('button[data-eq-wa]');
+      if(waBtn){
+        const item = equipo.find(x => x.id === waBtn.dataset.eqWa);
+        if(item) eqOpenWhatsApp(item);
+        return;
+      }
       const editBtn = e.target.closest('button[data-eq-edit]');
       if(editBtn){ startEqEdit(editBtn.dataset.eqEdit); return; }
       const delBtn = e.target.closest('button[data-eq-del]');
