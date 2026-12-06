@@ -721,7 +721,47 @@ a:hover { text-decoration: underline; }
 .eq-type.gerente { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.4); color: #fcd34d; }
 .eq-type.programatico { background: rgba(167,139,250,.18); border-color: rgba(167,139,250,.45); color: #c4b5fd; }
 .eq-type.estratega { background: rgba(244,114,182,.16); border-color: rgba(244,114,182,.4); color: #f9a8d4; }
+.eq-type.candidato { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.45); color: #fde047; }
 .eq-type.otro { background: rgba(148,163,184,.16); border-color: rgba(148,163,184,.4); color: #cbd5e1; }
+
+/* Organigrama de la campaña */
+.orgchart { display: flex; flex-direction: column; align-items: center; padding: 10px 0 4px; }
+.org-level { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.org-level-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.org-level-count {
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0 7px; min-width: 22px; text-align: center;
+}
+.org-nodes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
+.org-node {
+  min-width: 190px; max-width: 250px; flex: 0 1 230px;
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 12px; text-align: center;
+}
+.org-level-top .org-node { border-color: rgba(250,204,21,.5); box-shadow: 0 0 0 1px rgba(250,204,21,.12) inset; }
+.org-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  margin: 0 auto 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+}
+.org-level-top .org-avatar { background: linear-gradient(135deg, #b45309, var(--accent)); }
+.org-name { font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+.org-role { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.org-detail { font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 2px; }
+.org-contact { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: 11.5px; word-break: break-word; }
+.org-contact a { color: var(--primary-2); }
+.org-node-empty {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 96px; border-style: dashed; background: transparent;
+  color: var(--text-muted); font-size: 12px; font-style: italic;
+}
+.org-connector { width: 2px; height: 22px; background: var(--border); margin: 2px 0; }
 .sup-progress .sup-table { min-width: 640px; }
 .sup-progress tbody tr { cursor: pointer; }
 .sup-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; min-width: 90px; }

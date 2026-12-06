@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kory Violeta Mendoza Sarabia · Concejo de Bogotá 2027">
 <meta name="twitter:description" content="Bogotá se transforma con voz propia. Súmate al movimiento y registra tu apoyo.">
-<link rel="stylesheet" href="css/styles.css?v=53">
+<link rel="stylesheet" href="css/styles.css?v=54">
 </head>
 <body>
 
@@ -685,6 +685,12 @@ Fecha: ...</pre>
         <label>Tipo de colaborador *
           <select id="eq-tipo" required></select>
         </label>
+        <label>Número de celular *
+          <input id="eq-cel" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="300 000 0000">
+        </label>
+        <label>Correo electrónico *
+          <input id="eq-email" type="email" maxlength="120" required autocomplete="email" placeholder="correo@ejemplo.com">
+        </label>
         <label class="sup-wide" id="eq-tipo-otro-wrap" hidden>¿Cuál es el rol? 
           <input id="eq-tipo-otro" type="text" maxlength="80" placeholder="Describe el rol o tipo de colaboración">
         </label>
@@ -702,6 +708,12 @@ Fecha: ...</pre>
         </div>
       </div>
       <div id="eq-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>Organigrama de la campaña</h3>
+      <p class="meta">Se construye automáticamente con los integrantes registrados. Los roles que aún no tienen personas aparecen como “Sin registrar”.</p>
+      <div id="eq-orgchart" class="orgchart"></div>
     </div>
 
     <div class="card" style="margin-top:20px">
@@ -852,9 +864,9 @@ Fecha: ...</pre>
   <div class="modal" id="modal-body"></div>
 </div>
 
-<script src="js/data.js?v=47"></script>
+<script src="js/data.js?v=48"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=49"></script>
+<script src="js/app.js?v=50"></script>
 </body>
 </html>

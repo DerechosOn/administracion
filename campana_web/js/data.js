@@ -47,7 +47,7 @@ window.APP_DATA = {
 
   // Configuración del registro de equipo (estructura de la campaña)
   equipo: {
-    tipos: ["Voluntario/a", "Coordinador/a", "Gerente de campaña", "Programático/a", "Estratega", "Otro"]
+    tipos: ["Candidato/a", "Gerente de campaña", "Estratega", "Programático/a", "Coordinador/a", "Voluntario/a", "Otro"]
   },
 
   // Centro de difusión y formulario público para compartir por WhatsApp y redes.

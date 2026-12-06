@@ -1704,8 +1704,9 @@
 
   // ---------- Registro de equipo (estructura) ----------
   const EQ_KEY = 'kv_equipo_estructura_v1';
-  const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Voluntario/a','Coordinador/a','Gerente de campaña','Programático/a','Estratega','Otro'];
+  const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega','Programático/a','Coordinador/a','Voluntario/a','Otro'];
   const EQ_CLASS = {
+    'Candidato/a': 'candidato',
     'Voluntario/a': 'voluntario',
     'Coordinador/a': 'coordinador',
     'Gerente de campaña': 'gerente',
@@ -1713,6 +1714,8 @@
     'Estratega': 'estratega',
     'Otro': 'otro'
   };
+  const EQ_ORG_BASE = ['Candidato/a','Gerente de campaña','Estratega','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const EQ_ORG = EQ_ORG_BASE.concat(EQ_TYPES.filter(t => !EQ_ORG_BASE.includes(t)));
   let equipo = readEq();
   let eqEditingId = null;
 
@@ -1737,6 +1740,10 @@
     catch(e){ return false; }
   }
   function eqClass(tipo){ return EQ_CLASS[tipo] || 'otro'; }
+  function eqInitials(nombre){
+    return String(nombre || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase() || '?';
+  }
+  function eqPhoneHref(v){ return String(v || '').replace(/[^\d+]/g, ''); }
   function eqTypeText(item){
     if(!item) return '';
     return item.tipo === 'Otro' && item.tipoDetalle ? 'Otro · ' + item.tipoDetalle : (item.tipo || 'Otro');
@@ -1816,6 +1823,40 @@
     </table></div>`;
   }
 
+  function renderEqOrgChart(){
+    const el = document.getElementById('eq-orgchart');
+    if(!el) return;
+    if(!equipo.length){
+      el.innerHTML = '<p class="sup-empty">Aún no hay integrantes registrados. Al registrar personas, el organigrama se arma automáticamente según su tipo de colaborador.</p>';
+      return;
+    }
+    const groups = EQ_ORG.map(t => ({
+      tipo: t,
+      people: equipo.filter(e => (EQ_TYPES.includes(e.tipo) ? e.tipo : 'Otro') === t)
+    })).filter(g => g.people.length || EQ_ORG_BASE.includes(g.tipo));
+    el.innerHTML = groups.map((g, idx) => `
+      <div class="org-level${idx === 0 ? ' org-level-top' : ''}">
+        <div class="org-level-label">
+          <span class="eq-type ${eqClass(g.tipo)}">${escSup(g.tipo)}</span>
+          <span class="org-level-count">${g.people.length}</span>
+        </div>
+        <div class="org-nodes">
+          ${g.people.length ? g.people.map(e => `
+            <div class="org-node">
+              <div class="org-avatar">${escSup(eqInitials(e.nombre))}</div>
+              <div class="org-name">${escSup(e.nombre)}</div>
+              ${e.profesion ? `<div class="org-role">${escSup(e.profesion)}</div>` : ''}
+              ${e.tipo === 'Otro' && e.tipoDetalle ? `<div class="org-detail">${escSup(e.tipoDetalle)}</div>` : ''}
+              <div class="org-contact">
+                ${e.celular ? `<a href="tel:${escSup(eqPhoneHref(e.celular))}">${escSup(e.celular)}</a>` : ''}
+                ${e.email ? `<a href="mailto:${escSup(e.email)}">${escSup(e.email)}</a>` : ''}
+              </div>
+            </div>`).join('') : '<div class="org-node org-node-empty">Sin registrar</div>'}
+        </div>
+        ${idx < groups.length - 1 ? '<div class="org-connector" aria-hidden="true"></div>' : ''}
+      </div>`).join('');
+  }
+
   function renderEqList(){
     if(!eqList) return;
     const q = (document.getElementById('eq-search')?.value || '').trim();
@@ -1824,7 +1865,7 @@
     if(typeFilter) rows = rows.filter(e => e.tipo === typeFilter);
     if(q){
       const nq = normKey(q);
-      rows = rows.filter(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle]
+      rows = rows.filter(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle, e.celular, e.email]
         .some(v => normKey(v).includes(nq)));
     }
     const countEl = document.getElementById('eq-count');
@@ -1839,12 +1880,14 @@
 
     eqList.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
       <thead><tr>
-        <th>Nombre</th><th>Profesión</th><th>Tipo de colaborador</th><th>Registro</th><th></th>
+        <th>Nombre</th><th>Profesión</th><th>Celular</th><th>Correo</th><th>Tipo de colaborador</th><th>Registro</th><th></th>
       </tr></thead>
       <tbody>${rows.map(e => `
         <tr>
           <td><div class="sup-name">${escSup(e.nombre)}</div></td>
           <td>${escSup(e.profesion || '—')}</td>
+          <td>${e.celular ? `<a href="tel:${escSup(eqPhoneHref(e.celular))}">${escSup(e.celular)}</a>` : '—'}</td>
+          <td>${e.email ? `<a href="mailto:${escSup(e.email)}">${escSup(e.email)}</a>` : '—'}</td>
           <td><span class="eq-type ${eqClass(e.tipo)}">${escSup(eqTypeText(e))}</span></td>
           <td><span class="sup-sub">${supDate(e.fecha)}</span></td>
           <td><div class="sup-actions">
@@ -1858,6 +1901,7 @@
   function refreshEq(){
     renderEqKpis();
     renderEqList();
+    renderEqOrgChart();
     renderEqStructure();
   }
 
@@ -1882,6 +1926,8 @@
     setVal('eq-id', e.id);
     setVal('eq-nombre', e.nombre);
     setVal('eq-profesion', e.profesion);
+    setVal('eq-cel', e.celular);
+    setVal('eq-email', e.email);
     if(eqTypeSel) eqTypeSel.value = e.tipo || '';
     setVal('eq-tipo-otro', e.tipoDetalle);
     syncEqOtro();
@@ -1894,11 +1940,11 @@
 
   function exportEqCsv(){
     if(!equipo.length){ alert('No hay integrantes para exportar.'); return; }
-    const head = ['Nombre completo','Profesión','Tipo de colaborador','Detalle del rol','Fecha de registro','Última actualización'];
+    const head = ['Nombre completo','Profesión','Celular','Correo electrónico','Tipo de colaborador','Detalle del rol','Fecha de registro','Última actualización'];
     const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = equipo.slice()
       .sort((a,b) => String(a.tipo || '').localeCompare(String(b.tipo || ''), 'es') || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-      .map(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle || '', supDate(e.fecha), supDate(e.actualizado)]);
+      .map(e => [e.nombre, e.profesion, e.celular || '', e.email || '', e.tipo, e.tipoDetalle || '', supDate(e.fecha), supDate(e.actualizado)]);
     const csv = '\uFEFF' + [head].concat(rows).map(r => r.map(cell).join(';')).join('\r\n');
     const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1916,16 +1962,23 @@
       e.preventDefault();
       const nombre = (document.getElementById('eq-nombre')?.value || '').trim();
       const profesion = (document.getElementById('eq-profesion')?.value || '').trim();
+      const celular = (document.getElementById('eq-cel')?.value || '').trim();
+      const email = (document.getElementById('eq-email')?.value || '').trim();
       const tipo = eqTypeSel ? eqTypeSel.value : '';
       if(nombre.length < 3){ alert('Escribe el nombre completo del integrante.'); return; }
       if(!profesion){ alert('Escribe la profesión del integrante.'); return; }
       if(!tipo){ alert('Selecciona el tipo de colaborador.'); return; }
+      const celDigits = celular.replace(/[^\d]/g, '');
+      if(celDigits.length < 7){ alert('Escribe un número de celular válido.'); return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('Escribe un correo electrónico válido.'); return; }
       const detalle = tipo === 'Otro' ? (eqTypeOtro?.value || '').trim() : '';
       const prev = eqEditingId ? equipo.find(x => x.id === eqEditingId) : null;
       const entry = {
         id: prev ? prev.id : 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
         nombre,
         profesion,
+        celular,
+        email,
         tipo,
         tipoDetalle: detalle,
         fecha: prev ? prev.fecha : new Date().toISOString(),
@@ -1991,6 +2044,7 @@
 
   renderEqKpis();
   renderEqList();
+  renderEqOrgChart();
   renderEqStructure();
 
   if(monthSlider){
