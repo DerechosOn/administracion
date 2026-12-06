@@ -1891,7 +1891,7 @@
           <td><span class="eq-type ${eqClass(e.tipo)}">${escSup(eqTypeText(e))}</span></td>
           <td><span class="sup-sub">${supDate(e.fecha)}</span></td>
           <td><div class="sup-actions">
-            <button type="button" class="ia-btn wa" data-eq-wa="${escSup(e.id)}">WhatsApp</button>
+            <button type="button" class="ia-btn wa" data-eq-wa="${escSup(e.id)}">Enviar datos</button>
             <button type="button" class="ia-btn" data-eq-edit="${escSup(e.id)}">Editar</button>
             <button type="button" class="ia-btn danger" data-eq-del="${escSup(e.id)}">Eliminar</button>
           </div></td>
@@ -2032,6 +2032,174 @@
     a.remove();
   }
 
+  function eqPublicFormUrl(){
+    try {
+      const u = new URL('registro-equipo.html', location.href);
+      const num = eqCampaignWa();
+      if(num) u.searchParams.set('wa', num);
+      u.searchParams.set('ref', 'equipo');
+      return u.toString();
+    } catch(e){ return 'registro-equipo.html'; }
+  }
+
+  function setEqShareStatus(type, text, linkUrl){
+    const box = document.getElementById('eq-share-status');
+    if(!box) return;
+    box.innerHTML = '';
+    if(!text) return;
+    const item = document.createElement('div');
+    item.className = 'difusion-status-item ' + type;
+    item.textContent = text + ' ';
+    if(linkUrl){
+      const a = document.createElement('a');
+      a.href = linkUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Abrir formulario';
+      item.appendChild(a);
+    }
+    box.appendChild(item);
+  }
+
+  function eqShareForm(){
+    const url = eqPublicFormUrl();
+    const msg = 'Te invito a sumarte al equipo de campaña de Kory Violeta Mendoza Sarabia al Concejo de Bogotá 2027. Registra tus datos en este formulario: ' + url;
+    const waUrl = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+    } catch(e){}
+    const a = document.createElement('a');
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if(eqCampaignWa()){
+      setEqShareStatus('ok', 'Se abrió WhatsApp con la invitación. El formulario enviará los datos al WhatsApp de la campaña. El enlace también quedó copiado.', url);
+    } else {
+      setEqShareStatus('warn', 'Se abrió WhatsApp con la invitación, pero aún no has configurado el WhatsApp de la campaña en Difusión. Quien se registre tendrá que elegir el contacto al enviar. El enlace también quedó copiado.', url);
+    }
+  }
+
+  function setEqImpStatus(type, text){
+    const box = document.getElementById('eq-import-status');
+    if(!box) return;
+    box.innerHTML = '';
+    if(!text) return;
+    const item = document.createElement('div');
+    item.className = 'difusion-status-item ' + type;
+    item.textContent = text;
+    box.appendChild(item);
+  }
+
+  function parseEqWa(text){
+    const fields = {};
+    const known = ['nombre completo','nombre','profesion','tipo de colaborador','tipo','rol','detalle','cargo','celular','telefono','whatsapp','correo','email','correo electronico','consentimiento','autorizacion'];
+    String(text || '').split(/\r?\n/).forEach(line => {
+      const limpia = line.replace(/^[\s>*•\-]+/, '');
+      const m = limpia.match(/^([^:]+?)\s*:\s*(.*)$/);
+      if(!m) return;
+      const key = normKey(m[1]).replace(/[*_`]/g, '').trim();
+      const val = cleanImportedValue(m[2]);
+      if(val && known.includes(key)) fields[key] = val;
+    });
+
+    const nombre = fields['nombre completo'] || fields.nombre || '';
+    const profesion = fields.profesion || '';
+    let tipoRaw = fields['tipo de colaborador'] || fields.tipo || '';
+    let detalle = fields.rol || fields.detalle || fields.cargo || '';
+    if(tipoRaw.includes('·')){
+      const partes = tipoRaw.split('·');
+      tipoRaw = partes[0].trim();
+      if(!detalle) detalle = partes.slice(1).join('·').trim();
+    }
+    let tipo = EQ_TYPES.find(t => normKey(t) === normKey(tipoRaw)) || '';
+    if(!tipo && tipoRaw){ tipo = 'Otro'; if(!detalle) detalle = tipoRaw; }
+
+    return {
+      fields, nombre, profesion, tipo,
+      tipoDetalle: tipo === 'Otro' ? detalle : '',
+      celular: fields.celular || fields.telefono || fields.whatsapp || '',
+      email: fields.correo || fields.email || fields['correo electronico'] || '',
+      consentimiento: fields.consentimiento || fields.autorizacion || ''
+    };
+  }
+
+  function importEqRecord(){
+    const textarea = document.getElementById('eq-import-text');
+    if(!textarea) return;
+    const raw = textarea.value.trim();
+    if(!raw){ setEqImpStatus('warn', 'Pega primero el mensaje que llegó por WhatsApp.'); return; }
+
+    const p = parseEqWa(raw);
+    if(p.nombre.length < 3){
+      setEqImpStatus('warn', 'No encontré el nombre. El mensaje debe tener la línea "Nombre completo: ...".');
+      return;
+    }
+    if(!p.profesion){
+      setEqImpStatus('warn', 'No encontré la profesión. El mensaje debe tener la línea "Profesión: ...".');
+      return;
+    }
+    if(!p.tipo){
+      setEqImpStatus('warn', 'No pude identificar el tipo de colaborador. Debe aparecer como "Tipo de colaborador: Voluntario/a".');
+      return;
+    }
+    const celDigits = p.celular.replace(/\D/g, '');
+    if(celDigits.length < 7){
+      setEqImpStatus('warn', 'No encontré un celular válido. Debe aparecer como "Celular: 300 000 0000".');
+      return;
+    }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){
+      setEqImpStatus('warn', 'No encontré un correo válido. Debe aparecer como "Correo: correo@ejemplo.com".');
+      return;
+    }
+    if(p.consentimiento && !/^(si|sí|x|autoriza|acepta|true|1)/.test(normKey(p.consentimiento))){
+      setEqImpStatus('warn', 'El mensaje no confirma la autorización de tratamiento de datos. No se importó.');
+      return;
+    }
+
+    const emailKey = normKey(p.email);
+    const telKey = p.celular.replace(/\D/g, '');
+    let prev = equipo.find(x => normKey(x.email) === emailKey) || null;
+    if(!prev) prev = equipo.find(x => String(x.celular || '').replace(/\D/g, '') === telKey) || null;
+    if(!prev){
+      prev = equipo.find(x =>
+        normKey(x.nombre) === normKey(p.nombre) &&
+        normKey(x.profesion) === normKey(p.profesion)
+      ) || null;
+    }
+
+    const entry = {
+      id: prev ? prev.id : 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      nombre: p.nombre,
+      profesion: p.profesion,
+      celular: p.celular,
+      email: p.email,
+      tipo: p.tipo,
+      tipoDetalle: p.tipoDetalle,
+      fecha: prev ? prev.fecha : new Date().toISOString(),
+      actualizado: new Date().toISOString()
+    };
+
+    const backup = equipo.slice();
+    if(prev) equipo = equipo.map(x => x.id === prev.id ? entry : x);
+    else equipo.push(entry);
+
+    if(!writeEq()){
+      equipo = backup;
+      setEqImpStatus('warn', 'No se pudo guardar en este navegador. Revisa la configuración de almacenamiento.');
+      return;
+    }
+
+    refreshEq();
+    setEqImpStatus('ok', `${prev ? 'Integrante actualizado' : 'Integrante importado'}: ${entry.nombre} · ${eqTypeText(entry)}.`);
+    textarea.value = '';
+    textarea.focus();
+  }
+
   if(eqForm){
     eqForm.addEventListener('submit', e => {
       e.preventDefault();
@@ -2042,16 +2210,21 @@
       refreshEq();
     });
     if(eqCancel) eqCancel.addEventListener('click', resetEqForm);
-    const eqWa = document.getElementById('eq-wa');
-    if(eqWa) eqWa.addEventListener('click', () => {
-      const data = eqCollectForm();
-      if(!data) return;
-      if(!eqPersist(data)) return;
-      resetEqForm();
-      refreshEq();
-      eqOpenWhatsApp(data.entry);
-    });
   }
+
+  const eqShareBtn = document.getElementById('eq-share');
+  if(eqShareBtn) eqShareBtn.addEventListener('click', eqShareForm);
+
+  const eqImportBtn = document.getElementById('eq-import-btn');
+  if(eqImportBtn) eqImportBtn.addEventListener('click', importEqRecord);
+  const eqImportClear = document.getElementById('eq-import-clear');
+  if(eqImportClear) eqImportClear.addEventListener('click', () => {
+    const textarea = document.getElementById('eq-import-text');
+    if(textarea) textarea.value = '';
+    const box = document.getElementById('eq-import-status');
+    if(box) box.innerHTML = '';
+    if(textarea) textarea.focus();
+  });
 
   const eqSearch = document.getElementById('eq-search');
   if(eqSearch) eqSearch.addEventListener('input', renderEqList);

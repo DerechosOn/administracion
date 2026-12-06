@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=56">
+<link rel="stylesheet" href="css/styles.css?v=57">
 </head>
 <body>
 
@@ -703,10 +703,11 @@ Fecha: ...</pre>
         </label>
         <div class="sup-form-actions">
           <button type="submit" class="ia-btn primary" id="eq-submit">Guardar integrante</button>
-          <button type="button" class="ia-btn wa" id="eq-wa">Enviar por WhatsApp</button>
+          <button type="button" class="ia-btn wa" id="eq-share">Compartir formulario por WhatsApp</button>
           <button type="button" class="ia-btn" id="eq-cancel" hidden>Cancelar edición</button>
         </div>
-        <p class="meta eq-wa-note">“Enviar por WhatsApp” guarda al integrante en el organigrama y abre un mensaje con sus datos. Si configuraste el WhatsApp de la campaña en Difusión, el mensaje va a ese número; si no, podrás elegir el contacto.</p>
+        <p class="meta eq-wa-note">“Compartir formulario” envía por WhatsApp el enlace del formulario público para que cada persona registre sus propios datos. Luego pega el mensaje que llegue en “Recibir registros de equipo” y quedará en el organigrama.</p>
+        <div id="eq-share-status" class="difusion-status"></div>
       </form>
 
       <div class="sup-list-head">
@@ -717,6 +718,18 @@ Fecha: ...</pre>
         </div>
       </div>
       <div id="eq-list"></div>
+    </div>
+
+    <div class="card" id="eq-import" style="margin-top:20px">
+      <h3>Recibir registros de equipo</h3>
+      <p class="meta">Cuando una persona se registre con el formulario público y envíe el mensaje por WhatsApp, pégalo aquí para incorporarlo automáticamente al organigrama.</p>
+      <label for="eq-import-text" class="meta" style="display:block;margin-top:12px">Mensaje recibido por WhatsApp</label>
+      <textarea id="eq-import-text" rows="7" placeholder="Pega el mensaje completo que llegó por WhatsApp..."></textarea>
+      <div class="ia-actions" style="margin-top:12px">
+        <button type="button" id="eq-import-btn" class="ia-btn primary">Importar integrante</button>
+        <button type="button" id="eq-import-clear" class="ia-btn">Limpiar</button>
+      </div>
+      <div id="eq-import-status" class="difusion-status"></div>
     </div>
 
     <div class="card" style="margin-top:20px">
@@ -1038,6 +1051,6 @@ Fecha: ...</pre>
 <script src="js/data.js?v=48"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=52"></script>
+<script src="js/app.js?v=53"></script>
 </body>
 </html>

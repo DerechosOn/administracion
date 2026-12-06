@@ -1484,7 +1484,8 @@ a:hover { text-decoration: underline; }
   line-height: 1.55;
   color: var(--text-muted);
 }
-#difusion-import textarea {
+#difusion-import textarea,
+#eq-import textarea {
   width: 100%;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -1496,7 +1497,8 @@ a:hover { text-decoration: underline; }
   resize: vertical;
   margin-top: 4px;
 }
-#difusion-import textarea:focus { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
+#difusion-import textarea:focus,
+#eq-import textarea:focus { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
 .difusion-steps { margin: 8px 0 0; padding-left: 22px; font-size: 13px; }
 .difusion-steps li { margin-bottom: 7px; }
 .difusion-publish-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
