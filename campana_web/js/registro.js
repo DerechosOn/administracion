@@ -27,6 +27,63 @@
     notas: $('reg-notas'), consent: $('reg-consent'), web: $('reg-web')
   };
 
+  // Consulta del puesto de votación. Se guarda la última respuesta para no
+  // repetir la consulta si la persona corrige otro campo antes de enviar.
+  const docStatus = $('reg-doc-status');
+  const successCenso = $('reg-success-censo');
+  let censoResult = null;
+  let censoDoc = '';
+  let lastCenso = null;
+  let enviando = false;
+
+  function setDocStatus(text, type){
+    if(!docStatus) return;
+    docStatus.textContent = text || '';
+    docStatus.className = 'reg-censo-hint' + (type ? ' ' + type : '');
+    docStatus.hidden = !text;
+  }
+
+  function censoPuesto(res){
+    return (window.CENSO && window.CENSO.campo)
+      ? window.CENSO.campo(res, 'nom_puesto', 'PUESTO')
+      : '';
+  }
+
+  async function consultarCenso(documento, forzar){
+    const doc = normDoc(documento);
+    if(!doc || !window.CENSO) return null;
+    if(!forzar && censoResult && censoDoc === doc) return censoResult;
+    setDocStatus('Consultando el puesto de votación en la Registraduría…', 'info');
+    try {
+      const res = await window.CENSO.consultar(doc);
+      censoResult = res;
+      censoDoc = doc;
+      const r = window.CENSO.resumen(res);
+      setDocStatus(
+        (r.observacion || 'Consulta realizada') + (r.titulo ? ' · ' + r.titulo : ''),
+        res && res.ok ? (res.votaBogota ? 'ok' : 'warn') : 'warn'
+      );
+      return res;
+    } catch(err){
+      const res = {
+        ok: false, documento: doc, encontrado: false,
+        observacion: 'Consulta no disponible',
+        mensaje: 'No se pudo conectar con la consulta de la Registraduría.'
+      };
+      censoResult = res;
+      censoDoc = doc;
+      setDocStatus('No se pudo consultar el puesto. Puedes enviar tu registro y reintentarlo.', 'warn');
+      return res;
+    }
+  }
+
+  if(els.doc){
+    els.doc.addEventListener('blur', () => {
+      const doc = normDoc(els.doc.value);
+      if(doc.length >= 5 && (!censoResult || censoDoc !== doc)) consultarCenso(doc);
+    });
+  }
+
   function readWa(){
     const fromUrl = String(params.get('wa') || '').replace(/\D/g, '');
     if(fromUrl.length >= 10 && fromUrl.length <= 15) return fromUrl;
@@ -124,7 +181,7 @@
       return Array.isArray(arr) ? arr : [];
     } catch(e){ return []; }
   }
-  function saveRecord(rec){
+  function saveRecord(rec, censo){
     const list = readSup();
     const doc = normDoc(rec.documento);
     const tel = rec.telefono.replace(/\D/g, '');
@@ -146,6 +203,7 @@
       consentimiento: true,
       origen: 'Formulario',
       canal: rec.canal,
+      censo: censo || (prev && prev.censo && normDoc(prev.documento) === doc ? prev.censo : null),
       fecha: prev ? (prev.fecha || new Date().toISOString()) : new Date().toISOString(),
       actualizado: new Date().toISOString()
     };
@@ -159,7 +217,7 @@
     return { ok: true, entry, updated: !!prev };
   }
 
-  function buildMessage(rec){
+  function buildMessage(rec, censo){
     const lines = [
       'NUEVO SIMPATIZANTE — VIOLETA MENDOZA SARABIA 2027',
       'Nombre: ' + rec.nombre,
@@ -170,10 +228,31 @@
       'Barrio / dirección: ' + (rec.barrio || 'No indicado'),
       'Tipo de apoyo: ' + rec.tipo,
       'Canal: ' + (refNames[rec.canal] || rec.canal || 'Directo'),
-      'Observaciones: ' + (rec.notas || 'Sin observaciones'),
-      'Consentimiento: Sí (Ley 1581 de 2012)',
-      'Fecha: ' + fmtDate(new Date().toISOString())
+      'Observaciones: ' + (rec.notas || 'Sin observaciones')
     ];
+
+    if(censo && censo.ok){
+      const puesto = window.CENSO ? window.CENSO.campo(censo, 'nom_puesto', 'PUESTO') : '';
+      const direccion = window.CENSO ? window.CENSO.campo(censo, 'direccion', 'DIRECCION') : '';
+      const mesa = window.CENSO ? window.CENSO.campo(censo, 'mesa', 'MESA') : '';
+      const depto = window.CENSO ? window.CENSO.campo(censo, 'nom_depto', 'DEPARTAMENTO') : '';
+      const municipio = window.CENSO ? window.CENSO.campo(censo, 'nom_mun', 'MUNICIPIO') : '';
+      const nuip = window.CENSO ? window.CENSO.campo(censo, 'nuip', 'NUIP') : '';
+      if(puesto) lines.push('Puesto de votación: ' + puesto);
+      if(direccion) lines.push('Dirección del puesto: ' + direccion);
+      if(mesa) lines.push('Mesa: ' + mesa);
+      if(municipio) lines.push('Municipio: ' + municipio);
+      if(depto) lines.push('Departamento: ' + depto);
+      if(nuip) lines.push('NUIP: ' + nuip);
+      lines.push('Observación de voto: ' + (censo.observacion || (censo.votaBogota ? 'Vota en Bogotá' : 'No vota en Bogotá')));
+      lines.push('Estado del censo: ' + (censo.novedad ? 'novedad' : censo.encontrado ? 'encontrado' : 'sin registro'));
+    } else {
+      lines.push('Observación de voto: Consulta pendiente');
+      lines.push('Estado del censo: pendiente');
+    }
+
+    lines.push('Consentimiento: Sí (Ley 1581 de 2012)');
+    lines.push('Fecha: ' + fmtDate(new Date().toISOString()));
     return lines.join('\n');
   }
 
@@ -200,8 +279,9 @@
     return ok;
   }
 
-  function showSuccess(rec, updated){
+  function showSuccess(rec, updated, censo){
     lastRecord = rec;
+    lastCenso = censo || null;
     if(card) card.hidden = true;
     if(success) success.hidden = false;
     const thanks = $('reg-thanks');
@@ -212,6 +292,22 @@
         ? 'Actualizamos tus datos en este dispositivo. Para que la campaña los reciba, envía el mensaje por WhatsApp.'
         : 'Tu registro quedó guardado en este dispositivo. Para que la campaña lo reciba, envía el mensaje por WhatsApp.';
     }
+    const retry = $('reg-retry-censo');
+    if(successCenso){
+      if(censo && censo.ok){
+        const r = window.CENSO.resumen(censo);
+        successCenso.textContent = (r.observacion || 'Consulta realizada') +
+          (r.titulo ? ' · ' + r.titulo : '') +
+          (r.detalle ? ' · ' + r.detalle : '');
+        successCenso.className = 'reg-censo-box ' + (censo.votaBogota ? 'ok' : 'warn');
+        successCenso.hidden = false;
+      } else {
+        successCenso.textContent = 'No se pudo consultar el puesto de votación en este momento. Tu registro quedó guardado; puedes reintentar la consulta.';
+        successCenso.className = 'reg-censo-box warn';
+        successCenso.hidden = false;
+      }
+    }
+    if(retry) retry.hidden = !!(censo && censo.ok);
     const wa = $('reg-wa');
     if(wa){
       if(campaignWa){
@@ -235,35 +331,115 @@
     if(success) success.scrollIntoView({ behavior:'smooth', block:'start' });
   }
 
-  if(form) form.addEventListener('submit', e => {
+  if(form) form.addEventListener('submit', async e => {
     e.preventDefault();
     if(els.web && els.web.value){ return; } // honeypot
+    if(enviando) return;
     const rec = buildRecord();
     const error = validate(rec);
     if(error){ setStatus(error, 'warn'); return; }
+    const doc = normDoc(rec.documento);
 
-    const saved = saveRecord(rec);
-    if(!saved.ok){ setStatus(saved.error, 'warn'); return; }
+    enviando = true;
+    if(submitBtn) submitBtn.disabled = true;
 
-    lastMessage = buildMessage(rec);
-    showSuccess(rec, saved.updated);
+    // Abrimos la pestaña de WhatsApp dentro del gesto del usuario para que el
+    // navegador no la bloquee mientras se consulta la Registraduría.
+    let preWin = null;
+    if(campaignWa && doc){
+      try { preWin = window.open('', '_blank'); } catch(err){}
+      if(preWin){
+        try {
+          preWin.document.write(
+            '<!doctype html><meta charset="utf-8"><title>Violeta 2027</title>' +
+            '<p style="font-family:Arial,sans-serif;padding:24px;line-height:1.5">' +
+            'Preparando tu registro y consultando tu puesto de votación…</p>'
+          );
+        } catch(err){}
+      }
+    }
 
-    // Intento de abrir WhatsApp dentro del gesto del usuario. Si el navegador lo bloquea,
-    // el botón visible de la pantalla de confirmación sigue disponible.
+    let censo = null;
+    if(doc){
+      if(censoResult && censoDoc === doc && censoResult.ok){
+        censo = censoResult;
+      } else {
+        setStatus('Consultando tu puesto de votación en la Registraduría…', 'ok');
+        censo = await consultarCenso(doc);
+      }
+    }
+
+    const saved = saveRecord(rec, censo);
+    if(!saved.ok){
+      if(preWin && !preWin.closed) preWin.close();
+      enviando = false;
+      if(submitBtn) submitBtn.disabled = false;
+      setStatus(saved.error, 'warn');
+      return;
+    }
+
+    lastMessage = buildMessage(rec, censo);
+    showSuccess(rec, saved.updated, censo);
+
+    // Si la consulta fue rápida, la pestaña ya está abierta; si el navegador
+    // bloqueó la ventana, el botón visible de la pantalla de confirmación sigue disponible.
     if(campaignWa){
       const url = waUrlFor(lastMessage);
-      const win = window.open(url, '_blank');
-      if(win){
-        win.opener = null;
+      if(preWin && !preWin.closed){
+        preWin.location.href = url;
+        preWin.opener = null;
       } else {
-        const sStatus = $('reg-success-status');
-        if(sStatus){
-          sStatus.textContent = 'Tu navegador bloqueó la ventana de WhatsApp. Pulsa el botón verde para continuar.';
-          sStatus.className = 'reg-form-status warn';
-          sStatus.hidden = false;
+        const win = window.open(url, '_blank');
+        if(win){
+          win.opener = null;
+        } else {
+          const sStatus = $('reg-success-status');
+          if(sStatus){
+            sStatus.textContent = 'Tu navegador bloqueó la ventana de WhatsApp. Pulsa el botón verde para continuar.';
+            sStatus.className = 'reg-form-status warn';
+            sStatus.hidden = false;
+          }
         }
       }
     }
+
+    enviando = false;
+    if(submitBtn) submitBtn.disabled = false;
+  });
+
+  const retryCensoBtn = $('reg-retry-censo');
+  if(retryCensoBtn) retryCensoBtn.addEventListener('click', async () => {
+    if(!lastRecord) return;
+    const doc = normDoc(lastRecord.documento);
+    if(!doc || !window.CENSO) return;
+    retryCensoBtn.disabled = true;
+    const box = $('reg-success-status');
+    if(box){
+      box.textContent = 'Consultando de nuevo tu puesto de votación…';
+      box.className = 'reg-form-status ok';
+      box.hidden = false;
+    }
+    const censo = await consultarCenso(doc, true);
+    try {
+      const list = readSup();
+      const i = list.findIndex(s => normDoc(s.documento) === doc);
+      if(i >= 0){
+        list[i].censo = censo;
+        list[i].actualizado = new Date().toISOString();
+        localStorage.setItem(SUP_KEY, JSON.stringify(list));
+      }
+    } catch(e){}
+    lastMessage = buildMessage(lastRecord, censo);
+    showSuccess(lastRecord, true, censo);
+    const box2 = $('reg-success-status');
+    if(box2){
+      box2.textContent = censo && censo.ok
+        ? 'Consulta actualizada. Revisa el mensaje y envíalo por WhatsApp.'
+        : 'La consulta sigue sin estar disponible. Puedes intentarlo más tarde.';
+      box2.className = 'reg-form-status ' + (censo && censo.ok ? 'ok' : 'warn');
+      box2.hidden = false;
+    }
+    retryCensoBtn.disabled = false;
   });
 
   const copyBtn = $('reg-copy');
@@ -293,6 +469,10 @@
     if(els.localidad) els.localidad.selectedIndex = 0;
     lastMessage = '';
     lastRecord = null;
+    lastCenso = null;
+    censoResult = null;
+    censoDoc = '';
+    setDocStatus('', '');
     setStatus('', 'ok');
     if(success) success.hidden = true;
     if(card) card.hidden = false;

@@ -1,17 +1,18 @@
 ﻿// Service worker de la aplicación de campaña.
 // Cachea el shell para que la app funcione sin conexión después de la primera visita.
-const CACHE = 'kv-campana-derechos-v19';
+const CACHE = 'kv-campana-derechos-v20';
 const ASSETS = [
   './registro.html',
   './registro-equipo.html',
   './manifest.webmanifest',
-  './css/styles.css?v=57',
-  './css/registro.css?v=8',
-  './js/data.js?v=49',
+  './css/styles.css?v=58',
+  './css/registro.css?v=9',
+  './js/data.js?v=50',
   './js/map-paths.js?v=46',
-  './js/app.js?v=54',
+  './js/censo.js?v=1',
+  './js/app.js?v=55',
   './js/pwa.js?v=4',
-  './js/registro.js?v=5',
+  './js/registro.js?v=6',
   './js/registro-equipo.js?v=2',
   './assets/ruta-violeta-flor-ruta-logo-totem.png',
   './assets/ruta-violeta-flyer.png',
@@ -55,6 +56,8 @@ self.addEventListener('fetch', event => {
 
   // El cierre de sesión depende del servidor: nunca se cachea.
   if(url.pathname.endsWith('/campana/salir')) return;
+  // Las consultas a la API de la campaña nunca se cachean (el estado cambia).
+  if(url.pathname.indexOf('/campana/api/') !== -1) return;
 
   if(request.mode === 'navigate'){
     // La aplicación interna exige sesión: siempre se pide al servidor.

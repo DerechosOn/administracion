@@ -22,6 +22,7 @@ import hmac
 import uuid
 import calendar as calendario_py
 from datetime import datetime, timezone, date, timedelta
+from urllib.parse import urlparse
 
 def _ahora():
     return datetime.now(timezone(timedelta(hours=-5)))
@@ -38,6 +39,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import requests as _requests
 
 import db
+import censo
 import informe
 import ramajudicial
 import redes
@@ -111,6 +113,15 @@ CAMPANA_SESION_SEG = 4 * 60 * 60
 CAMPANA_MAX_FALLOS = 5
 CAMPANA_BLOQUEO_SEG = 60
 _CAMPANA_INTENTOS = {}
+
+# Límites de la consulta del puesto de votación. La app interna (con sesión de
+# campaña) puede consultar en lote; el formulario público tiene un límite más
+# bajo para evitar abusos contra la Registraduría.
+_CENSO_VENTANA = 10 * 60
+_CENSO_LIMITE_PUBLICO = 60
+_CENSO_LIMITE_CAMPANA = 500
+_CENSO_USOS = {}
+_CENSO_USOS_LOCK = threading.Lock()
 
 
 MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -1840,6 +1851,90 @@ def _campana_activa():
         return True
     session.pop("campana_exp", None)
     return False
+
+
+def _censo_permitido():
+    """Controla cuántas consultas puede hacer una misma IP en 10 minutos."""
+    ip = _campana_ip()
+    limite = _CENSO_LIMITE_CAMPANA if _campana_activa() else _CENSO_LIMITE_PUBLICO
+    ahora = time.time()
+    with _CENSO_USOS_LOCK:
+        usos = [t for t in _CENSO_USOS.get(ip, []) if ahora - t < _CENSO_VENTANA]
+        if len(usos) >= limite:
+            _CENSO_USOS[ip] = usos
+            return False
+        usos.append(ahora)
+        _CENSO_USOS[ip] = usos
+        if len(_CENSO_USOS) > 3000:
+            for clave in [k for k, v in _CENSO_USOS.items()
+                          if not v or ahora - v[-1] > _CENSO_VENTANA]:
+                _CENSO_USOS.pop(clave, None)
+        return True
+
+
+@app.route("/campana/api/censo", methods=["POST"])
+def campana_censo():
+    """Consulta el puesto de votación en la Registraduría Nacional.
+
+    El navegador no puede llamar al sitio oficial por CORS y anti-bot; esta
+    ruta mantiene la consulta en el servidor y devuelve los datos completos.
+    """
+    origen = (request.headers.get("Origin") or "").strip()
+    if origen:
+        host_origen = urlparse(origen).netloc.lower().split(":")[0]
+        host_actual = (request.host or "").lower().split(":")[0]
+        permitidos = {
+            host_actual, "derechoson.online", "www.derechoson.online",
+            "localhost", "127.0.0.1",
+        }
+        if host_origen and host_origen not in permitidos:
+            return jsonify({"ok": False, "error": "Origen no permitido."}), 403
+
+    datos = request.get_json(silent=True) or {}
+    documento = re.sub(r"\D", "", str(datos.get("documento") or ""))
+    if not (5 <= len(documento) <= 15):
+        return jsonify({
+            "ok": False,
+            "error": "Escribe un número de documento válido (entre 5 y 15 dígitos).",
+        }), 400
+
+    if not _censo_permitido():
+        return jsonify({
+            "ok": False,
+            "error": "Demasiadas consultas. Espera unos minutos e inténtalo de nuevo.",
+        }), 429
+
+    try:
+        respuesta_datos = censo.iniciar_consulta(documento)
+    except Exception:
+        app.logger.exception("No se pudo iniciar la consulta del censo")
+        respuesta_datos = {
+            "ok": False,
+            "error": "No se pudo iniciar la consulta. Inténtalo de nuevo.",
+        }
+
+    estado = 202 if respuesta_datos.get("pendiente") else (
+        200 if respuesta_datos.get("ok") else 500
+    )
+    respuesta = jsonify(respuesta_datos)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta, estado
+
+
+@app.route("/campana/api/censo/<job>", methods=["GET"])
+def campana_censo_estado(job):
+    """Entrega el estado de una consulta iniciada con POST."""
+    if not re.fullmatch(r"[0-9a-f]{32}", job or ""):
+        return jsonify({"ok": False, "error": "Consulta no válida."}), 400
+    datos = censo.estado_consulta(job)
+    if datos is None:
+        return jsonify({
+            "ok": False,
+            "error": "La consulta expiró. Vuelve a intentarlo.",
+        }), 404
+    respuesta = jsonify(datos)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
 
 
 @app.route("/campana")

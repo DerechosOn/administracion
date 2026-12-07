@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=57">
+<link rel="stylesheet" href="css/styles.css?v=58">
 </head>
 <body>
 
@@ -350,6 +350,7 @@
           <label class="sup-meta-field" for="sup-meta">Meta total de simpatizantes
             <input id="sup-meta" type="number" min="1" step="50" value="1000">
           </label>
+          <button type="button" id="sup-censo-pendientes" class="ia-btn">Consultar puestos pendientes</button>
           <button type="button" id="sup-import-jump" class="ia-btn">Importar de WhatsApp</button>
           <button type="button" id="sup-export" class="ia-btn">Exportar CSV</button>
           <button type="button" id="sup-clear" class="ia-btn danger">Borrar todos</button>
@@ -357,6 +358,7 @@
       </div>
 
       <p class="sup-privacy" id="sup-privacy"></p>
+      <div class="sup-censo-global" id="sup-censo-status" hidden></div>
 
       <form id="sup-form" class="sup-form" autocomplete="off">
         <input type="hidden" id="sup-id">
@@ -364,7 +366,11 @@
           <input id="sup-nombre" type="text" maxlength="120" required placeholder="Nombre y apellidos">
         </label>
         <label>Cédula / documento
-          <input id="sup-doc" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional">
+          <div class="sup-doc-row">
+            <input id="sup-doc" type="text" maxlength="30" inputmode="numeric" placeholder="Opcional">
+            <button type="button" class="ia-btn" id="sup-censo-btn">Consultar puesto</button>
+          </div>
+          <span class="sup-censo-hint" id="sup-doc-status" hidden></span>
         </label>
         <label>Teléfono
           <input id="sup-tel" type="tel" maxlength="30" placeholder="Opcional">
@@ -1048,9 +1054,10 @@ Fecha: ...</pre>
   <div class="modal" id="modal-body"></div>
 </div>
 
-<script src="js/data.js?v=49"></script>
+<script src="js/data.js?v=50"></script>
 <script src="js/map-paths.js?v=46"></script>
+<script src="js/censo.js?v=1"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=54"></script>
+<script src="js/app.js?v=55"></script>
 </body>
 </html>

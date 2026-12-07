@@ -768,6 +768,36 @@ a:hover { text-decoration: underline; }
 .sup-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; min-width: 90px; }
 .sup-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 4px; }
 .sup-check { color: var(--success); font-weight: 700; }
+
+/* Consulta del puesto de votación en la Registraduría */
+.sup-doc-row { display: flex; gap: 6px; align-items: stretch; }
+.sup-doc-row input { flex: 1; min-width: 0; }
+.sup-doc-row .ia-btn { white-space: nowrap; padding: 0 10px; font-size: 11.5px; }
+.sup-censo-hint {
+  display: block; margin-top: 5px; font-size: 11.5px; font-weight: 600;
+  color: var(--text-muted); line-height: 1.4;
+}
+.sup-censo-hint.info { color: #93c5fd; }
+.sup-censo-hint.ok { color: #86efac; }
+.sup-censo-hint.warn { color: #fcd34d; }
+.sup-censo-global {
+  margin: 0 0 14px; padding: 8px 11px; border-radius: 8px;
+  border: 1px solid transparent; font-size: 12.5px;
+}
+.sup-censo-global.info { background: rgba(59,130,246,.1); border-color: rgba(59,130,246,.35); color: #bfdbfe; }
+.sup-censo-global.ok { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.35); color: #86efac; }
+.sup-censo-global.warn { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.35); color: #fcd34d; }
+.sup-censo-cell { min-width: 170px; }
+.sup-censo-badge {
+  display: inline-block; margin-top: 4px; border-radius: 10px;
+  padding: 1px 7px; font-size: 10.5px; font-weight: 700;
+  background: rgba(34,197,94,.16); color: #86efac; white-space: nowrap;
+}
+.sup-censo-badge.no { background: rgba(245,158,11,.16); color: #fcd34d; }
+.sup-censo-badge.warn { background: rgba(239,68,68,.16); color: #fca5a5; }
+.sup-censo-badge.neutral { background: rgba(148,163,184,.16); color: #cbd5e1; }
+.sup-censo-action { margin-top: 5px; }
+.sup-censo-action .ia-btn { padding: 3px 8px; font-size: 11px; }
 @media (max-width: 620px) {
   .sup-form .sup-wide { grid-column: auto; }
   .sup-meta-field input { width: 100px; }

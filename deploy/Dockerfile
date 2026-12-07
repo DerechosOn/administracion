@@ -13,12 +13,13 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        gcc libffi-dev \
+        gcc libffi-dev xvfb xauth \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    python -m playwright install --with-deps chromium
 
 COPY . .
 
@@ -28,4 +29,4 @@ EXPOSE 8000
 
 # Un solo worker + hilos: mantiene la BD SQLite y evita duplicar el
 # registro automático de redes. Ajusta workers si usas un disco persistente.
-CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT} --workers 1 --threads 1 --timeout 300 wsgi:application"]
+CMD ["sh", "-c", "xvfb-run -a gunicorn --bind 0.0.0.0:${PORT} --workers 1 --threads 1 --timeout 300 wsgi:application"]

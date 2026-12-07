@@ -21,8 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Súmate al movimiento de Violeta Mendoza Sarabia · Bogotá 2027">
 <meta name="twitter:description" content="Tu voz transforma Bogotá. Regístrate en un minuto y cuéntanos qué le hace falta a tu barrio.">
-<link rel="stylesheet" href="css/styles.css?v=57">
-<link rel="stylesheet" href="css/registro.css?v=8">
+<link rel="stylesheet" href="css/styles.css?v=58">
+<link rel="stylesheet" href="css/registro.css?v=9">
 </head>
 <body class="reg-page">
 
@@ -76,6 +76,7 @@
 
       <label>Cédula / documento *
         <input id="reg-doc" name="documento" type="text" maxlength="30" inputmode="numeric" placeholder="Número de documento" required>
+        <span class="reg-censo-hint" id="reg-doc-status" hidden></span>
       </label>
 
       <label>Localidad *
@@ -110,12 +111,12 @@
       <div class="sup-form-actions reg-actions">
         <button type="submit" class="ia-btn primary reg-submit" id="reg-submit">Registrarme y enviar por WhatsApp</button>
       </div>
-      <p class="reg-form-note">Al terminar, tus datos quedan guardados en este dispositivo y se abre WhatsApp para enviarlos a la campaña. Si prefieres no usar WhatsApp, podrás copiar el mensaje.</p>
+      <p class="reg-form-note">Al terminar, tus datos quedan guardados en este dispositivo y se abre WhatsApp para enviarlos a la campaña. Con tu número de documento consultamos tu puesto de votación en la Registraduría; ese dato es informativo y no reemplaza el trámite oficial. Si prefieres no usar WhatsApp, podrás copiar el mensaje.</p>
     </form>
 
     <details class="reg-privacy-box">
       <summary>Aviso de privacidad y tratamiento de datos</summary>
-      <p>Los datos que escribes se guardan únicamente en el almacenamiento de este navegador. No se envían a un servidor de la campaña ni a terceros por esta página.</p>
+      <p>Los datos que escribes se guardan únicamente en el almacenamiento de este navegador. Para consultar tu puesto de votación, el número de documento se envía a la Registraduría Nacional del Estado Civil a través de esta aplicación; la campaña no almacena ese número en un servidor propio ni lo comparte con terceros por esta página.</p>
       <p>Si decides enviarlos por WhatsApp, el mensaje se compartirá con la campaña a través de ese canal y quedará sujeto a las condiciones de WhatsApp. La campaña usará los datos para contactarte, organizar el movimiento y compartir información de la candidatura.</p>
       <p>La autorización es voluntaria. Puedes pedir la corrección o eliminación de tus datos escribiendo al mismo número de WhatsApp por el que recibiste este enlace. Este formulario no es un trámite oficial de la Registraduría Nacional del Estado Civil.</p>
     </details>
@@ -125,9 +126,11 @@
     <div class="reg-success-icon">✓</div>
     <h2>¡Gracias, <span id="reg-thanks">vecino/a</span>!</h2>
     <p id="reg-success-text">Tu registro quedó guardado en este dispositivo. Para que la campaña lo reciba, envía el mensaje por WhatsApp.</p>
+    <div class="reg-censo-box" id="reg-success-censo" hidden></div>
     <div class="reg-success-actions">
       <a id="reg-wa" class="ia-btn primary reg-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
       <button type="button" id="reg-copy" class="ia-btn">Copiar mis datos</button>
+      <button type="button" id="reg-retry-censo" class="ia-btn" hidden>Reintentar consulta del puesto</button>
       <button type="button" id="reg-edit" class="ia-btn">Editar mis datos</button>
       <button type="button" id="reg-new" class="ia-btn">Registrar otra persona</button>
     </div>
@@ -142,8 +145,9 @@
   </footer>
 </main>
 
-<script src="js/data.js?v=49"></script>
+<script src="js/data.js?v=50"></script>
+<script src="js/censo.js?v=1"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/registro.js?v=5"></script>
+<script src="js/registro.js?v=6"></script>
 </body>
 </html>

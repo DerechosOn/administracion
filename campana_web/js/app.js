@@ -1212,6 +1212,8 @@
   let simpatizantes = readSup();
   let metaSimpatizantes = readMeta();
   let supEditingId = null;
+  let supCensoDraft = null;
+  let supSubmitting = false;
 
   const supKpis = document.getElementById('sup-kpis');
   const supForm = document.getElementById('sup-form');
@@ -1223,6 +1225,9 @@
   const supTypeSel = document.getElementById('sup-tipo');
   const supSubmit = document.getElementById('sup-submit');
   const supCancel = document.getElementById('sup-cancel');
+  const supCensoBtn = document.getElementById('sup-censo-btn');
+  const supCensoPendientes = document.getElementById('sup-censo-pendientes');
+  const supCensoGlobal = document.getElementById('sup-censo-status');
 
   function readSup(){
     try {
@@ -1252,6 +1257,78 @@
   function locName(id){
     const l = D.localidades.find(x => x.id === id);
     return l ? l.nombre : id;
+  }
+  function censoDe(s){ return (s && s.censo) || null; }
+  function censoCampo(censo, ...claves){
+    return window.CENSO && window.CENSO.campo
+      ? window.CENSO.campo(censo, ...claves)
+      : '';
+  }
+  function censoResumen(censo){
+    if(window.CENSO && window.CENSO.resumen) return window.CENSO.resumen(censo);
+    return {
+      estado: 'pendiente', clase: 'warn', titulo: 'Consulta pendiente',
+      detalle: '', observacion: 'Consulta pendiente', votaBogota: null
+    };
+  }
+  function setSupCensoStatus(texto, tipo){
+    const el = document.getElementById('sup-doc-status');
+    if(!el) return;
+    el.textContent = texto || '';
+    el.className = 'sup-censo-hint' + (tipo ? ' ' + tipo : '');
+    el.hidden = !texto;
+  }
+  function setSupCensoGlobal(texto, tipo){
+    if(!supCensoGlobal) return;
+    supCensoGlobal.textContent = texto || '';
+    supCensoGlobal.className = 'sup-censo-global' + (tipo ? ' ' + tipo : '');
+    supCensoGlobal.hidden = !texto;
+  }
+  function supSearchText(s){
+    const c = censoDe(s);
+    return [
+      s.nombre, s.barrio, s.telefono, s.email, s.documento, s.notas,
+      c && c.observacion, c && c.mensaje,
+      censoCampo(c, 'nom_puesto', 'PUESTO'),
+      censoCampo(c, 'nom_mun', 'MUNICIPIO'),
+      censoCampo(c, 'nom_depto', 'DEPARTAMENTO'),
+      censoCampo(c, 'mesa', 'MESA')
+    ].map(v => String(v || '').toLowerCase()).join(' ');
+  }
+  function supCensoCounts(){
+    const r = { vota: 0, no: 0, sinRegistro: 0, pendiente: 0 };
+    simpatizantes.forEach(s => {
+      const c = censoDe(s);
+      if(!c || !c.ok){ r.pendiente++; return; }
+      if(c.encontrado){ if(c.votaBogota) r.vota++; else r.no++; }
+      else r.sinRegistro++;
+    });
+    return r;
+  }
+  function censoCell(s){
+    const c = censoDe(s);
+    const r = censoResumen(c);
+    const doc = normDoc(s.documento);
+    let html = '';
+    if(c && c.ok && c.encontrado){
+      html = `<div class="sup-name">${escSup(r.titulo)}</div>
+        <div class="sup-sub">${escSup(r.detalle)}</div>
+        <span class="sup-censo-badge ${r.clase}">${escSup(r.observacion)}</span>`;
+    } else if(c && c.ok && c.novedad){
+      html = `<span class="sup-censo-badge warn">Novedad</span>
+        <div class="sup-sub">${escSup(r.detalle || r.titulo)}</div>`;
+    } else if(c && c.ok){
+      html = `<span class="sup-censo-badge neutral">Sin registro</span>
+        <div class="sup-sub">${escSup(r.detalle || '')}</div>`;
+    } else {
+      html = `<span class="sup-censo-badge warn">Sin consultar</span>`;
+    }
+    if(doc){
+      html += `<div class="sup-censo-action"><button type="button" class="ia-btn" data-censo="${escSup(s.id)}">${c && c.ok ? 'Actualizar' : 'Consultar'}</button></div>`;
+    } else {
+      html += `<div class="sup-sub">Sin cédula registrada</div>`;
+    }
+    return html;
   }
   function supCounts(){
     const m = {};
@@ -1285,6 +1362,7 @@
     const total = simpatizantes.length;
     const pct = metaSimpatizantes > 0 ? total / metaSimpatizantes * 100 : 0;
     const withSup = D.localidades.filter(l => canonSup(l.id)).length;
+    const censo = supCensoCounts();
     supKpis.innerHTML = `
       <div class="sup-kpi">
         <div class="n">${fmt(total)}</div>
@@ -1306,6 +1384,11 @@
         <div class="l">Localidades con registro</div>
         <div class="s">Conteo reflejado en el mapa</div>
       </div>
+      <div class="sup-kpi">
+        <div class="n">${fmt(censo.vota)}</div>
+        <div class="l">Votan en Bogotá</div>
+        <div class="s">${fmt(censo.no)} no votan en Bogotá · ${fmt(censo.pendiente + censo.sinRegistro)} sin dato</div>
+      </div>
     `;
   }
   function canonSup(locId){
@@ -1319,8 +1402,7 @@
     let rows = simpatizantes.slice().sort((a,b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
     if(locFilter) rows = rows.filter(s => s.localidad === locFilter);
     if(q){
-      rows = rows.filter(s => [s.nombre, s.barrio, s.telefono, s.email, s.documento, s.notas]
-        .some(v => String(v || '').toLowerCase().includes(q)));
+      rows = rows.filter(s => supSearchText(s).includes(q));
     }
     const countEl = document.getElementById('sup-count');
     if(countEl) countEl.textContent = rows.length === simpatizantes.length ? String(rows.length) : `${rows.length} de ${simpatizantes.length}`;
@@ -1334,7 +1416,7 @@
 
     supList.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
       <thead><tr>
-        <th>Nombre</th><th>Localidad</th><th>Contacto</th><th>Tipo de apoyo</th><th>Registro</th><th></th>
+        <th>Nombre</th><th>Localidad</th><th>Contacto</th><th>Puesto de votación</th><th>Tipo de apoyo</th><th>Registro</th><th></th>
       </tr></thead>
       <tbody>${rows.map(s => {
         const tipo = String(s.tipo || '').toLowerCase();
@@ -1348,6 +1430,7 @@
           </td>
           <td>${escSup(locName(s.localidad))}</td>
           <td>${contacto}</td>
+          <td class="sup-censo-cell">${censoCell(s)}</td>
           <td><span class="sup-type${tipoClass}">${escSup(s.tipo || 'Simpatizante')}</span></td>
           <td><span class="sup-sub">${supDate(s.fecha)}</span></td>
           <td><div class="sup-actions">
@@ -1408,6 +1491,8 @@
     const idEl = document.getElementById('sup-id');
     if(idEl) idEl.value = '';
     supEditingId = null;
+    supCensoDraft = null;
+    setSupCensoStatus('', '');
     if(supSubmit) supSubmit.textContent = 'Guardar simpatizante';
     if(supCancel) supCancel.hidden = true;
     if(supLocSel) supLocSel.value = '';
@@ -1439,6 +1524,13 @@
     if(supTypeSel) supTypeSel.value = s.tipo || SUP_TYPES[0];
     const consent = document.getElementById('sup-consent');
     if(consent) consent.checked = !!s.consentimiento;
+    supCensoDraft = s.censo || null;
+    if(s.censo){
+      const r = censoResumen(s.censo);
+      setSupCensoStatus(r.observacion + (r.titulo ? ' · ' + r.titulo : ''), s.censo.ok ? 'ok' : 'warn');
+    } else {
+      setSupCensoStatus('', '');
+    }
     if(supSubmit) supSubmit.textContent = 'Actualizar simpatizante';
     if(supCancel) supCancel.hidden = false;
     focusSupForm(s.localidad);
@@ -1446,11 +1538,32 @@
 
   function exportSupCsv(){
     if(!simpatizantes.length){ alert('No hay simpatizantes para exportar.'); return; }
-    const head = ['Nombre','Documento','Teléfono','Correo','Localidad','Barrio / dirección','Tipo de apoyo','Observaciones','Fecha de registro'];
+    const head = [
+      'Nombre','Documento','Teléfono','Correo','Localidad','Barrio / dirección',
+      'Tipo de apoyo','Observaciones','Departamento','Municipio','Puesto de votación',
+      'Dirección del puesto','Mesa','NUIP','Observación voto','Estado censo',
+      'Fecha de consulta','Fecha de registro'
+    ];
     const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = simpatizantes.slice()
       .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-      .map(s => [s.nombre, s.documento, s.telefono, s.email, locName(s.localidad), s.barrio, s.tipo, s.notas, supDate(s.fecha)]);
+      .map(s => {
+        const c = censoDe(s);
+        const r = censoResumen(c);
+        return [
+          s.nombre, s.documento, s.telefono, s.email, locName(s.localidad), s.barrio,
+          s.tipo, s.notas,
+          censoCampo(c, 'nom_depto', 'DEPARTAMENTO'),
+          censoCampo(c, 'nom_mun', 'MUNICIPIO'),
+          censoCampo(c, 'nom_puesto', 'PUESTO'),
+          censoCampo(c, 'direccion', 'DIRECCION'),
+          censoCampo(c, 'mesa', 'MESA'),
+          censoCampo(c, 'nuip', 'NUIP'),
+          r.observacion, r.estado,
+          c && c.consultadoEn ? c.consultadoEn : '',
+          supDate(s.fecha)
+        ];
+      });
     const csv = '\uFEFF' + [head].concat(rows).map(r => r.map(cell).join(';')).join('\r\n');
     const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1464,8 +1577,9 @@
   }
 
   if(supForm){
-    supForm.addEventListener('submit', e => {
+    supForm.addEventListener('submit', async e => {
       e.preventDefault();
+      if(supSubmitting) return;
       const nombre = (document.getElementById('sup-nombre')?.value || '').trim();
       const loc = supLocSel ? supLocSel.value : '';
       const consent = document.getElementById('sup-consent');
@@ -1473,17 +1587,53 @@
       if(!loc){ alert('Selecciona la localidad.'); return; }
       if(!consent || !consent.checked){ alert('Debes confirmar la autorización de tratamiento de datos.'); return; }
 
-      const doc = normDoc(document.getElementById('sup-doc')?.value);
+      const docTexto = (document.getElementById('sup-doc')?.value || '').trim();
+      const doc = normDoc(docTexto);
       if(doc && simpatizantes.some(s => s.id !== supEditingId && normDoc(s.documento) === doc)){
         alert('Ya existe un simpatizante registrado con ese documento.');
         return;
       }
 
       const prev = supEditingId ? simpatizantes.find(s => s.id === supEditingId) : null;
+      let censoResultado = null;
+      if(doc && supCensoDraft && supCensoDraft.ok && normDoc(supCensoDraft.documento) === doc){
+        censoResultado = supCensoDraft;
+      } else if(doc && prev && prev.censo && prev.censo.ok && normDoc(prev.documento) === doc){
+        censoResultado = prev.censo;
+      }
+
+      if(doc && !censoResultado && window.CENSO){
+        supSubmitting = true;
+        const textoBoton = supSubmit ? supSubmit.textContent : '';
+        if(supSubmit){ supSubmit.disabled = true; supSubmit.textContent = 'Consultando puesto…'; }
+        setSupCensoStatus('Consultando el puesto de votación en la Registraduría…', 'info');
+        try {
+          censoResultado = await window.CENSO.consultar(doc);
+        } catch(err){
+          censoResultado = {
+            ok: false, documento: doc, encontrado: false,
+            observacion: 'Consulta no disponible',
+            mensaje: 'No se pudo conectar con la consulta de la Registraduría.'
+          };
+        } finally {
+          supSubmitting = false;
+          if(supSubmit){
+            supSubmit.disabled = false;
+            supSubmit.textContent = textoBoton || 'Guardar simpatizante';
+          }
+        }
+        supCensoDraft = censoResultado;
+        const r = censoResumen(censoResultado);
+        setSupCensoStatus(
+          r.observacion + (r.titulo ? ' · ' + r.titulo : ''),
+          censoResultado && censoResultado.ok ? 'ok' : 'warn'
+        );
+      }
+
       const entry = {
         id: prev ? prev.id : 'sup-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
         nombre,
-        documento: (document.getElementById('sup-doc')?.value || '').trim(),
+        documento: docTexto,
         telefono: (document.getElementById('sup-tel')?.value || '').trim(),
         email: (document.getElementById('sup-email')?.value || '').trim(),
         localidad: loc,
@@ -1491,6 +1641,7 @@
         tipo: supTypeSel ? supTypeSel.value : SUP_TYPES[0],
         notas: (document.getElementById('sup-notas')?.value || '').trim(),
         consentimiento: true,
+        censo: censoResultado || null,
         fecha: prev ? prev.fecha : new Date().toISOString(),
         actualizado: new Date().toISOString()
       };
@@ -1511,6 +1662,101 @@
     if(supCancel){
       supCancel.addEventListener('click', () => { resetSupForm(); });
     }
+  }
+
+  async function consultarCensoSimpatizante(id, silencioso){
+    const s = simpatizantes.find(x => x.id === id);
+    if(!s) return null;
+    const doc = normDoc(s.documento);
+    if(!doc){
+      if(!silencioso) alert('Ese registro no tiene cédula o documento.');
+      return null;
+    }
+    if(!window.CENSO){
+      if(!silencioso) alert('La consulta no está disponible en este navegador.');
+      return null;
+    }
+    const res = await window.CENSO.consultar(doc);
+    s.censo = res;
+    s.actualizado = new Date().toISOString();
+    writeSup();
+    return res;
+  }
+
+  if(supCensoBtn){
+    supCensoBtn.addEventListener('click', async () => {
+      const doc = normDoc(document.getElementById('sup-doc')?.value);
+      if(!doc){
+        setSupCensoStatus('Escribe primero la cédula o documento.', 'warn');
+        return;
+      }
+      if(!window.CENSO){
+        setSupCensoStatus('La consulta no está disponible en este navegador.', 'warn');
+        return;
+      }
+      supCensoBtn.disabled = true;
+      setSupCensoStatus('Consultando el puesto de votación…', 'info');
+      let res = null;
+      try {
+        res = await window.CENSO.consultar(doc);
+      } catch(err){
+        res = {
+          ok: false, documento: doc, encontrado: false,
+          observacion: 'Consulta no disponible',
+          mensaje: 'No se pudo conectar con la consulta.'
+        };
+      }
+      supCensoBtn.disabled = false;
+      supCensoDraft = res && res.ok ? res : null;
+      const r = censoResumen(res);
+      setSupCensoStatus(
+        r.observacion + (r.titulo ? ' · ' + r.titulo : ''),
+        res && res.ok ? 'ok' : 'warn'
+      );
+    });
+  }
+
+  const supDocInput = document.getElementById('sup-doc');
+  if(supDocInput){
+    supDocInput.addEventListener('input', () => {
+      const doc = normDoc(supDocInput.value);
+      if(supCensoDraft && normDoc(supCensoDraft.documento) !== doc){
+        supCensoDraft = null;
+        setSupCensoStatus('', '');
+      }
+    });
+  }
+
+  if(supCensoPendientes){
+    supCensoPendientes.addEventListener('click', async () => {
+      const pendientes = simpatizantes.filter(s =>
+        normDoc(s.documento) && (!s.censo || !s.censo.ok)
+      );
+      if(!pendientes.length){
+        alert('No hay puestos pendientes por consultar.');
+        return;
+      }
+      if(!confirm(`Se consultarán ${pendientes.length} cédulas en la Registraduría. ¿Continuar?`)) return;
+      supCensoPendientes.disabled = true;
+      let ok = 0, fail = 0;
+      for(let i = 0; i < pendientes.length; i++){
+        const s = pendientes[i];
+        setSupCensoGlobal(`Consultando ${i + 1} de ${pendientes.length}: ${s.nombre}…`, 'info');
+        try {
+          const res = await consultarCensoSimpatizante(s.id, true);
+          if(res && res.ok) ok++; else fail++;
+        } catch(err){
+          fail++;
+        }
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      supCensoPendientes.disabled = false;
+      refreshSup();
+      setSupCensoGlobal(
+        `Consulta terminada: ${ok} con resultado, ${fail} pendientes.`,
+        fail ? 'warn' : 'ok'
+      );
+    });
   }
 
   const supJump = document.getElementById('sup-jump');
@@ -1535,7 +1781,26 @@
   if(supFilterLoc) supFilterLoc.addEventListener('change', renderSupList);
 
   if(supList){
-    supList.addEventListener('click', e => {
+    supList.addEventListener('click', async e => {
+      const censoBtn = e.target.closest('button[data-censo]');
+      if(censoBtn){
+        const s = simpatizantes.find(x => x.id === censoBtn.dataset.censo);
+        if(!s) return;
+        censoBtn.disabled = true;
+        setSupCensoGlobal(`Consultando el puesto de votación de ${s.nombre}…`, 'info');
+        try {
+          const res = await consultarCensoSimpatizante(s.id);
+          const r = censoResumen(res);
+          setSupCensoGlobal(
+            `${s.nombre}: ${r.observacion || 'Consulta realizada'}${r.titulo ? ' · ' + r.titulo : ''}`,
+            res && res.ok ? 'ok' : 'warn'
+          );
+        } catch(err){
+          setSupCensoGlobal('No se pudo consultar el puesto de votación.', 'warn');
+        }
+        refreshSup();
+        return;
+      }
       const editBtn = e.target.closest('button[data-edit]');
       if(editBtn){ startEdit(editBtn.dataset.edit); return; }
       const delBtn = e.target.closest('button[data-del]');
@@ -1587,7 +1852,12 @@
   }
   function parseWaRecord(text){
     const fields = {};
-    const known = ['nombre','documento','telefono','correo','localidad','barrio','barrio / direccion','tipo de apoyo','canal','observaciones','consentimiento','fecha'];
+    const known = [
+      'nombre','documento','telefono','correo','localidad','barrio','barrio / direccion',
+      'tipo de apoyo','canal','observaciones','consentimiento','fecha',
+      'puesto de votacion','direccion del puesto','mesa','departamento','municipio',
+      'nuip','observacion de voto','estado del censo'
+    ];
     String(text || '').split(/\r?\n/).forEach(line => {
       const m = line.match(/^\s*([^:]+?)\s*:\s*(.*)$/);
       if(!m) return;
@@ -1602,6 +1872,37 @@
       consentOk: /^(si|sí|true|x|autoriza|acepta)/.test(normKey(fields.consentimiento))
     };
   }
+  function censoFromImport(f){
+    const puesto = f['puesto de votacion'] || '';
+    const observacion = f['observacion de voto'] || '';
+    const normObs = normKey(observacion);
+    if(/pendiente|no disponible/.test(normObs)) return null;
+    if(!puesto && !observacion && !f['mesa'] && !f['nuip']) return null;
+    const vota = /^vota en bogota/.test(normObs);
+    const sinRegistro = /sin registro/.test(normObs) ||
+      /sin registro/.test(normKey(f['estado del censo']));
+    return {
+      ok: true,
+      documento: normDoc(f.documento),
+      encontrado: !!puesto && !sinRegistro,
+      novedad: /novedad/.test(normObs),
+      votaBogota: puesto ? vota : null,
+      observacion: observacion || (puesto ? (vota ? 'Vota en Bogotá' : 'No vota en Bogotá') : ''),
+      mensaje: '',
+      descripcion: '',
+      data: {
+        nuip: f['nuip'] || '',
+        nom_depto: f['departamento'] || '',
+        nom_mun: f['municipio'] || '',
+        nom_puesto: puesto,
+        direccion: f['direccion del puesto'] || '',
+        mesa: f['mesa'] || ''
+      },
+      mapa: null,
+      fuente: 'Registraduría Nacional del Estado Civil — Consulta Lugar de Votación',
+      consultadoEn: new Date().toISOString()
+    };
+  }
   function setImpStatus(type, text){
     if(!impStatus) return;
     impStatus.innerHTML = '';
@@ -1610,7 +1911,7 @@
     box.textContent = text;
     impStatus.appendChild(box);
   }
-  function importWaRecord(){
+  async function importWaRecord(){
     if(!impText) return;
     const raw = impText.value.trim();
     if(!raw){ setImpStatus('warn', 'Pega primero el mensaje que llegó por WhatsApp.'); return; }
@@ -1649,6 +1950,8 @@
       consentimiento: true,
       origen: 'WhatsApp',
       canal: f.canal || '',
+      censo: censoFromImport(f) ||
+        (prev && prev.censo && normDoc(prev.documento) === doc ? prev.censo : null),
       fecha: prev ? prev.fecha : new Date().toISOString(),
       actualizado: new Date().toISOString()
     };
@@ -1667,6 +1970,25 @@
     setImpStatus('ok', `${prev ? 'Registro actualizado' : 'Registro importado'}: ${entry.nombre} · ${p.loc.nombre}.`);
     impText.value = '';
     impText.focus();
+
+    if(!entry.censo && doc && window.CENSO){
+      setImpStatus('ok', `${entry.nombre} quedó guardado. Consultando el puesto de votación…`);
+      try {
+        const res = await window.CENSO.consultar(doc);
+        const actual = simpatizantes.find(s => s.id === entry.id);
+        if(actual){
+          actual.censo = res;
+          actual.actualizado = new Date().toISOString();
+          writeSup();
+          refreshSup();
+          const r = censoResumen(res);
+          setImpStatus(res && res.ok ? 'ok' : 'warn',
+            `${actual.nombre}: ${r.observacion || 'consulta realizada'}${r.titulo ? ' · ' + r.titulo : ''}.`);
+        }
+      } catch(err){
+        setImpStatus('warn', `${entry.nombre} quedó guardado, pero no se pudo consultar el puesto. Usa «Consultar puestos pendientes».`);
+      }
+    }
   }
 
   if(impBtn) impBtn.addEventListener('click', importWaRecord);

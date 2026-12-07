@@ -15,6 +15,15 @@ window.APP_DATA = {
     foto: null
   },
 
+  // Consulta del puesto de votación en la Registraduría Nacional.
+  // La consulta se hace desde el servidor porque el sitio oficial bloquea
+  // las peticiones del navegador (CORS y protección anti-bot).
+  censo: {
+    endpoint: "api/censo",
+    timeoutMs: 90000,
+    aviso: "El puesto de votación se consulta en la Registraduría Nacional. Es información de referencia y no reemplaza el trámite oficial."
+  },
+
   localidades: [
     { id: "usaquen", nombre: "Usaquén", numero: 1, zona: "Norte", poblacion: 500000, censo: 377705, participacion: 58.2, puestos: 57, area: 65.3, color: "#4e79a7" },
     { id: "chapinero", nombre: "Chapinero", numero: 2, zona: "Centro-Norte", poblacion: 140000, censo: 229686, participacion: 56.4, puestos: 31, area: 33.8, color: "#f28e2b" },
@@ -42,7 +51,7 @@ window.APP_DATA = {
   simpatizantes: {
     metaDefault: 1000,
     tipos: ["Simpatizante", "Voluntario/a", "Líder comunitario/a"],
-    aviso: "Los registros se guardan únicamente en este navegador (localStorage) y no se envían a ningún servidor. Exporta un respaldo con frecuencia: si borras los datos del navegador, se pierden."
+    aviso: "Los registros se guardan únicamente en este navegador (localStorage). Para consultar el puesto de votación, el número de documento se envía a la Registraduría a través de esta aplicación; la respuesta también queda guardada aquí. Exporta un respaldo con frecuencia: si borras los datos del navegador, se pierden."
   },
 
   // Configuración del registro de equipo (estructura de la campaña)
