@@ -280,16 +280,17 @@ class _Trabajador:
                 return copy.deepcopy(guardado[1])
         return None
 
-    def consultar(self, documento, espera=ESPERA_MAX):
+    def consultar(self, documento, espera=ESPERA_MAX, forzar=False):
         documento = "".join(c for c in str(documento or "") if c.isdigit())
         if not documento:
             return error(documento, "Documento vacío.")
 
         ahora = time.time()
-        with self._cache_lock:
-            guardado = self._cache.get(documento)
-            if guardado and ahora - guardado[0] < CACHE_TTL:
-                return copy.deepcopy(guardado[1])
+        if not forzar:
+            with self._cache_lock:
+                guardado = self._cache.get(documento)
+                if guardado and ahora - guardado[0] < CACHE_TTL:
+                    return copy.deepcopy(guardado[1])
 
         self._iniciar()
         trabajo = {
@@ -369,7 +370,7 @@ def iniciar_consulta(documento, forzar=False):
         }
 
     def ejecutar():
-        resultado = _TRABAJADOR.consultar(documento)
+        resultado = _TRABAJADOR.consultar(documento, forzar=forzar)
         with _JOBS_LOCK:
             registro = _JOBS.get(job)
             if registro is not None:
@@ -403,6 +404,6 @@ def estado_consulta(job):
         }
 
 
-def consultar(documento, espera=ESPERA_MAX):
+def consultar(documento, espera=ESPERA_MAX, forzar=False):
     """Consulta una cédula y devuelve el resultado normalizado."""
-    return _TRABAJADOR.consultar(documento, espera=espera)
+    return _TRABAJADOR.consultar(documento, espera=espera, forzar=forzar)
