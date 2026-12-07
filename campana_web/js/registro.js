@@ -60,7 +60,7 @@
       censoDoc = doc;
       const r = window.CENSO.resumen(res);
       setDocStatus(
-        (r.observacion || 'Consulta realizada') + (r.titulo ? ' · ' + r.titulo : ''),
+        (r.observacion || 'Consulta realizada') + (r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''),
         res && res.ok ? (res.votaBogota ? 'ok' : 'warn') : 'warn'
       );
       return res;
@@ -297,7 +297,7 @@
       if(censo && censo.ok){
         const r = window.CENSO.resumen(censo);
         successCenso.textContent = (r.observacion || 'Consulta realizada') +
-          (r.titulo ? ' · ' + r.titulo : '') +
+          (r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : '') +
           (r.detalle ? ' · ' + r.detalle : '');
         successCenso.className = 'reg-censo-box ' + (censo.votaBogota ? 'ok' : 'warn');
         successCenso.hidden = false;

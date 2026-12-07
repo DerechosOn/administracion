@@ -1527,7 +1527,7 @@
     supCensoDraft = s.censo || null;
     if(s.censo){
       const r = censoResumen(s.censo);
-      setSupCensoStatus(r.observacion + (r.titulo ? ' · ' + r.titulo : ''), s.censo.ok ? 'ok' : 'warn');
+      setSupCensoStatus(r.observacion + (r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''), s.censo.ok ? 'ok' : 'warn');
     } else {
       setSupCensoStatus('', '');
     }
@@ -1625,7 +1625,7 @@
         supCensoDraft = censoResultado;
         const r = censoResumen(censoResultado);
         setSupCensoStatus(
-          r.observacion + (r.titulo ? ' · ' + r.titulo : ''),
+          r.observacion + (r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''),
           censoResultado && censoResultado.ok ? 'ok' : 'warn'
         );
       }
@@ -1710,7 +1710,7 @@
       supCensoDraft = res && res.ok ? res : null;
       const r = censoResumen(res);
       setSupCensoStatus(
-        r.observacion + (r.titulo ? ' · ' + r.titulo : ''),
+        r.observacion + (r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''),
         res && res.ok ? 'ok' : 'warn'
       );
     });
@@ -1792,7 +1792,7 @@
           const res = await consultarCensoSimpatizante(s.id);
           const r = censoResumen(res);
           setSupCensoGlobal(
-            `${s.nombre}: ${r.observacion || 'Consulta realizada'}${r.titulo ? ' · ' + r.titulo : ''}`,
+            `${s.nombre}: ${r.observacion || 'Consulta realizada'}${r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''}`,
             res && res.ok ? 'ok' : 'warn'
           );
         } catch(err){
@@ -1983,7 +1983,7 @@
           refreshSup();
           const r = censoResumen(res);
           setImpStatus(res && res.ok ? 'ok' : 'warn',
-            `${actual.nombre}: ${r.observacion || 'consulta realizada'}${r.titulo ? ' · ' + r.titulo : ''}.`);
+            `${actual.nombre}: ${r.observacion || 'consulta realizada'}${r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''}.`);
         }
       } catch(err){
         setImpStatus('warn', `${entry.nombre} quedó guardado, pero no se pudo consultar el puesto. Usa «Consultar puestos pendientes».`);
