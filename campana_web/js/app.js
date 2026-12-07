@@ -1664,7 +1664,7 @@
     }
   }
 
-  async function consultarCensoSimpatizante(id, silencioso){
+  async function consultarCensoSimpatizante(id, silencioso, forzar){
     const s = simpatizantes.find(x => x.id === id);
     if(!s) return null;
     const doc = normDoc(s.documento);
@@ -1676,7 +1676,7 @@
       if(!silencioso) alert('La consulta no está disponible en este navegador.');
       return null;
     }
-    const res = await window.CENSO.consultar(doc);
+    const res = await window.CENSO.consultar(doc, { forzar: !!forzar });
     s.censo = res;
     s.actualizado = new Date().toISOString();
     writeSup();
@@ -1789,7 +1789,7 @@
         censoBtn.disabled = true;
         setSupCensoGlobal(`Consultando el puesto de votación de ${s.nombre}…`, 'info');
         try {
-          const res = await consultarCensoSimpatizante(s.id);
+          const res = await consultarCensoSimpatizante(s.id, false, true);
           const r = censoResumen(res);
           setSupCensoGlobal(
             `${s.nombre}: ${r.observacion || 'Consulta realizada'}${r.titulo && r.titulo !== r.observacion ? ' · ' + r.titulo : ''}`,

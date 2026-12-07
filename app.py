@@ -1904,8 +1904,9 @@ def campana_censo():
             "error": "Demasiadas consultas. Espera unos minutos e inténtalo de nuevo.",
         }), 429
 
+    forzar = bool(datos.get("forzar"))
     try:
-        respuesta_datos = censo.iniciar_consulta(documento)
+        respuesta_datos = censo.iniciar_consulta(documento, forzar=forzar)
     except Exception:
         app.logger.exception("No se pudo iniciar la consulta del censo")
         respuesta_datos = {

@@ -336,24 +336,26 @@ def _limpiar_jobs(ahora):
             _JOBS.pop(clave, None)
 
 
-def iniciar_consulta(documento):
+def iniciar_consulta(documento, forzar=False):
     """Inicia una consulta y devuelve de inmediato.
 
     Si el documento está en caché, devuelve el resultado completo. Si no,
     devuelve ``pendiente`` junto con un identificador para consultar el estado.
+    ``forzar`` ignora la caché para actualizar el puesto.
     """
     documento = "".join(c for c in str(documento or "") if c.isdigit())
     if not documento:
         return {"ok": False, "error": "Documento vacío."}
 
-    guardado = _TRABAJADOR.cacheado(documento)
-    if guardado is not None:
-        return {
-            "ok": True,
-            "pendiente": False,
-            "documento": documento,
-            "resultado": guardado,
-        }
+    if not forzar:
+        guardado = _TRABAJADOR.cacheado(documento)
+        if guardado is not None:
+            return {
+                "ok": True,
+                "pendiente": False,
+                "documento": documento,
+                "resultado": guardado,
+            }
 
     job = uuid.uuid4().hex
     ahora = time.time()

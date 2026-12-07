@@ -107,8 +107,9 @@
     }
   }
 
-  async function consultar(documento){
+  async function consultar(documento, opciones){
     const doc = String(documento || '').replace(/\D/g, '');
+    const forzar = !!(opciones && opciones.forzar);
     if(!doc){
       return {
         ok: false, documento: doc, encontrado: false,
@@ -123,7 +124,7 @@
       const respuesta = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ documento: doc }),
+        body: JSON.stringify(forzar ? { documento: doc, forzar: true } : { documento: doc }),
         credentials: 'same-origin',
         signal: control.signal
       });
