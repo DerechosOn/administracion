@@ -1,0 +1,807 @@
+// Generador de libros .xlsx para la campaña, sin dependencias externas.
+// Construye un paquete Open XML (ZIP sin compresión) con dos hojas:
+//   - Simpatizantes: tabla con filtros, formato condicional y logo.
+//   - Resumen: indicadores, estado del censo y distribución territorial.
+// Expone window.CAMPANA_XLSX.build(opciones) -> Promise<Blob>.
+(function(){
+  'use strict';
+
+  const EMU = 9525;
+  const PURPLE = '5B2A86';
+  const GREEN = '1F8A4C';
+  const RED = 'B03A2E';
+  const DARK = '3D3746';
+  const MUTED = '6B6577';
+  const LINE = 'D9D2E4';
+
+  // ---------------------------------------------------------------- ZIP
+  const CRC_TABLE = (function(){
+    const t = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes){
+    let c = 0xFFFFFFFF;
+    for(let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function concat(list){
+    let total = 0;
+    for(const a of list) total += a.length;
+    const out = new Uint8Array(total);
+    let p = 0;
+    for(const a of list){ out.set(a, p); p += a.length; }
+    return out;
+  }
+  function dosTime(d){
+    return ((d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2)) & 0xFFFF;
+  }
+  function dosDate(d){
+    return (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  }
+  function zip(files){
+    const enc = new TextEncoder();
+    const now = new Date();
+    const time = dosTime(now);
+    const date = dosDate(now);
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for(const f of files){
+      const name = enc.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+
+      const local = new Uint8Array(30 + name.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // nombres en UTF-8
+      lv.setUint16(8, 0, true);      // método: sin compresión
+      lv.setUint16(10, time, true);
+      lv.setUint16(12, date, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(name, 30);
+      parts.push(local, data);
+
+      const cen = new Uint8Array(46 + name.length);
+      const cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, time, true);
+      cv.setUint16(14, date, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cen.set(name, 46);
+      central.push(cen);
+      offset += local.length + data.length;
+    }
+
+    const centralSize = central.reduce((a, b) => a + b.length, 0);
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    return concat(parts.concat(central, [end]));
+  }
+
+  // ---------------------------------------------------------------- XML
+  function xmlEsc(v){
+    return String(v == null ? '' : v)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+  function colName(index){
+    let n = index + 1;
+    let s = '';
+    while(n > 0){
+      const r = (n - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function utf8(s){ return new TextEncoder().encode(s); }
+  function excelSerial(date){
+    return (Date.UTC(
+      date.getFullYear(), date.getMonth(), date.getDate(),
+      date.getHours(), date.getMinutes(), date.getSeconds()
+    ) / 86400000) + 25569;
+  }
+  function parseDate(value){
+    if(value == null || value === '') return null;
+    if(value instanceof Date) return isNaN(value.getTime()) ? null : value;
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtLargo(date){
+    const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    return `${date.getDate()} de ${meses[date.getMonth()]} de ${date.getFullYear()}, ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+  }
+  function fmtNum(n){
+    return Number(n || 0).toLocaleString('es-CO');
+  }
+  function pct(part, whole){
+    return whole > 0 ? part / whole : 0;
+  }
+
+  // ---------------------------------------------------------------- estilos
+  const F = (size, color, bold, italic) => ({ size, color, bold: !!bold, italic: !!italic });
+  const fonts = [
+    F(10, DARK),          // 0 base
+    F(10, 'FFFFFF', true),// 1 encabezado
+    F(18, PURPLE, true),  // 2 título
+    F(11, DARK, true),    // 3 subtítulo
+    F(9, MUTED),          // 4 metadato
+    F(9, 'FFFFFF', true), // 5 sección
+    F(22, PURPLE, true),  // 6 KPI
+    F(10, DARK, true),    // 7 total
+    F(9, MUTED, false, true), // 8 nota
+    F(9, GREEN, true),    // 9 verde pequeño
+    F(9, PURPLE, true),   // 10 morado pequeño
+    F(9, MUTED, true),    // 11 etiqueta KPI
+    F(22, GREEN, true),   // 12 KPI verde
+    F(22, RED, true),     // 13 KPI rojo
+    F(16, GREEN, true),   // 14 KPI verde pequeño
+    F(16, RED, true),     // 15 KPI rojo pequeño
+    F(16, MUTED, true),   // 16 KPI gris
+  ];
+  const fills = [
+    null,
+    'gray125',
+    PURPLE,
+    'F3EEF9',
+    GREEN,
+    'FBF9FD',
+    'E9E1F3',
+    'E8F4EC',
+    'FBEDEC',
+    'F4F1F8',
+  ];
+  const numFmts = [
+    'dd/mm/yyyy',        // 164
+    'dd/mm/yyyy hh:mm',  // 165
+    '0.0%',              // 166
+    '#,##0',             // 167
+  ];
+  const ALIGN = (horizontal, vertical, wrap) => ({ horizontal, vertical, wrap: !!wrap });
+
+  // nombre: [fontId, fillId, borderId, numFmtId, alignment]
+  const xfDefs = [
+    ['default',       0, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['header',        1, 2, 2, 0, ALIGN('center', 'center', true)],
+    ['text',          0, 0, 0, 0, ALIGN('left', 'center', true)],
+    ['textCenter',    0, 0, 0, 0, ALIGN('center', 'center', true)],
+    ['band',          0, 5, 0, 0, ALIGN('left', 'center', true)],
+    ['bandCenter',    0, 5, 0, 0, ALIGN('center', 'center', true)],
+    ['title',         2, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['subtitle',      3, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['meta',          4, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['section',       5, 4, 0, 0, ALIGN('left', 'center', false)],
+    ['kpiLabel',     11, 3, 2, 0, ALIGN('center', 'center', true)],
+    ['kpiValue',      6, 3, 2, 0, ALIGN('center', 'center', false)],
+    ['kpiPercent',    6, 3, 2, 166, ALIGN('center', 'center', false)],
+    ['kpiGreen',     12, 7, 2, 0, ALIGN('center', 'center', false)],
+    ['kpiRed',       13, 8, 2, 0, ALIGN('center', 'center', false)],
+    ['kpiGray',      16, 9, 2, 0, ALIGN('center', 'center', false)],
+    ['tableCell',     0, 0, 2, 0, ALIGN('left', 'center', true)],
+    ['tableCenter',   0, 0, 2, 0, ALIGN('center', 'center', true)],
+    ['tableBand',     0, 5, 2, 0, ALIGN('left', 'center', true)],
+    ['tableCenterBand', 0, 5, 2, 0, ALIGN('center', 'center', true)],
+    ['totalLabel',    7, 6, 2, 0, ALIGN('left', 'center', false)],
+    ['totalValue',    7, 6, 2, 167, ALIGN('center', 'center', false)],
+    ['totalPercent',  7, 6, 2, 166, ALIGN('center', 'center', false)],
+    ['date',          0, 0, 2, 164, ALIGN('center', 'center', false)],
+    ['dateBand',      0, 5, 2, 164, ALIGN('center', 'center', false)],
+    ['dateTime',      0, 0, 2, 165, ALIGN('center', 'center', false)],
+    ['dateTimeBand',  0, 5, 2, 165, ALIGN('center', 'center', false)],
+    ['percent',       0, 0, 2, 166, ALIGN('center', 'center', false)],
+    ['percentBand',   0, 5, 2, 166, ALIGN('center', 'center', false)],
+    ['number',        0, 0, 2, 167, ALIGN('center', 'center', false)],
+    ['numberBand',    0, 5, 2, 167, ALIGN('center', 'center', false)],
+    ['note',          8, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['noteCenter',    8, 0, 0, 0, ALIGN('center', 'center', false)],
+  ];
+  const STY = {};
+  xfDefs.forEach((d, i) => { STY[d[0]] = i; });
+
+  function stylesXml(){
+    const fontsXml = fonts.map(f => {
+      let s = '<font>';
+      if(f.bold) s += '<b/>';
+      if(f.italic) s += '<i/>';
+      s += `<sz val="${f.size}"/><color rgb="FF${f.color}"/><name val="Calibri"/><family val="2"/>`;
+      return s + '</font>';
+    }).join('');
+
+    const fillsXml = fills.map(f => {
+      if(f === null) return '<fill><patternFill patternType="none"/></fill>';
+      if(f === 'gray125') return '<fill><patternFill patternType="gray125"/></fill>';
+      return `<fill><patternFill patternType="solid"><fgColor rgb="FF${f}"/><bgColor indexed="64"/></patternFill></fill>`;
+    }).join('');
+
+    const border = inner => `<border><left${inner}><color rgb="FF${LINE}"/></left>`
+      + `<right${inner}><color rgb="FF${LINE}"/></right>`
+      + `<top${inner}><color rgb="FF${LINE}"/></top>`
+      + `<bottom${inner}><color rgb="FF${LINE}"/></bottom><diagonal/></border>`;
+    const bordersXml = [
+      '<border><left/><right/><top/><bottom/><diagonal/></border>',
+      border(''),
+      border(' style="thin"'),
+      '<border><left/><right/><top/><bottom style="medium"><color rgb="FF5B2A86"/></bottom><diagonal/></border>',
+    ].join('');
+
+    const xfsXml = xfDefs.map(d => {
+      const [, fontId, fillId, borderId, numFmtId, al] = d;
+      let attrs = ` numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0"`;
+      if(fontId) attrs += ' applyFont="1"';
+      if(fillId) attrs += ' applyFill="1"';
+      if(borderId) attrs += ' applyBorder="1"';
+      if(numFmtId) attrs += ' applyNumberFormat="1"';
+      let alXml = '';
+      if(al){
+        attrs += ' applyAlignment="1"';
+        alXml = `<alignment horizontal="${al.horizontal}" vertical="${al.vertical}"${al.wrap ? ' wrapText="1"' : ''}/>`;
+      }
+      return alXml ? `<xf${attrs}>${alXml}</xf>` : `<xf${attrs}/>`;
+    }).join('');
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + `<numFmts count="${numFmts.length}">${numFmts.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xmlEsc(code)}"/>`).join('')}</numFmts>`
+      + `<fonts count="${fonts.length}">${fontsXml}</fonts>`
+      + `<fills count="${fills.length}">${fillsXml}</fills>`
+      + `<borders count="4">${bordersXml}</borders>`
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + `<cellXfs count="${xfDefs.length}">${xfsXml}</cellXfs>`
+      + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+      + '<dxfs count="3">'
+      + '<dxf><font><b/><color rgb="FF1F8A4C"/></font></dxf>'
+      + '<dxf><font><b/><color rgb="FFB03A2E"/></font></dxf>'
+      + '<dxf><font><color rgb="FFA8A2B2"/></font></dxf>'
+      + '</dxfs>'
+      + '<tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>'
+      + '</styleSheet>';
+  }
+
+  // ---------------------------------------------------------------- hojas
+  function newSheet(name){
+    return {
+      name,
+      rows: [],
+      widths: [],
+      merges: [],
+      maxCol: 0,
+      freeze: 0,
+      filter: null,
+      cond: [],
+      drawing: null,
+      printTitles: null,
+      landscape: true,
+      fitWidth: 1,
+      fitHeight: 0,
+    };
+  }
+  function rowOf(sh, r){
+    while(sh.rows.length < r) sh.rows.push({ h: null, cells: {} });
+    return sh.rows[r - 1];
+  }
+  function put(sh, r, c, value, style){
+    rowOf(sh, r).cells[c] = { v: value, s: style };
+    if(c > sh.maxCol) sh.maxCol = c;
+  }
+  function height(sh, r, h){
+    rowOf(sh, r).h = h;
+  }
+  function merge(sh, ref){
+    sh.merges.push(ref);
+  }
+  function block(sh, r1, c1, r2, c2, value, style){
+    for(let r = r1; r <= r2; r++){
+      for(let c = c1; c <= c2; c++) put(sh, r, c, (r === r1 && c === c1) ? value : null, style);
+    }
+    merge(sh, colName(c1) + r1 + ':' + colName(c2) + r2);
+  }
+  function cellXml(ref, cell){
+    const s = cell.s != null ? ` s="${cell.s}"` : '';
+    let v = cell.v;
+    if(v == null || v === '') return `<c r="${ref}"${s}/>`;
+    if(v instanceof Date) v = excelSerial(v);
+    if(typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${s} t="n"><v>${v}</v></c>`;
+    if(typeof v === 'boolean') return `<c r="${ref}"${s} t="b"><v>${v ? 1 : 0}</v></c>`;
+    return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }
+  function sheetXml(sh, tabSelected){
+    const maxRow = Math.max(sh.rows.length, 1);
+    const maxCol = Math.max(sh.maxCol + 1, 1);
+    const dim = `A1:${colName(maxCol - 1)}${maxRow}`;
+
+    const rowsXml = sh.rows.map((row, i) => {
+      if(!row) return '';
+      const r = i + 1;
+      const hasCells = Object.keys(row.cells).length > 0;
+      const attrs = ` r="${r}"${row.h ? ` ht="${row.h}" customHeight="1"` : ''}`;
+      if(!hasCells) return `<row${attrs}/>`;
+      const cells = Object.keys(row.cells)
+        .map(Number).sort((a, b) => a - b)
+        .map(c => cellXml(colName(c) + r, row.cells[c]))
+        .join('');
+      return `<row${attrs}>${cells}</row>`;
+    }).join('');
+
+    const colsXml = sh.widths.length
+      ? '<cols>' + sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>'
+      : '';
+
+    const freezeXml = sh.freeze
+      ? `<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/>`
+        + `<selection pane="bottomLeft" activeCell="A${sh.freeze + 1}" sqref="A${sh.freeze + 1}"/>`
+      : '<selection activeCell="A1" sqref="A1"/>';
+
+    const filterXml = sh.filter ? `<autoFilter ref="${sh.filter}"/>` : '';
+    const mergesXml = sh.merges.length
+      ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
+      : '';
+
+    let priority = 1;
+    const condXml = sh.cond.map(group => {
+      const rules = group.rules.map(rule => {
+        if(rule.type === 'dataBar'){
+          return `<cfRule type="dataBar" priority="${priority++}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF8B5FBF"/></dataBar></cfRule>`;
+        }
+        if(rule.type === 'cellIs'){
+          return `<cfRule type="cellIs" dxfId="${rule.dxf}" priority="${priority++}" operator="${rule.operator}"><formula>${xmlEsc(rule.formula)}</formula></cfRule>`;
+        }
+        return `<cfRule type="containsText" dxfId="${rule.dxf}" priority="${priority++}" operator="containsText" text="${xmlEsc(rule.text)}"><formula>${xmlEsc(rule.formula)}</formula></cfRule>`;
+      }).join('');
+      return `<conditionalFormatting sqref="${group.sqref}">${rules}</conditionalFormatting>`;
+    }).join('');
+
+    const drawingXml = sh.drawing ? '<drawing r:id="rId1"/>' : '';
+    const orientation = sh.landscape ? 'landscape' : 'portrait';
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + `<dimension ref="${dim}"/>`
+      + '<sheetViews><sheetView showGridLines="0" tabSelected="' + (tabSelected ? 1 : 0) + '" workbookViewId="0">' + freezeXml + '</sheetView></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + colsXml
+      + `<sheetData>${rowsXml}</sheetData>`
+      + filterXml
+      + mergesXml
+      + condXml
+      + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+      + `<pageSetup paperSize="9" orientation="${orientation}" fitToWidth="${sh.fitWidth}" fitToHeight="${sh.fitHeight}"/>`
+      + drawingXml
+      + '</worksheet>';
+  }
+
+  // ---------------------------------------------------------------- dibujo del logo
+  function drawingXml(widthPx, heightPx, desc){
+    const cx = Math.round(widthPx * EMU);
+    const cy = Math.round(heightPx * EMU);
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<xdr:oneCellAnchor>'
+      + '<xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+      + `<xdr:ext cx="${cx}" cy="${cy}"/>`
+      + '<xdr:pic>'
+      + `<xdr:nvPicPr><xdr:cNvPr id="1" name="${xmlEsc(desc)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
+      + '<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+      + '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'
+      + '</xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
+  }
+
+  // ---------------------------------------------------------------- datos
+  const CENSO_ETIQUETAS = {
+    encontrado: 'Encontrado',
+    novedad: 'Novedad',
+    sin_registro: 'Sin registro',
+    pendiente: 'Sin consultar',
+    error: 'Error de consulta',
+  };
+
+  function agruparPorLocalidad(registros, localidades, meta){
+    const totalCenso = localidades.reduce((a, l) => a + (Number(l.censo) || 0), 0) || 1;
+    return localidades.map(l => {
+      const regs = registros.filter(r => r.localidadId === l.id);
+      return {
+        numero: l.numero,
+        nombre: l.nombre,
+        registros: regs.length,
+        vota: regs.filter(r => r.votaBogota === true).length,
+        no: regs.filter(r => r.votaBogota === false).length,
+        pendiente: regs.filter(r => r.votaBogota !== true && r.votaBogota !== false).length,
+        metaLocal: meta * (Number(l.censo) || 0) / totalCenso,
+      };
+    }).sort((a, b) => b.registros - a.registros || a.numero - b.numero);
+  }
+
+  function agruparPorTipo(registros){
+    const map = new Map();
+    registros.forEach(r => {
+      const tipo = String(r.tipo || 'Simpatizante').trim() || 'Simpatizante';
+      map.set(tipo, (map.get(tipo) || 0) + 1);
+    });
+    return Array.from(map.entries())
+      .map(([tipo, registros]) => ({ tipo, registros }))
+      .sort((a, b) => b.registros - a.registros || a.tipo.localeCompare(b.tipo, 'es'));
+  }
+
+  function datosResumen(registros, localidades, meta){
+    const total = registros.length;
+    const vota = registros.filter(r => r.votaBogota === true).length;
+    const no = registros.filter(r => r.votaBogota === false).length;
+    const sinRegistro = registros.filter(r => r.estadoCenso === 'sin_registro').length;
+    const pendiente = total - vota - no - sinRegistro;
+    const locs = agruparPorLocalidad(registros, localidades, meta);
+    const conRegistro = locs.filter(l => l.registros > 0).length;
+    return {
+      total, vota, no, sinRegistro, pendiente, locs, conRegistro,
+      tipos: agruparPorTipo(registros),
+      meta,
+      avance: pct(total, meta),
+    };
+  }
+
+  // ---------------------------------------------------------------- hoja 1
+  const HEADERS = [
+    '#', 'Nombre completo', 'Documento', 'Teléfono', 'Correo electrónico',
+    'Localidad', 'Barrio / dirección', 'Tipo de apoyo', 'Observaciones',
+    'Departamento', 'Municipio', 'Puesto de votación', 'Dirección del puesto',
+    'Mesa', 'NUIP', 'Observación del voto', 'Estado del censo',
+    'Fecha de consulta', 'Fecha de registro',
+  ];
+  const WIDTHS = [5, 30, 14, 15, 26, 18, 24, 16, 28, 14, 14, 30, 30, 8, 12, 20, 14, 17, 17];
+
+  function altoFila(s, widths){
+    const campos = [
+      [s.nombre, widths[1]], [s.email, widths[4]], [s.localidad, widths[5]],
+      [s.barrio, widths[6]], [s.tipo, widths[7]], [s.notas, widths[8]],
+      [s.puesto, widths[11]], [s.direccionPuesto, widths[12]], [s.observacionVoto, widths[15]],
+    ];
+    let lineas = 1;
+    for(const [texto, ancho] of campos){
+      const t = String(texto == null ? '' : texto);
+      if(!t) continue;
+      const capacidad = Math.max(6, Math.round(ancho * 1.05));
+      lineas = Math.max(lineas, Math.ceil(t.length / capacidad));
+    }
+    return Math.min(54, Math.max(18, lineas * 12 + 4));
+  }
+
+  function hojaSimpatizantes(registros, meta, generado){
+    const sh = newSheet('Simpatizantes');
+    sh.widths = WIDTHS;
+    sh.freeze = 5;
+    sh.landscape = true;
+    sh.fitWidth = 2;
+    sh.fitHeight = 0;
+    sh.printTitles = true;
+
+    height(sh, 1, 27);
+    height(sh, 2, 18);
+    height(sh, 3, 16);
+    height(sh, 4, 7);
+    height(sh, 5, 30);
+
+    put(sh, 1, 2, 'REGISTRO DE SIMPATIZANTES', STY.title);
+    merge(sh, 'C1:S1');
+    put(sh, 2, 2, 'Violeta Mendoza Sarabia · Concejo de Bogotá 2027', STY.subtitle);
+    merge(sh, 'C2:S2');
+    put(sh, 3, 2, `Generado el ${fmtLargo(generado)} · ${fmtNum(registros.length)} ${registros.length === 1 ? 'registro' : 'registros'} · Campaña Ruta Violeta`, STY.meta);
+    merge(sh, 'C3:S3');
+
+    HEADERS.forEach((h, i) => put(sh, 5, i, h, STY.header));
+
+    registros.forEach((s, i) => {
+      const r = 6 + i;
+      const band = i % 2 === 1;
+      const left = band ? STY.tableBand : STY.tableCell;
+      const center = band ? STY.tableCenterBand : STY.tableCenter;
+      put(sh, r, 0, i + 1, center);
+      put(sh, r, 1, s.nombre, left);
+      put(sh, r, 2, s.documento, center);
+      put(sh, r, 3, s.telefono, center);
+      put(sh, r, 4, s.email, left);
+      put(sh, r, 5, s.localidad, left);
+      put(sh, r, 6, s.barrio, left);
+      put(sh, r, 7, s.tipo, left);
+      put(sh, r, 8, s.notas, left);
+      put(sh, r, 9, s.departamento, left);
+      put(sh, r, 10, s.municipio, left);
+      put(sh, r, 11, s.puesto, left);
+      put(sh, r, 12, s.direccionPuesto, left);
+      put(sh, r, 13, s.mesa, center);
+      put(sh, r, 14, s.nuip, center);
+      put(sh, r, 15, s.observacionVoto, left);
+      put(sh, r, 16, CENSO_ETIQUETAS[s.estadoCenso] || 'Sin consultar', center);
+      put(sh, r, 17, parseDate(s.fechaConsulta), band ? STY.dateTimeBand : STY.dateTime);
+      put(sh, r, 18, parseDate(s.fechaRegistro), band ? STY.dateBand : STY.date);
+      height(sh, r, altoFila(s, WIDTHS));
+    });
+
+    const last = 5 + registros.length;
+    sh.filter = `A5:S${last}`;
+    sh.cond.push({
+      sqref: `P6:P${last}`,
+      rules: [
+        { type:'containsText', dxf:1, text:'No vota', formula:`NOT(ISERROR(SEARCH("No vota",P6)))` },
+        { type:'containsText', dxf:0, text:'Vota en', formula:`NOT(ISERROR(SEARCH("Vota en",P6)))` },
+      ],
+    });
+    return sh;
+  }
+
+  // ---------------------------------------------------------------- hoja 2
+  function hojaResumen(registros, localidades, meta, generado){
+    const sh = newSheet('Resumen');
+    sh.widths = [3, 26, 12, 12, 13, 13, 12, 12, 12];
+    sh.landscape = false;
+    sh.fitHeight = 2;
+    const data = datosResumen(registros, localidades, meta);
+
+    height(sh, 1, 26);
+    height(sh, 2, 18);
+    height(sh, 3, 16);
+    height(sh, 4, 7);
+    put(sh, 1, 2, 'RESUMEN DEL REGISTRO', STY.title);
+    merge(sh, 'C1:I1');
+    put(sh, 2, 2, 'Violeta Mendoza Sarabia · Concejo de Bogotá 2027', STY.subtitle);
+    merge(sh, 'C2:I2');
+    put(sh, 3, 2, `Generado el ${fmtLargo(generado)} · Campaña Ruta Violeta`, STY.meta);
+    merge(sh, 'C3:I3');
+
+    // Primera fila de indicadores.
+    height(sh, 5, 24);
+    height(sh, 6, 18);
+    height(sh, 7, 18);
+    block(sh, 5, 1, 5, 2, 'TOTAL REGISTRADOS', STY.kpiLabel);
+    block(sh, 6, 1, 7, 2, data.total, STY.kpiValue);
+    block(sh, 5, 3, 5, 4, 'META TOTAL', STY.kpiLabel);
+    block(sh, 6, 3, 7, 4, data.meta, STY.kpiValue);
+    block(sh, 5, 5, 5, 6, 'AVANCE DE META', STY.kpiLabel);
+    block(sh, 6, 5, 7, 6, data.avance, STY.kpiPercent);
+    block(sh, 5, 7, 5, 8, 'LOCALIDADES CON REGISTRO', STY.kpiLabel);
+    block(sh, 6, 7, 7, 8, `${data.conRegistro} / ${localidades.length}`, STY.kpiValue);
+
+    // Segunda fila: estado del censo.
+    height(sh, 8, 7);
+    height(sh, 9, 24);
+    height(sh, 10, 18);
+    height(sh, 11, 18);
+    block(sh, 9, 1, 9, 2, 'VOTAN EN BOGOTÁ', STY.kpiLabel);
+    block(sh, 10, 1, 11, 2, data.vota, STY.kpiGreen);
+    block(sh, 9, 3, 9, 4, 'NO VOTAN EN BOGOTÁ', STY.kpiLabel);
+    block(sh, 10, 3, 11, 4, data.no, STY.kpiRed);
+    block(sh, 9, 5, 9, 6, 'SIN REGISTRO EN EL CENSO', STY.kpiLabel);
+    block(sh, 10, 5, 11, 6, data.sinRegistro, STY.kpiGray);
+    block(sh, 9, 7, 9, 8, 'PENDIENTES / NOVEDAD', STY.kpiLabel);
+    block(sh, 10, 7, 11, 8, data.pendiente, STY.kpiGray);
+
+    // Tabla de estado del censo.
+    let r = 13;
+    height(sh, 12, 8);
+    height(sh, r, 20);
+    put(sh, r, 1, 'ESTADO DE LA CONSULTA DEL CENSO', STY.section);
+    merge(sh, `B${r}:I${r}`);
+    r++;
+    height(sh, r, 24);
+    ['Estado', 'Registros', '% del total'].forEach((h, i) => put(sh, r, 1 + i, h, STY.header));
+    merge(sh, `D${r}:I${r}`);
+    r++;
+    const estados = [
+      ['Votan en Bogotá', data.vota],
+      ['No votan en Bogotá', data.no],
+      ['Sin registro en el censo', data.sinRegistro],
+      ['Pendientes / novedad', data.pendiente],
+    ];
+    estados.forEach(([label, value], i) => {
+      const band = i % 2 === 1;
+      height(sh, r, 18);
+      put(sh, r, 1, label, band ? STY.tableBand : STY.tableCell);
+      put(sh, r, 2, value, band ? STY.numberBand : STY.number);
+      put(sh, r, 3, pct(value, data.total), band ? STY.percentBand : STY.percent);
+      r++;
+    });
+    height(sh, r, 18);
+    put(sh, r, 1, 'Total registrados', STY.totalLabel);
+    put(sh, r, 2, data.total, STY.totalValue);
+    put(sh, r, 3, data.total ? 1 : 0, STY.totalPercent);
+    r++;
+
+    // Distribución por localidad.
+    r += 2;
+    height(sh, r, 20);
+    put(sh, r, 1, 'DISTRIBUCIÓN POR LOCALIDAD', STY.section);
+    merge(sh, `B${r}:I${r}`);
+    r++;
+    const locHead = ['Localidad', 'Registros', '% del total', 'Meta local', 'Avance meta', 'Votan', 'No votan', 'Pendientes'];
+    height(sh, r, 28);
+    locHead.forEach((h, i) => put(sh, r, 1 + i, h, STY.header));
+    r++;
+    const locStart = r;
+    data.locs.forEach((l, i) => {
+      const band = i % 2 === 1;
+      height(sh, r, 18);
+      put(sh, r, 1, `${l.numero}. ${l.nombre}`, band ? STY.tableBand : STY.tableCell);
+      put(sh, r, 2, l.registros, band ? STY.numberBand : STY.number);
+      put(sh, r, 3, pct(l.registros, data.total), band ? STY.percentBand : STY.percent);
+      put(sh, r, 4, Math.round(l.metaLocal), band ? STY.numberBand : STY.number);
+      put(sh, r, 5, pct(l.registros, l.metaLocal), band ? STY.percentBand : STY.percent);
+      put(sh, r, 6, l.vota, band ? STY.numberBand : STY.number);
+      put(sh, r, 7, l.no, band ? STY.numberBand : STY.number);
+      put(sh, r, 8, l.pendiente, band ? STY.numberBand : STY.number);
+      r++;
+    });
+    const locEnd = r - 1;
+    height(sh, r, 18);
+    put(sh, r, 1, 'Total', STY.totalLabel);
+    put(sh, r, 2, data.total, STY.totalValue);
+    put(sh, r, 3, data.total ? 1 : 0, STY.totalPercent);
+    put(sh, r, 4, Math.round(data.locs.reduce((a, l) => a + l.metaLocal, 0)), STY.totalValue);
+    put(sh, r, 5, data.avance, STY.totalPercent);
+    put(sh, r, 6, data.vota, STY.totalValue);
+    put(sh, r, 7, data.no, STY.totalValue);
+    put(sh, r, 8, data.pendiente, STY.totalValue);
+    r++;
+
+    sh.cond.push({
+      sqref: `C${locStart}:C${locEnd}`,
+      rules: [{ type:'dataBar' }],
+    });
+
+    // Tipo de apoyo.
+    r += 2;
+    height(sh, r, 20);
+    put(sh, r, 1, 'TIPO DE APOYO', STY.section);
+    merge(sh, `B${r}:I${r}`);
+    r++;
+    height(sh, r, 24);
+    ['Tipo de apoyo', 'Registros', '% del total'].forEach((h, i) => put(sh, r, 1 + i, h, STY.header));
+    merge(sh, `D${r}:I${r}`);
+    r++;
+    data.tipos.forEach((t, i) => {
+      const band = i % 2 === 1;
+      height(sh, r, 18);
+      put(sh, r, 1, t.tipo, band ? STY.tableBand : STY.tableCell);
+      put(sh, r, 2, t.registros, band ? STY.numberBand : STY.number);
+      put(sh, r, 3, pct(t.registros, data.total), band ? STY.percentBand : STY.percent);
+      r++;
+    });
+    height(sh, r, 18);
+    put(sh, r, 1, 'Total', STY.totalLabel);
+    put(sh, r, 2, data.total, STY.totalValue);
+    put(sh, r, 3, data.total ? 1 : 0, STY.totalPercent);
+    r += 2;
+
+    height(sh, r, 30);
+    put(sh, r, 1, 'Documento generado automáticamente por la aplicación de campaña. La información del censo electoral proviene de la consulta a la Registraduría Nacional del Estado Civil y puede variar. Los datos personales deben tratarse conforme a la Ley 1581 de 2012.', STY.note);
+    merge(sh, `B${r}:I${r}`);
+
+    return sh;
+  }
+
+  // ---------------------------------------------------------------- libro
+  async function fetchLogo(url){
+    try{
+      const res = await fetch(url, { cache: 'force-cache' });
+      if(!res.ok) return null;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if(bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
+      return bytes;
+    }catch(e){
+      return null;
+    }
+  }
+
+  function buildParts(sheets, logo){
+    const hasDrawing = !!logo;
+    const files = [];
+
+    const sheetNames = sheets.map(s => s.name);
+    const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<bookViews><workbookView activeTab="0"/></bookViews>'
+      + `<sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>`
+      + '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Simpatizantes!$1:$5</definedName></definedNames>'
+      + '<calcPr calcId="171027" fullCalcOnLoad="1"/>'
+      + '</workbook>';
+
+    const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+      + '</Relationships>';
+
+    const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Default Extension="png" ContentType="image/png"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + (hasDrawing ? sheets.map((s, i) => `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') : '')
+      + '</Types>';
+
+    files.push({ name:'[Content_Types].xml', data: utf8(contentTypes) });
+    files.push({ name:'_rels/.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
+    files.push({ name:'xl/workbook.xml', data: utf8(workbook) });
+    files.push({ name:'xl/_rels/workbook.xml.rels', data: utf8(workbookRels) });
+    files.push({ name:'xl/styles.xml', data: utf8(stylesXml()) });
+
+    sheets.forEach((sh, i) => {
+      files.push({ name:`xl/worksheets/sheet${i + 1}.xml`, data: utf8(sheetXml(sh, i === 0)) });
+      if(hasDrawing && sh.drawing){
+        files.push({
+          name:`xl/worksheets/_rels/sheet${i + 1}.xml.rels`,
+          data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + (i + 1) + '.xml"/></Relationships>'),
+        });
+        files.push({
+          name:`xl/drawings/drawing${i + 1}.xml`,
+          data: utf8(drawingXml(sh.drawing.width, sh.drawing.height, sh.drawing.name)),
+        });
+        files.push({
+          name:`xl/drawings/_rels/drawing${i + 1}.xml.rels`,
+          data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>'),
+        });
+      }
+    });
+
+    if(hasDrawing){
+      files.push({ name:'xl/media/image1.png', data: logo });
+    }
+    return files;
+  }
+
+  async function build(opts){
+    opts = opts || {};
+    const registros = Array.isArray(opts.registros) ? opts.registros : [];
+    const localidades = Array.isArray(opts.localidades) ? opts.localidades : [];
+    const meta = Number(opts.meta) || 0;
+    const generado = opts.generado instanceof Date ? opts.generado : new Date();
+    const logo = opts.logoUrl ? await fetchLogo(opts.logoUrl) : null;
+
+    const sh1 = hojaSimpatizantes(registros, meta, generado);
+    const sh2 = hojaResumen(registros, localidades, meta, generado);
+    if(logo){
+      sh1.drawing = { width: 210, height: 73, name: 'Logo Ruta Violeta' };
+      sh2.drawing = { width: 190, height: 66, name: 'Logo Ruta Violeta' };
+    }
+
+    const files = buildParts([sh1, sh2], logo);
+    return new Blob([zip(files)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  window.CAMPANA_XLSX = { build };
+})();

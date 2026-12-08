@@ -84,7 +84,7 @@
   const AG_EJES = AG_CFG.ejes || [];
   const AG_ESTADOS = AG_CFG.estados || ['Idea','En discusión','Priorizada','Aprobada','Descartada'];
   const AG_PRIORIDADES = AG_CFG.prioridades || ['Alta','Media','Baja'];
-  const AG_ORIGENES = AG_CFG.origenes || ['Ciudadanía','Equipo de campaña','Candidata','Mesa técnica'];
+  const AG_ORIGENES = AG_CFG.origenes || ['Ciudadanía','Equipo de campaña','Aspirante','Mesa técnica'];
   const AG_PRIO_RANK = { 'Alta': 3, 'Media': 2, 'Baja': 1 };
   const AG_TERRITORIOS = 21; // 20 localidades + Bogotá (general)
 
@@ -1536,44 +1536,74 @@
     focusSupForm(s.localidad);
   }
 
-  function exportSupCsv(){
-    if(!simpatizantes.length){ alert('No hay simpatizantes para exportar.'); return; }
-    const head = [
-      'Nombre','Documento','Teléfono','Correo','Localidad','Barrio / dirección',
-      'Tipo de apoyo','Observaciones','Departamento','Municipio','Puesto de votación',
-      'Dirección del puesto','Mesa','NUIP','Observación voto','Estado censo',
-      'Fecha de consulta','Fecha de registro'
-    ];
-    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const rows = simpatizantes.slice()
+  function buildSupExportRows(){
+    return simpatizantes.slice()
       .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
       .map(s => {
         const c = censoDe(s);
         const r = censoResumen(c);
-        return [
-          s.nombre, s.documento, s.telefono, s.email, locName(s.localidad), s.barrio,
-          s.tipo, s.notas,
-          censoCampo(c, 'nom_depto', 'DEPARTAMENTO'),
-          censoCampo(c, 'nom_mun', 'MUNICIPIO'),
-          censoCampo(c, 'nom_puesto', 'PUESTO'),
-          censoCampo(c, 'direccion', 'DIRECCION'),
-          censoCampo(c, 'mesa', 'MESA'),
-          censoCampo(c, 'nuip', 'NUIP'),
-          r.observacion, r.estado,
-          c && c.consultadoEn ? c.consultadoEn : '',
-          supDate(s.fecha)
-        ];
+        return {
+          nombre: s.nombre || '',
+          documento: s.documento || '',
+          telefono: s.telefono || '',
+          email: s.email || '',
+          localidad: locName(s.localidad),
+          localidadId: s.localidad,
+          barrio: s.barrio || '',
+          tipo: s.tipo || 'Simpatizante',
+          notas: s.notas || '',
+          departamento: censoCampo(c, 'nom_depto', 'DEPARTAMENTO'),
+          municipio: censoCampo(c, 'nom_mun', 'MUNICIPIO'),
+          puesto: censoCampo(c, 'nom_puesto', 'PUESTO'),
+          direccionPuesto: censoCampo(c, 'direccion', 'DIRECCION'),
+          mesa: censoCampo(c, 'mesa', 'MESA'),
+          nuip: censoCampo(c, 'nuip', 'NUIP'),
+          observacionVoto: r.observacion || '',
+          estadoCenso: r.estado || 'pendiente',
+          votaBogota: typeof r.votaBogota === 'boolean' ? r.votaBogota : null,
+          fechaConsulta: (c && c.consultadoEn) || null,
+          fechaRegistro: s.fecha || null
+        };
       });
-    const csv = '\uFEFF' + [head].concat(rows).map(r => r.map(cell).join(';')).join('\r\n');
-    const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'simpatizantes-concejo-bogota-2027.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  let supExporting = false;
+  async function exportSupExcel(){
+    if(supExporting) return;
+    if(!simpatizantes.length){ alert('No hay simpatizantes para exportar.'); return; }
+    if(!window.CAMPANA_XLSX){
+      alert('No se cargó el generador de Excel. Recarga la página e intenta de nuevo.');
+      return;
+    }
+    const btn = document.getElementById('sup-export');
+    const label = btn ? btn.textContent : '';
+    supExporting = true;
+    if(btn){ btn.disabled = true; btn.textContent = 'Generando Excel…'; }
+    try{
+      const blob = await window.CAMPANA_XLSX.build({
+        registros: buildSupExportRows(),
+        localidades: D.localidades,
+        meta: metaSimpatizantes,
+        logoUrl: 'assets/identidad/logo-horizontal.png',
+        generado: new Date()
+      });
+      const hoy = new Date();
+      const iso = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'simpatizantes-violeta-mendoza-2027-' + iso + '.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }catch(err){
+      console.error(err);
+      alert('No se pudo generar el archivo de Excel. Intenta de nuevo.');
+    }finally{
+      supExporting = false;
+      if(btn){ btn.disabled = false; btn.textContent = label; }
+    }
   }
 
   if(supForm){
@@ -1830,7 +1860,7 @@
   }
 
   const supExport = document.getElementById('sup-export');
-  if(supExport) supExport.addEventListener('click', exportSupCsv);
+  if(supExport) supExport.addEventListener('click', exportSupExcel);
 
   // ---------- Importar registros recibidos por WhatsApp ----------
   const impText = document.getElementById('difusion-import-text');
@@ -2627,7 +2657,7 @@
     inicio.innerHTML = `
       <div class="card">
         <h3>Bienvenidos</h3>
-        <p>Plataforma de seguimiento para las elecciones del Concejo de Bogotá 2027 en apoyo a la candidatura de <strong>${D.candidata.nombre}</strong>.</p>
+        <p>Plataforma de seguimiento para las elecciones del Concejo de Bogotá 2027 en apoyo a la aspiración de <strong>${D.candidata.nombre}</strong>.</p>
         <p class="meta">${D.candidata.slogan}</p>
       </div>
       <div class="grid grid-3" style="margin-top:16px">
@@ -3718,22 +3748,22 @@
 
     const mov = $('firmas-movimiento');
     if(mov) mov.innerHTML = `
-      <p class="meta" style="margin:0 0 10px"><strong>La candidatura no se inscribe de forma individual.</strong> La ruta por firmas exige un movimiento político que la respalde: el grupo significativo de ciudadanos (GSC). Ese movimiento es temporal y no requiere personería jurídica de partido, pero sí organización, comité y firmas verificables.</p>
+      <p class="meta" style="margin:0 0 10px"><strong>La candidatura no se inscribe de forma individual.</strong> La ruta por firmas exige una organización que la respalde: el grupo significativo de ciudadanos (GSC). Un GSC <strong>no es un movimiento político con personería jurídica</strong>: es una organización política temporal que requiere comité, registro previo y firmas verificables.</p>
       <div class="firmas-movimiento">
         <div class="firmas-mov-box highlight">
           <h4>Grupo significativo de ciudadanos (GSC)</h4>
-          <p>Es la figura clásica para inscribir una candidatura por firmas. No requiere personería jurídica de partido, pero sí un comité de tres ciudadanos, registro previo y firmas válidas. Es una organización política temporal: busca el poder en una elección, no permanecer como partido.</p>
+          <p>Es la figura para inscribir una candidatura por firmas. No requiere personería jurídica de partido, pero sí un comité de tres ciudadanos, registro previo y firmas válidas. Es una organización política temporal: busca el poder en una elección, no permanecer como partido.</p>
         </div>
         <div class="firmas-mov-box">
           <h4>Movimiento social</h4>
-          <p>La ley también permite inscribir candidaturas por firmas a través de movimientos sociales. En la práctica comparte la lógica del GSC: organización temporal, comité y apoyos ciudadanos verificables. No es lo mismo que un partido con personería jurídica.</p>
+          <p>La ley también permite inscribir candidaturas por firmas a través de movimientos sociales. Comparte la lógica del GSC: organización temporal, comité y apoyos ciudadanos verificables. Tampoco es un partido con personería jurídica.</p>
         </div>
         <div class="firmas-mov-box">
           <h4>Partido o movimiento con personería jurídica</h4>
           <p>Es una organización permanente reconocida por el CNE. Inscribe candidaturas con aval, sin el requisito de firmas. Si la campaña optara por esta vía, el aval y el partido tendrían que definirse antes del cierre de inscripciones; hoy ese dato está pendiente.</p>
         </div>
       </div>
-      <p class="meta" style="margin-top:10px"><strong>Conclusión:</strong> la ruta por firmas se canaliza por un movimiento político temporal (GSC o movimiento social). No es una candidatura de partido ni una candidatura individual sin organización.</p>
+      <p class="meta" style="margin-top:10px"><strong>Conclusión:</strong> la ruta por firmas se canaliza por un grupo significativo de ciudadanos (GSC) o por un movimiento social, no por un movimiento político con personería ni por una candidatura individual sin organización.</p>
     `;
 
     const plazos = $('firmas-plazos');
@@ -3795,7 +3825,7 @@
           <small>firmas adicionales con el divisor 44</small>
         </div>
       </div>
-      <p class="meta"><strong>Criterio de planeación:</strong> ${esc(F.notaDivisor)} El censo oficial se publica el 31 de julio de 2027, el mismo día del cierre de firmas; por eso conviene usar una proyección y un margen de seguridad, no el mínimo justo.</p>
+      <p class="meta"><strong>Criterio de planeación:</strong> ${esc(F.notaDivisor)} El censo electoral definitivo se conforma a partir del 30 de septiembre de 2027, después del cierre de firmas; por eso conviene usar una proyección y un margen de seguridad, no el mínimo justo.</p>
     `;
   }
 
@@ -3948,7 +3978,7 @@
     }
     items.push(`<li><strong>Base de simpatizantes:</strong> hay ${fmt(sup)} personas registradas. Si todas firmaran y la validez fuera ${state.validez}%, cubrirían ${pct1(coverage)} de la meta. Es un potencial, no un hecho: un simpatizante no es una firma.</li>`);
     items.push(`<li><strong>Territorio:</strong> las localidades con mayor peso en el censo son ${esc(topCenso)}. ${topSup ? `La base de simpatizantes se concentra en ${esc(topSup)}.` : 'Todavía no hay simpatizantes registrados por localidad.'} Compara esa concentración con la meta territorial para detectar huecos de trabajo de campo.</li>`);
-    items.push(`<li><strong>Riesgo de calendario:</strong> el censo oficial se publica el 31 de julio de 2027, el mismo día del cierre de firmas, y la certificación de firmas válidas es hasta el 20 de septiembre. Un mínimo calculado con el censo proyectado puede cambiar; el margen protege ese riesgo.</li>`);
+    items.push(`<li><strong>Riesgo de calendario:</strong> el censo electoral definitivo se conforma a partir del 30 de septiembre de 2027, después del cierre de firmas, y la certificación de firmas válidas es hasta el 20 de septiembre. Un mínimo calculado con el censo proyectado puede cambiar; el margen protege ese riesgo.</li>`);
     items.push(`<li><strong>Umbral:</strong> no confundir el requisito de firmas con el 3%. En el Concejo de Bogotá no hay umbral del 3%; la cifra repartidora y la curul de oposición son otra discusión. Para la ruta por firmas, el requisito es el 20% del censo dividido entre curules, con tope de 50.000.</li>`);
     box.innerHTML = `<ul class="firmas-lectura">${items.join('')}</ul>`;
   }

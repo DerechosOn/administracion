@@ -1,11 +1,11 @@
 // Datos de la aplicación - Elecciones Concejo de Bogotá 2027
-// Candidata: Violeta Mendoza Sarabia
+// Aspirante: Violeta Mendoza Sarabia
 
 window.APP_DATA = {
 
   candidata: {
     nombre: "Violeta Mendoza Sarabia",
-    cargo: "Candidata al Concejo de Bogotá 2027",
+    cargo: "Aspirante al Concejo de Bogotá 2027",
     slogan: "Bogotá se transforma con voz propia",
     bio: "Líder comunitaria y gestora social con amplia trayectoria en trabajo territorial en las localidades de Bogotá. Promotora de la participación ciudadana, la transparencia pública y el desarrollo social incluyente.",
     // Partido y número de tarjetón pendientes de definición.
@@ -63,12 +63,12 @@ window.APP_DATA = {
   // El número de WhatsApp se configura dentro de la app y no se escribe en el código.
   difusion: {
     whatsapp: "",
-    mensaje: "Hola, soy Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027. Estoy recorriendo la ciudad y construyendo una agenda con la gente. Si quieres sumarte al movimiento, déjame tus datos en este enlace:",
+    mensaje: "Hola, soy Violeta Mendoza Sarabia, aspirante al Concejo de Bogotá 2027. Estoy recorriendo la ciudad y construyendo una agenda con la gente. Si quieres sumarte a la campaña, déjame tus datos en este enlace:",
     plantillas: [
-      { nombre: "Cercana", texto: "Hola, soy Violeta Mendoza Sarabia. Estoy recorriendo Bogotá para construir una agenda con la gente y necesito tu voz. Si quieres sumarte al movimiento, regístrate aquí:" },
-      { nombre: "Barrio", texto: "Tu barrio y tu localidad tienen mucho que decir en el Concejo de Bogotá. Súmate al movimiento de Violeta Mendoza Sarabia y cuéntanos qué le hace falta a tu territorio. Regístrate en un minuto:" },
-      { nombre: "Jóvenes", texto: "Bogotá se transforma cuando la gente participa. Si quieres que las ideas de tu generación lleguen al Concejo, súmate a este movimiento. Regístrate aquí:" },
-      { nombre: "Institucional", texto: "Violeta Mendoza Sarabia, candidata al Concejo de Bogotá 2027, abre este espacio para escuchar a la ciudadanía y organizar el movimiento. Puedes registrar tu apoyo y tus propuestas en el siguiente enlace:" }
+      { nombre: "Cercana", texto: "Hola, soy Violeta Mendoza Sarabia. Estoy recorriendo Bogotá para construir una agenda con la gente y necesito tu voz. Si quieres sumarte a la campaña, regístrate aquí:" },
+      { nombre: "Barrio", texto: "Tu barrio y tu localidad tienen mucho que decir en el Concejo de Bogotá. Súmate a la campaña de Violeta Mendoza Sarabia y cuéntanos qué le hace falta a tu territorio. Regístrate en un minuto:" },
+      { nombre: "Jóvenes", texto: "Bogotá se transforma cuando la gente participa. Si quieres que las ideas de tu generación lleguen al Concejo, súmate a esta campaña. Regístrate aquí:" },
+      { nombre: "Institucional", texto: "Violeta Mendoza Sarabia, aspirante al Concejo de Bogotá 2027, abre este espacio para escuchar a la ciudadanía y organizar la campaña. Puedes registrar tu apoyo y tus propuestas en el siguiente enlace:" }
     ],
     canales: [
       { id: "whatsapp", nombre: "WhatsApp", badge: "WA", tipo: "wa", accion: "Compartir por WhatsApp", detalle: "Estados, grupos y chats." },
@@ -108,17 +108,19 @@ window.APP_DATA = {
     notaDivisor: "La ley habla de 'curules o cargos a proveer'. El Concejo tiene 45 curules: 44 se asignan por cifra repartidora y 1 es la curul de oposición. La plataforma calcula con 45 por defecto y muestra el escenario de 44 como referencia conservadora. La autoridad electoral confirma el dato oficial al momento del registro.",
     requisitos: [
       "Conformar un comité integrado por tres ciudadanos y registrarlo ante la Registraduría antes de iniciar la recolección.",
-      "Incluir en los formularios los nombres de los integrantes del comité y de la candidata o candidatos que se postulan.",
+      "Incluir en los formularios los nombres de los integrantes del comité y de la aspirante o candidatos que se postulan.",
       "Recolectar firmas válidas equivalentes al menos al 20% del resultado de dividir el censo electoral entre las curules a proveer.",
       "Respetar el tope legal: no se pueden exigir más de 50.000 firmas por candidato.",
       "Entregar las firmas dentro del plazo y con los requisitos formales: nombre, cédula y firma manuscrita legibles.",
       "Esperar la certificación de la Registraduría sobre el número de firmas válidas, a más tardar el 20 de septiembre de 2027."
     ],
     plazos: [
-      { fecha: "2026-10-31", titulo: "Inicio del registro de comités y de la recolección", detalle: "Se abre el registro de comités inscriptores de GSC, movimientos sociales y comités promotores del voto en blanco, y comienza el periodo de recolección de apoyos." },
+      { fecha: "2026-10-31", titulo: "Inicio del registro de comités y de la recolección", detalle: "Se abre el registro de comités inscriptores de GSC, movimientos sociales y comités promotores del voto en blanco, y comienza el periodo de recolección de apoyos. Ese mismo día inicia la inscripción para actualizar el puesto de votación." },
       { fecha: "2027-06-30", titulo: "Cierre del registro de comités", detalle: "Último día para registrar el comité inscriptor, un mes antes del cierre de la inscripción de candidatos." },
-      { fecha: "2027-07-31", titulo: "Cierre de inscripción y entrega de firmas", detalle: "Vence la inscripción de candidatos y la entrega de firmas de apoyo. Ese mismo día se publica el censo electoral oficial." },
+      { fecha: "2027-07-31", titulo: "Cierre de inscripción y entrega de firmas", detalle: "Vence la inscripción de candidatos y la entrega de firmas de apoyo. El censo electoral definitivo se conforma a partir del 30 de septiembre de 2027." },
+      { fecha: "2027-08-31", titulo: "Cierre de actualización del puesto de votación", detalle: "Último día para inscribirse y cambiar el puesto de votación por cambio de residencia." },
       { fecha: "2027-09-20", titulo: "Certificación de firmas válidas", detalle: "La Registraduría expide la certificación sobre el cumplimiento o no del número mínimo de firmas válidas." },
+      { fecha: "2027-09-30", titulo: "Censo electoral definitivo", detalle: "A partir de esta fecha se conforma el censo electoral definitivo y se reflejan los cambios de puesto de votación." },
       { fecha: "2027-10-31", titulo: "Elecciones territoriales", detalle: "Jornada de votación para concejales, alcaldes, ediles, gobernadores y diputados." }
     ],
     umbral: {
@@ -219,14 +221,14 @@ window.APP_DATA = {
   ],
 
   calendario: [
-    { fecha: "2026-08-15", titulo: "Inicio inscripción de candidaturas", tipo: "inscripcion", descripcion: "Apertura del periodo de inscripción de candidatos al Concejo de Bogotá ante la Registraduría." },
-    { fecha: "2026-09-30", titulo: "Cierre inscripción de candidaturas", tipo: "inscripcion", descripcion: "Último día para inscribir candidaturas y listas." },
-    { fecha: "2026-10-15", titulo: "Publicación listas oficiales", tipo: "oficial", descripcion: "Registraduría publica el listado oficial de candidatos." },
-    { fecha: "2027-01-10", titulo: "Inicio campaña electoral", tipo: "campana", descripcion: "Periodo oficial de campaña electoral." },
-    { fecha: "2027-03-15", titulo: "Debate televisado concejales", tipo: "debate", descripcion: "Debate entre candidatos al Concejo." },
-    { fecha: "2027-05-20", titulo: "Cierre de campaña", tipo: "campana", descripcion: "Finalización del periodo de campaña." },
-    { fecha: "2027-10-31", titulo: "Día de elecciones", tipo: "eleccion", descripcion: "Elecciones de autoridades locales - Concejo de Bogotá." },
-    { fecha: "2027-11-15", titulo: "Escutinio y proclamación", tipo: "oficial", descripcion: "Resultados oficiales y proclamación de concejales electos." }
+    { fecha: "2026-10-31", titulo: "Inicio del calendario electoral", tipo: "inscripcion", descripcion: "Se abre la inscripción para actualizar el puesto de votación y el registro de comités inscriptores de GSC, movimientos sociales y comités promotores del voto en blanco. También comienza la recolección de firmas." },
+    { fecha: "2027-06-30", titulo: "Cierre del registro de comités e inicio de inscripción de candidaturas", tipo: "inscripcion", descripcion: "Vence el registro de comités inscriptores y se abre la inscripción de candidatos y listas para las elecciones territoriales." },
+    { fecha: "2027-07-31", titulo: "Cierre de inscripción y entrega de firmas", tipo: "inscripcion", descripcion: "Último día para inscribir candidaturas y entregar las firmas de apoyo de GSC, movimientos sociales y comités del voto en blanco." },
+    { fecha: "2027-08-31", titulo: "Cierre de actualización del puesto de votación", tipo: "oficial", descripcion: "Último día para inscribirse y cambiar el puesto de votación por cambio de residencia." },
+    { fecha: "2027-09-20", titulo: "Certificación de firmas válidas", tipo: "oficial", descripcion: "La Registraduría certifica el cumplimiento del número mínimo de firmas válidas." },
+    { fecha: "2027-09-30", titulo: "Censo electoral definitivo", tipo: "oficial", descripcion: "A partir de esta fecha se conforma el censo electoral definitivo y se reflejan los cambios de puesto de votación." },
+    { fecha: "2027-10-16", titulo: "Sorteo y publicación de jurados de votación", tipo: "oficial", descripcion: "Plazo máximo para sortear y publicar las listas de jurados de votación." },
+    { fecha: "2027-10-31", titulo: "Día de elecciones", tipo: "eleccion", descripcion: "Elecciones de autoridades locales: gobernadores, alcaldes, diputados, concejales y ediles." }
   ],
 
   // Festivos nacionales de Colombia para 2026 y 2027.
@@ -291,7 +293,7 @@ window.APP_DATA = {
     ],
     estados: ["Idea", "En discusión", "Priorizada", "Aprobada", "Descartada"],
     prioridades: ["Alta", "Media", "Baja"],
-    origenes: ["Ciudadanía", "Equipo de campaña", "Candidata", "Mesa técnica", "Concejo / control político"],
+    origenes: ["Ciudadanía", "Equipo de campaña", "Aspirante", "Mesa técnica", "Concejo / control político"],
     aviso: "Este espacio organiza propuestas de campaña. No reemplaza los canales oficiales de participación ni compromete votos en el Concejo. Los datos se guardan únicamente en este navegador."
   },
 
