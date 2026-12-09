@@ -2845,6 +2845,16 @@
         <p>Plataforma de seguimiento para las elecciones del Concejo de Bogotá 2027 en apoyo a la aspiración de <strong>${D.candidata.nombre}</strong>.</p>
         <p class="meta">${D.candidata.slogan}</p>
       </div>
+      <div class="card rep-cta" style="margin-top:16px">
+        <div class="rep-cta-copy">
+          <span class="rep-cta-kicker">Informe ejecutivo</span>
+          <h3>Crecimiento de simpatizantes y equipo</h3>
+          <p class="meta">Genera un informe profesional con el logo de la campaña, indicadores de crecimiento, distribución territorial y composición del equipo. Listo para imprimir o guardar en PDF.</p>
+        </div>
+        <div class="rep-cta-actions">
+          <a class="ia-btn primary" href="informe.html" target="_blank" rel="noopener">Abrir informe ejecutivo</a>
+        </div>
+      </div>
       <div class="grid grid-3" style="margin-top:16px">
         <div class="card"><h3>Calendario</h3><p>Hitos electorales 2026-2027.</p></div>
         <div class="card"><h3>Calendario de Agenda</h3><p>Propuestas programadas por día y por mes, con festivos en rojo.</p></div>

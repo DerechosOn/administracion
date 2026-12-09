@@ -1656,3 +1656,22 @@ a:hover { text-decoration: underline; }
   .idv-palette { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .idv-flyer-foot, .idv-app figcaption { align-items: flex-start; flex-direction: column; }
 }
+
+/* Acceso al informe ejecutivo de crecimiento. */
+.rep-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  border: 1px solid rgba(124,58,237,.28);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F3EEF9 100%);
+}
+.rep-cta-copy { max-width: 760px; }
+.rep-cta-kicker {
+  display: inline-block; margin-bottom: 3px;
+  color: var(--primary-2); font-size: 11px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.rep-cta h3 { margin: 0 0 4px; }
+.rep-cta .meta { margin: 0; max-width: 680px; }
+.rep-cta-actions { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .rep-cta { flex-direction: column; align-items: flex-start; }
+}
