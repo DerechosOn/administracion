@@ -2118,17 +2118,19 @@
 
   // ---------- Registro de equipo (estructura) ----------
   const EQ_KEY = 'kv_equipo_estructura_v1';
-  const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega político','Estratega digital','Programático/a','Coordinador/a','Voluntario/a','Otro'];
   const EQ_CLASS = {
     'Candidato/a': 'candidato',
     'Voluntario/a': 'voluntario',
     'Coordinador/a': 'coordinador',
     'Gerente de campaña': 'gerente',
     'Programático/a': 'programatico',
+    'Estratega político': 'estratega-politico',
+    'Estratega digital': 'estratega-digital',
     'Estratega': 'estratega',
     'Otro': 'otro'
   };
-  const EQ_ORG_BASE = ['Candidato/a','Gerente de campaña','Estratega','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const EQ_ORG_BASE = ['Candidato/a','Gerente de campaña','Estratega político','Estratega digital','Programático/a','Coordinador/a','Voluntario/a','Otro'];
   const EQ_ORG = EQ_ORG_BASE.concat(EQ_TYPES.filter(t => !EQ_ORG_BASE.includes(t)));
   let equipo = readEq();
   let eqEditingId = null;
@@ -2146,7 +2148,20 @@
   function readEq(){
     try {
       const arr = JSON.parse(localStorage.getItem(EQ_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
+      if(!Array.isArray(arr)) return [];
+      // Compatibilidad: el rol único "Estratega" ahora se divide en político y digital.
+      let cambiado = false;
+      const normalizado = arr.map(e => {
+        if(e && e.tipo === 'Estratega'){
+          cambiado = true;
+          return Object.assign({}, e, { tipo: 'Estratega político' });
+        }
+        return e;
+      });
+      if(cambiado){
+        try { localStorage.setItem(EQ_KEY, JSON.stringify(normalizado)); } catch(e){}
+      }
+      return normalizado;
     } catch(e){ return []; }
   }
   function writeEq(){
@@ -2530,6 +2545,7 @@
       tipoRaw = partes[0].trim();
       if(!detalle) detalle = partes.slice(1).join('·').trim();
     }
+    if(normKey(tipoRaw) === 'estratega') tipoRaw = 'Estratega político';
     let tipo = EQ_TYPES.find(t => normKey(t) === normKey(tipoRaw)) || '';
     if(!tipo && tipoRaw){ tipo = 'Otro'; if(!detalle) detalle = tipoRaw; }
 

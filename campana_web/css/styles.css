@@ -722,6 +722,8 @@ a:hover { text-decoration: underline; }
 .eq-type.gerente { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.4); color: #fcd34d; }
 .eq-type.programatico { background: rgba(167,139,250,.18); border-color: rgba(167,139,250,.45); color: #c4b5fd; }
 .eq-type.estratega { background: rgba(244,114,182,.16); border-color: rgba(244,114,182,.4); color: #f9a8d4; }
+.eq-type.estratega-politico { background: rgba(244,114,182,.16); border-color: rgba(244,114,182,.4); color: #f9a8d4; }
+.eq-type.estratega-digital { background: rgba(20,184,166,.16); border-color: rgba(20,184,166,.42); color: #5eead4; }
 .eq-type.candidato { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.45); color: #fde047; }
 .eq-type.otro { background: rgba(148,163,184,.16); border-color: rgba(148,163,184,.4); color: #cbd5e1; }
 

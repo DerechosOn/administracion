@@ -6,7 +6,7 @@
 
   const REQ_KEY = 'kv_equipo_solicitudes_v1';
   const DIF_KEY = 'kv_difusion_v1';
-  const TIPOS = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const TIPOS = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega político','Estratega digital','Programático/a','Coordinador/a','Voluntario/a','Otro'];
   const params = new URLSearchParams(location.search);
   const ref = String(params.get('ref') || '').trim().slice(0, 40);
   const refNames = {
