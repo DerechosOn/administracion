@@ -2119,6 +2119,7 @@
   // ---------- Registro de equipo (estructura) ----------
   const EQ_KEY = 'kv_equipo_estructura_v1';
   const EQ_TYPES = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega político','Estratega digital','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const EQ_COORD = (D.equipo && D.equipo.coordinaciones) || ['Territorio y localidades','Juventud','Mujeres y equidad de género','Comunidades y población diversa','Comunicaciones','Redes sociales','Voluntariado','Organización y logística','Agenda y eventos','Formación','Financiación','Datos y tecnología','Testigos electorales','Sector empresarial','Sector sindical','Otro'];
   const EQ_CLASS = {
     'Candidato/a': 'candidato',
     'Voluntario/a': 'voluntario',
@@ -2141,6 +2142,10 @@
   const eqTypeSel = document.getElementById('eq-tipo');
   const eqTypeOtroWrap = document.getElementById('eq-tipo-otro-wrap');
   const eqTypeOtro = document.getElementById('eq-tipo-otro');
+  const eqCoordSel = document.getElementById('eq-coord');
+  const eqCoordWrap = document.getElementById('eq-coord-wrap');
+  const eqCoordOtroWrap = document.getElementById('eq-coord-otro-wrap');
+  const eqCoordOtro = document.getElementById('eq-coord-otro');
   const eqFilterType = document.getElementById('eq-filter-tipo');
   const eqSubmit = document.getElementById('eq-submit');
   const eqCancel = document.getElementById('eq-cancel');
@@ -2173,9 +2178,21 @@
     return String(nombre || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase() || '?';
   }
   function eqPhoneHref(v){ return String(v || '').replace(/[^\d+]/g, ''); }
+  function eqCoordText(item){
+    if(!item || item.tipo !== 'Coordinador/a') return '';
+    const rol = item.coordinacion || '';
+    if(rol === 'Otro') return item.coordinacionDetalle || 'Otro';
+    return rol;
+  }
   function eqTypeText(item){
     if(!item) return '';
-    return item.tipo === 'Otro' && item.tipoDetalle ? 'Otro · ' + item.tipoDetalle : (item.tipo || 'Otro');
+    if(item.tipo === 'Otro') return item.tipoDetalle ? 'Otro · ' + item.tipoDetalle : 'Otro';
+    if(item.tipo === 'Coordinador/a'){
+      if(!item.coordinacion) return 'Coordinador/a';
+      if(item.coordinacion === 'Otro') return 'Coordinador/a · ' + (item.coordinacionDetalle || 'Otro');
+      return 'Coordinador/a de ' + item.coordinacion;
+    }
+    return item.tipo || 'Otro';
   }
   function eqCountsByType(){
     const counts = {};
@@ -2186,28 +2203,58 @@
     });
     return counts;
   }
+  function eqCoordCountsText(){
+    const map = new Map();
+    equipo.forEach(e => {
+      if(e.tipo !== 'Coordinador/a') return;
+      const rol = eqCoordText(e) || 'Sin rol';
+      map.set(rol, (map.get(rol) || 0) + 1);
+    });
+    if(!map.size) return '';
+    return [...map.entries()]
+      .sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'es'))
+      .map(([rol, n]) => `${rol}: ${n}`)
+      .join(' · ');
+  }
 
   if(eqTypeSel){
     eqTypeSel.innerHTML = '<option value="">Selecciona el tipo</option>' +
       EQ_TYPES.map(t => `<option value="${escSup(t)}">${escSup(t)}</option>`).join('');
+  }
+  if(eqCoordSel){
+    eqCoordSel.innerHTML = '<option value="">Selecciona el rol</option>' +
+      EQ_COORD.map(r => `<option value="${escSup(r)}">${escSup(r)}</option>`).join('');
   }
   if(eqFilterType){
     eqFilterType.innerHTML = '<option value="">Todos los tipos</option>' +
       EQ_TYPES.map(t => `<option value="${escSup(t)}">${escSup(t)}</option>`).join('');
   }
   function syncEqOtro(){
-    if(!eqTypeOtroWrap) return;
-    const on = eqTypeSel && eqTypeSel.value === 'Otro';
-    eqTypeOtroWrap.hidden = !on;
-    if(!on && eqTypeOtro) eqTypeOtro.value = '';
+    const tipo = eqTypeSel ? eqTypeSel.value : '';
+    const esOtro = tipo === 'Otro';
+    const esCoord = tipo === 'Coordinador/a';
+    if(eqTypeOtroWrap) eqTypeOtroWrap.hidden = !esOtro;
+    if(!esOtro && eqTypeOtro) eqTypeOtro.value = '';
+    if(eqCoordWrap) eqCoordWrap.hidden = !esCoord;
+    if(!esCoord){
+      if(eqCoordSel) eqCoordSel.value = '';
+      if(eqCoordOtro) eqCoordOtro.value = '';
+    }
+    const coordOtro = esCoord && eqCoordSel && eqCoordSel.value === 'Otro';
+    if(eqCoordOtroWrap) eqCoordOtroWrap.hidden = !coordOtro;
+    if(!coordOtro && eqCoordOtro) eqCoordOtro.value = '';
   }
   if(eqTypeSel) eqTypeSel.addEventListener('change', syncEqOtro);
+  if(eqCoordSel) eqCoordSel.addEventListener('change', syncEqOtro);
 
   function renderEqKpis(){
     if(!eqKpis) return;
     const counts = eqCountsByType();
     const total = equipo.length;
     const activos = EQ_TYPES.filter(t => (counts[t] || 0) > 0).length;
+    const coordRoles = new Set(equipo
+      .filter(e => e.tipo === 'Coordinador/a' && eqCoordText(e))
+      .map(e => normKey(eqCoordText(e)))).size;
     eqKpis.innerHTML = `
       <div class="sup-kpi">
         <div class="n">${fmt(total)}</div>
@@ -2222,7 +2269,7 @@
       <div class="sup-kpi">
         <div class="n">${fmt(counts['Coordinador/a'] || 0)}</div>
         <div class="l">Coordinadores/as</div>
-        <div class="s">Organización y territorio</div>
+        <div class="s">${coordRoles ? coordRoles + (coordRoles === 1 ? ' rol de coordinación' : ' roles de coordinación') : 'Organización y territorio'}</div>
       </div>
       <div class="sup-kpi ${activos === EQ_TYPES.length ? 'ok' : ''}">
         <div class="n">${activos}<span style="font-size:15px;color:var(--text-muted)"> / ${EQ_TYPES.length}</span></div>
@@ -2241,11 +2288,12 @@
     }
     const counts = eqCountsByType();
     const max = Math.max(1, ...EQ_TYPES.map(t => counts[t] || 0));
+    const coordResumen = eqCoordCountsText();
     el.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
       <thead><tr><th>Tipo de colaborador</th><th class="num">Integrantes</th><th>Distribución</th></tr></thead>
       <tbody>${EQ_TYPES.map(t => `
         <tr>
-          <td><span class="eq-type ${eqClass(t)}">${escSup(t)}</span></td>
+          <td><span class="eq-type ${eqClass(t)}">${escSup(t)}</span>${t === 'Coordinador/a' && coordResumen ? `<div class="sup-sub eq-coord-summary">${escSup(coordResumen)}</div>` : ''}</td>
           <td class="num"><strong>${fmt(counts[t] || 0)}</strong></td>
           <td><div class="sup-bar"><span style="width:${((counts[t] || 0) / max * 100).toFixed(1)}%"></span></div></td>
         </tr>`).join('')}</tbody>
@@ -2276,6 +2324,7 @@
               <div class="org-name">${escSup(e.nombre)}</div>
               ${e.profesion ? `<div class="org-role">${escSup(e.profesion)}</div>` : ''}
               ${e.tipo === 'Otro' && e.tipoDetalle ? `<div class="org-detail">${escSup(e.tipoDetalle)}</div>` : ''}
+              ${e.tipo === 'Coordinador/a' && eqCoordText(e) ? `<div class="org-detail">Coordinación: ${escSup(eqCoordText(e))}</div>` : ''}
               <div class="org-contact">
                 ${e.celular ? `<a href="tel:${escSup(eqPhoneHref(e.celular))}">${escSup(e.celular)}</a>` : ''}
                 ${e.email ? `<a href="mailto:${escSup(e.email)}">${escSup(e.email)}</a>` : ''}
@@ -2294,7 +2343,7 @@
     if(typeFilter) rows = rows.filter(e => e.tipo === typeFilter);
     if(q){
       const nq = normKey(q);
-      rows = rows.filter(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle, e.celular, e.email]
+      rows = rows.filter(e => [e.nombre, e.profesion, e.tipo, e.tipoDetalle, e.coordinacion, e.coordinacionDetalle, e.celular, e.email]
         .some(v => normKey(v).includes(nq)));
     }
     const countEl = document.getElementById('eq-count');
@@ -2345,6 +2394,8 @@
     if(eqCancel) eqCancel.hidden = true;
     if(eqTypeSel) eqTypeSel.value = '';
     if(eqTypeOtro) eqTypeOtro.value = '';
+    if(eqCoordSel) eqCoordSel.value = '';
+    if(eqCoordOtro) eqCoordOtro.value = '';
     syncEqOtro();
   }
 
@@ -2360,6 +2411,14 @@
     setVal('eq-email', e.email);
     if(eqTypeSel) eqTypeSel.value = e.tipo || '';
     setVal('eq-tipo-otro', e.tipoDetalle);
+    let coordVal = e.coordinacion || '';
+    let coordDetalle = e.coordinacionDetalle || '';
+    if(coordVal && !EQ_COORD.includes(coordVal)){
+      if(!coordDetalle) coordDetalle = coordVal;
+      coordVal = 'Otro';
+    }
+    if(eqCoordSel) eqCoordSel.value = coordVal;
+    setVal('eq-coord-otro', coordDetalle);
     syncEqOtro();
     if(eqSubmit) eqSubmit.textContent = 'Actualizar integrante';
     if(eqCancel) eqCancel.hidden = false;
@@ -2370,11 +2429,11 @@
 
   function exportEqCsv(){
     if(!equipo.length){ alert('No hay integrantes para exportar.'); return; }
-    const head = ['Nombre completo','Profesión','Celular','Correo electrónico','Tipo de colaborador','Detalle del rol','Fecha de registro','Última actualización'];
+    const head = ['Nombre completo','Profesión','Celular','Correo electrónico','Tipo de colaborador','Rol de coordinación','Detalle del rol','Fecha de registro','Última actualización'];
     const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = equipo.slice()
       .sort((a,b) => String(a.tipo || '').localeCompare(String(b.tipo || ''), 'es') || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-      .map(e => [e.nombre, e.profesion, e.celular || '', e.email || '', e.tipo, e.tipoDetalle || '', supDate(e.fecha), supDate(e.actualizado)]);
+      .map(e => [e.nombre, e.profesion, e.celular || '', e.email || '', e.tipo, eqCoordText(e), e.tipoDetalle || '', supDate(e.fecha), supDate(e.actualizado)]);
     const csv = '\uFEFF' + [head].concat(rows).map(r => r.map(cell).join(';')).join('\r\n');
     const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -2396,6 +2455,16 @@
     if(nombre.length < 3){ alert('Escribe el nombre completo del integrante.'); return null; }
     if(!profesion){ alert('Escribe la profesión del integrante.'); return null; }
     if(!tipo){ alert('Selecciona el tipo de colaborador.'); return null; }
+    let coordinacion = '';
+    let coordinacionDetalle = '';
+    if(tipo === 'Coordinador/a'){
+      coordinacion = eqCoordSel ? eqCoordSel.value : '';
+      if(!coordinacion){ alert('Selecciona el rol de coordinación.'); return null; }
+      if(coordinacion === 'Otro'){
+        coordinacionDetalle = (eqCoordOtro?.value || '').trim();
+        if(coordinacionDetalle.length < 3){ alert('Describe el rol de coordinación.'); return null; }
+      }
+    }
     const celDigits = celular.replace(/[^\d]/g, '');
     if(celDigits.length < 7){ alert('Escribe un número de celular válido.'); return null; }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('Escribe un correo electrónico válido.'); return null; }
@@ -2409,6 +2478,8 @@
       email,
       tipo,
       tipoDetalle: detalle,
+      coordinacion,
+      coordinacionDetalle,
       fecha: prev ? prev.fecha : new Date().toISOString(),
       actualizado: new Date().toISOString()
     };
@@ -2437,16 +2508,20 @@
   }
 
   function eqWhatsAppUrl(entry){
-    const tipoTexto = entry.tipo === 'Otro' && entry.tipoDetalle ? 'Otro · ' + entry.tipoDetalle : entry.tipo;
-    const texto = [
+    const lines = [
       '*Registro de equipo — Violeta Mendoza Sarabia 2027*',
       '',
       'Nombre completo: ' + entry.nombre,
       'Profesión: ' + entry.profesion,
-      'Tipo de colaborador: ' + tipoTexto,
-      'Celular: ' + entry.celular,
-      'Correo: ' + entry.email
-    ].join('\n');
+      'Tipo de colaborador: ' + entry.tipo
+    ];
+    if(entry.tipo === 'Coordinador/a' && entry.coordinacion){
+      lines.push('Rol de coordinación: ' + entry.coordinacion);
+      if(entry.coordinacion === 'Otro' && entry.coordinacionDetalle) lines.push('Detalle de coordinación: ' + entry.coordinacionDetalle);
+    }
+    if(entry.tipo === 'Otro' && entry.tipoDetalle) lines.push('Rol: ' + entry.tipoDetalle);
+    lines.push('Celular: ' + entry.celular, 'Correo: ' + entry.email);
+    const texto = lines.join('\n');
     const num = eqCampaignWa();
     return 'https://wa.me/' + (num ? num : '') + '?text=' + encodeURIComponent(texto);
   }
@@ -2526,7 +2601,7 @@
 
   function parseEqWa(text){
     const fields = {};
-    const known = ['nombre completo','nombre','profesion','tipo de colaborador','tipo','rol','detalle','cargo','celular','telefono','whatsapp','correo','email','correo electronico','consentimiento','autorizacion'];
+    const known = ['nombre completo','nombre','profesion','tipo de colaborador','tipo','rol','detalle','cargo','rol de coordinacion','coordinacion','detalle de coordinacion','detalle coordinacion','celular','telefono','whatsapp','correo','email','correo electronico','consentimiento','autorizacion'];
     String(text || '').split(/\r?\n/).forEach(line => {
       const limpia = line.replace(/^[\s>*•\-]+/, '');
       const m = limpia.match(/^([^:]+?)\s*:\s*(.*)$/);
@@ -2540,18 +2615,48 @@
     const profesion = fields.profesion || '';
     let tipoRaw = fields['tipo de colaborador'] || fields.tipo || '';
     let detalle = fields.rol || fields.detalle || fields.cargo || '';
+    let coordRaw = fields['rol de coordinacion'] || fields.coordinacion || '';
+    let coordDetalle = fields['detalle de coordinacion'] || fields['detalle coordinacion'] || '';
     if(tipoRaw.includes('·')){
       const partes = tipoRaw.split('·');
       tipoRaw = partes[0].trim();
       if(!detalle) detalle = partes.slice(1).join('·').trim();
     }
+    const mCoord = tipoRaw.match(/^coordinador\/a\s+de\s+(.+)$/i);
+    if(mCoord){
+      if(!coordRaw) coordRaw = mCoord[1].trim();
+      tipoRaw = 'Coordinador/a';
+    }
     if(normKey(tipoRaw) === 'estratega') tipoRaw = 'Estratega político';
     let tipo = EQ_TYPES.find(t => normKey(t) === normKey(tipoRaw)) || '';
     if(!tipo && tipoRaw){ tipo = 'Otro'; if(!detalle) detalle = tipoRaw; }
 
+    let coordinacion = '';
+    let coordinacionDetalle = '';
+    if(tipo === 'Coordinador/a' && coordRaw){
+      if(coordRaw.includes('·')){
+        const partes = coordRaw.split('·');
+        coordRaw = partes[0].trim();
+        if(!coordDetalle) coordDetalle = partes.slice(1).join('·').trim();
+      }
+      if(normKey(coordRaw) === 'otro'){
+        coordinacion = 'Otro';
+        coordinacionDetalle = coordDetalle || detalle || '';
+      } else {
+        const encontrada = EQ_COORD.find(r => normKey(r) === normKey(coordRaw)) || '';
+        if(encontrada){
+          coordinacion = encontrada;
+        } else {
+          coordinacion = 'Otro';
+          coordinacionDetalle = coordDetalle || coordRaw;
+        }
+      }
+    }
+
     return {
       fields, nombre, profesion, tipo,
       tipoDetalle: tipo === 'Otro' ? detalle : '',
+      coordinacion, coordinacionDetalle,
       celular: fields.celular || fields.telefono || fields.whatsapp || '',
       email: fields.correo || fields.email || fields['correo electronico'] || '',
       consentimiento: fields.consentimiento || fields.autorizacion || ''
@@ -2610,6 +2715,8 @@
       email: p.email,
       tipo: p.tipo,
       tipoDetalle: p.tipoDetalle,
+      coordinacion: p.coordinacion || '',
+      coordinacionDetalle: p.coordinacionDetalle || '',
       fecha: prev ? prev.fecha : new Date().toISOString(),
       actualizado: new Date().toISOString()
     };

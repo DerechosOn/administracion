@@ -56,7 +56,25 @@ window.APP_DATA = {
 
   // Configuración del registro de equipo (estructura de la campaña)
   equipo: {
-    tipos: ["Candidato/a", "Gerente de campaña", "Estratega político", "Estratega digital", "Programático/a", "Coordinador/a", "Voluntario/a", "Otro"]
+    tipos: ["Candidato/a", "Gerente de campaña", "Estratega político", "Estratega digital", "Programático/a", "Coordinador/a", "Voluntario/a", "Otro"],
+    coordinaciones: [
+      "Territorio y localidades",
+      "Juventud",
+      "Mujeres y equidad de género",
+      "Comunidades y población diversa",
+      "Comunicaciones",
+      "Redes sociales",
+      "Voluntariado",
+      "Organización y logística",
+      "Agenda y eventos",
+      "Formación",
+      "Financiación",
+      "Datos y tecnología",
+      "Testigos electorales",
+      "Sector empresarial",
+      "Sector sindical",
+      "Otro"
+    ]
   },
 
   // Centro de difusión y formulario público para compartir por WhatsApp y redes.

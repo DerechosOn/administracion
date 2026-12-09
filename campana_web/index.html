@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=59">
+<link rel="stylesheet" href="css/styles.css?v=60">
 </head>
 <body>
 
@@ -679,7 +679,7 @@ Fecha: ...</pre>
       <div class="ag-head">
         <div>
           <h3>Integrantes del equipo</h3>
-          <p class="meta">Registra a cada persona del equipo y clasifícala por tipo de colaborador. Los datos quedan guardados en este navegador.</p>
+          <p class="meta">Registra a cada persona del equipo y clasifícala por tipo de colaborador. Si eliges Coordinador/a, indica el rol de coordinación para crear su tipo dentro de la estructura. Los datos quedan guardados en este navegador.</p>
         </div>
         <div class="ag-head-actions">
           <button type="button" id="eq-export" class="ia-btn">Exportar CSV</button>
@@ -697,6 +697,12 @@ Fecha: ...</pre>
         </label>
         <label>Tipo de colaborador *
           <select id="eq-tipo" required></select>
+        </label>
+        <label id="eq-coord-wrap" hidden>Rol de coordinación *
+          <select id="eq-coord"></select>
+        </label>
+        <label class="sup-wide" id="eq-coord-otro-wrap" hidden>¿Cuál rol de coordinación?
+          <input id="eq-coord-otro" type="text" maxlength="80" placeholder="Ej.: Coordinación de barrio, de candidatura, de pacto">
         </label>
         <label>Número de celular *
           <input id="eq-cel" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="300 000 0000">
@@ -1054,12 +1060,12 @@ Fecha: ...</pre>
   <div class="modal" id="modal-body"></div>
 </div>
 
-<script src="js/data.js?v=52"></script>
+<script src="js/data.js?v=53"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/censo.js?v=2"></script>
 <script src="js/puestos.js?v=2"></script>
 <script src="js/excel.js?v=7"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=62"></script>
+<script src="js/app.js?v=63"></script>
 </body>
 </html>

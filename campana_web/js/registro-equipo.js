@@ -7,6 +7,7 @@
   const REQ_KEY = 'kv_equipo_solicitudes_v1';
   const DIF_KEY = 'kv_difusion_v1';
   const TIPOS = (D.equipo && D.equipo.tipos) || ['Candidato/a','Gerente de campaña','Estratega político','Estratega digital','Programático/a','Coordinador/a','Voluntario/a','Otro'];
+  const COORD = (D.equipo && D.equipo.coordinaciones) || ['Territorio y localidades','Juventud','Mujeres y equidad de género','Comunidades y población diversa','Comunicaciones','Redes sociales','Voluntariado','Organización y logística','Agenda y eventos','Formación','Financiación','Datos y tecnología','Testigos electorales','Sector empresarial','Sector sindical','Otro'];
   const params = new URLSearchParams(location.search);
   const ref = String(params.get('ref') || '').trim().slice(0, 40);
   const refNames = {
@@ -23,6 +24,8 @@
 
   const els = {
     nombre: $('eqr-nombre'), profesion: $('eqr-profesion'), tipo: $('eqr-tipo'),
+    coord: $('eqr-coord'), coordWrap: $('eqr-coord-wrap'),
+    coordOtro: $('eqr-coord-otro'), coordOtroWrap: $('eqr-coord-otro-wrap'),
     otro: $('eqr-otro'), otroWrap: $('eqr-otro-wrap'), cel: $('eqr-cel'),
     email: $('eqr-email'), consent: $('eqr-consent'), web: $('eqr-web')
   };
@@ -49,13 +52,27 @@
     els.tipo.innerHTML = '<option value="">Selecciona el tipo</option>' +
       TIPOS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
   }
+  if(els.coord){
+    els.coord.innerHTML = '<option value="">Selecciona el rol</option>' +
+      COORD.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+  }
   function syncOtro(){
-    if(!els.otroWrap) return;
-    const on = els.tipo && els.tipo.value === 'Otro';
-    els.otroWrap.hidden = !on;
-    if(!on && els.otro) els.otro.value = '';
+    const tipo = els.tipo ? els.tipo.value : '';
+    const esOtro = tipo === 'Otro';
+    const esCoord = tipo === 'Coordinador/a';
+    if(els.otroWrap) els.otroWrap.hidden = !esOtro;
+    if(!esOtro && els.otro) els.otro.value = '';
+    if(els.coordWrap) els.coordWrap.hidden = !esCoord;
+    if(!esCoord){
+      if(els.coord) els.coord.value = '';
+      if(els.coordOtro) els.coordOtro.value = '';
+    }
+    const coordOtro = esCoord && els.coord && els.coord.value === 'Otro';
+    if(els.coordOtroWrap) els.coordOtroWrap.hidden = !coordOtro;
+    if(!coordOtro && els.coordOtro) els.coordOtro.value = '';
   }
   if(els.tipo) els.tipo.addEventListener('change', syncOtro);
+  if(els.coord) els.coord.addEventListener('change', syncOtro);
 
   // Canal de origen
   const sourceEl = $('eqr-source');
@@ -85,11 +102,14 @@
   }
 
   function buildRecord(){
+    const tipo = els.tipo.value || '';
     return {
       nombre: clean(els.nombre.value),
       profesion: clean(els.profesion.value),
-      tipo: els.tipo.value || '',
-      tipoDetalle: els.tipo.value === 'Otro' ? clean(els.otro.value) : '',
+      tipo,
+      tipoDetalle: tipo === 'Otro' ? clean(els.otro.value) : '',
+      coordinacion: tipo === 'Coordinador/a' && els.coord ? els.coord.value : '',
+      coordinacionDetalle: tipo === 'Coordinador/a' && els.coord && els.coord.value === 'Otro' && els.coordOtro ? clean(els.coordOtro.value) : '',
       celular: clean(els.cel.value),
       email: clean(els.email.value),
       consentimiento: !!els.consent.checked,
@@ -101,6 +121,10 @@
     if(rec.nombre.length < 3) return 'Escribe tu nombre completo.';
     if(!rec.profesion) return 'Escribe tu profesión u ocupación.';
     if(!rec.tipo) return 'Selecciona el tipo de colaborador.';
+    if(rec.tipo === 'Coordinador/a'){
+      if(!rec.coordinacion) return 'Selecciona el rol de coordinación.';
+      if(rec.coordinacion === 'Otro' && rec.coordinacionDetalle.length < 3) return 'Describe tu rol de coordinación.';
+    }
     const cel = rec.celular.replace(/\D/g, '');
     if(cel.length < 7) return 'Escribe un número de celular válido.';
     if(!rec.email) return 'Escribe tu correo electrónico.';
@@ -128,6 +152,8 @@
       profesion: rec.profesion,
       tipo: rec.tipo,
       tipoDetalle: rec.tipoDetalle,
+      coordinacion: rec.coordinacion,
+      coordinacionDetalle: rec.coordinacionDetalle,
       celular: rec.celular,
       email: rec.email,
       consentimiento: true,
@@ -147,14 +173,17 @@
   }
 
   function buildMessage(rec){
-    const tipoTexto = rec.tipo === 'Otro' && rec.tipoDetalle ? 'Otro' : rec.tipo;
     const lines = [
       '*NUEVO INTEGRANTE DE EQUIPO — VIOLETA MENDOZA SARABIA 2027*',
       '',
       'Nombre completo: ' + rec.nombre,
       'Profesión: ' + rec.profesion,
-      'Tipo de colaborador: ' + tipoTexto
+      'Tipo de colaborador: ' + rec.tipo
     ];
+    if(rec.tipo === 'Coordinador/a' && rec.coordinacion){
+      lines.push('Rol de coordinación: ' + rec.coordinacion);
+      if(rec.coordinacion === 'Otro' && rec.coordinacionDetalle) lines.push('Detalle de coordinación: ' + rec.coordinacionDetalle);
+    }
     if(rec.tipo === 'Otro' && rec.tipoDetalle) lines.push('Rol: ' + rec.tipoDetalle);
     lines.push(
       'Celular: ' + rec.celular,
@@ -289,7 +318,7 @@
 
   // Borrador para no perder los datos si se recarga la página.
   const DRAFT_KEY = 'kv_equipo_borrador_v1';
-  const draftFields = ['nombre','profesion','tipo','otro','cel','email'];
+  const draftFields = ['nombre','profesion','tipo','coord','coordOtro','otro','cel','email'];
   function saveDraft(){
     try {
       const data = {};
