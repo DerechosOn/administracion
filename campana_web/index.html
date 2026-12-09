@@ -344,7 +344,7 @@
       <div class="sup-head">
         <div>
           <h3>Registro de simpatizantes</h3>
-          <p class="meta">Registra cada apoyo y asígnalo a una localidad. Los conteos alimentan el mapa y el avance de la meta.</p>
+          <p class="meta">Registra cada apoyo con su localidad de registro. Al consultar el censo, el mapa y las estadísticas suman por la localidad donde vota la persona.</p>
         </div>
         <div class="sup-head-actions">
           <label class="sup-meta-field" for="sup-meta">Meta total de simpatizantes
@@ -378,7 +378,7 @@
         <label>Correo electrónico
           <input id="sup-email" type="email" maxlength="120" placeholder="Opcional">
         </label>
-        <label>Localidad *
+        <label>Localidad de registro *
           <select id="sup-localidad" required></select>
         </label>
         <label>Barrio / dirección
@@ -404,15 +404,15 @@
         <h4>Simpatizantes registrados: <span id="sup-count">0</span></h4>
         <div class="sup-list-tools">
           <input id="sup-search" type="search" placeholder="Buscar nombre, barrio o teléfono">
-          <select id="sup-filter-loc"><option value="">Todas las localidades</option></select>
+          <select id="sup-filter-loc"><option value="">Todas las localidades de voto</option></select>
         </div>
       </div>
       <div id="sup-list"></div>
     </div>
 
     <div class="card" style="margin-top:20px">
-      <h3>Avance de simpatizantes por localidad</h3>
-      <p class="meta" id="sup-progress-note">La meta de cada localidad se distribuye según su peso en el censo electoral. Haz clic en una fila para verla en el mapa.</p>
+      <h3>Avance de simpatizantes por localidad de voto</h3>
+      <p class="meta" id="sup-progress-note">La meta de cada localidad se distribuye según su peso en el censo electoral. El conteo usa la localidad donde vota cada persona; si aún no tiene censo, se usa la localidad de registro. Haz clic en una fila para verla en el mapa.</p>
       <div id="sup-progress"></div>
     </div>
 
@@ -497,7 +497,7 @@
       <div class="ia-card-head">
         <div>
           <h3>6. Distribución territorial de la meta</h3>
-          <p class="meta">Propuesta de reparto proporcional al censo electoral. No es una exigencia por localidad: la Registraduría verifica el total distrital. Úsala para organizar el trabajo de campo.</p>
+          <p class="meta">Propuesta de reparto proporcional al censo electoral. No es una exigencia por localidad: la Registraduría verifica el total distrital. Los simpatizantes se cuentan por la localidad donde votan; si aún no hay censo, por su localidad de registro.</p>
         </div>
         <button type="button" id="firmas-export" class="ia-btn">Exportar CSV</button>
       </div>
@@ -1057,8 +1057,9 @@ Fecha: ...</pre>
 <script src="js/data.js?v=51"></script>
 <script src="js/map-paths.js?v=46"></script>
 <script src="js/censo.js?v=2"></script>
-<script src="js/excel.js?v=1"></script>
+<script src="js/puestos.js?v=2"></script>
+<script src="js/excel.js?v=7"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=58"></script>
+<script src="js/app.js?v=61"></script>
 </body>
 </html>

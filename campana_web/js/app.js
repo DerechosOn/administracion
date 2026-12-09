@@ -1109,6 +1109,7 @@
     if(summary){
       const totalAct = D.localidades.reduce((a,l)=>a+activityValue(l.id,currentMonth),0);
       const totalSup = simpatizantes.length;
+      const ubicados = D.localidades.reduce((a,l)=>a+(counts[l.id]||0),0);
       const totalMeta = D.localidades.reduce((a,l)=>a+metaForLoc(l),0);
       const globalPct = totalMeta > 0 ? totalSup / totalMeta * 100 : 0;
       const withSup = D.localidades.filter(l=>(counts[l.id]||0) > 0).length;
@@ -1124,6 +1125,7 @@
         <div class="row"><span>Censo total</span><span>${fmt(TOTAL_CENSO)}</span></div>
         <div class="row"><span>Localidades</span><span>${D.localidades.length} · ${withSup} con registro</span></div>
         <div class="row"><span>Simpatizantes</span><span><strong>${fmt(totalSup)}</strong> · ${globalPct.toFixed(1)}% de la meta</span></div>
+        <div class="row"><span>Ubicados por voto</span><span>${fmt(ubicados)}${ubicados !== totalSup ? ` · ${fmt(totalSup - ubicados)} fuera o sin ubicar` : ''}</span></div>
         <div class="row"><span>Actividad ${MONTHS_FULL[currentMonth]}</span><span>${totalAct} eventos</span></div>
         <div class="row"><span>Mayor ${mayorLabel}</span><span>${mayorValue}</span></div>
       `;
@@ -1157,7 +1159,7 @@
       <div class="row"><span>% del censo de Bogotá</span><span>${(loc.censo/TOTAL_CENSO*100).toFixed(1)}%</span></div>
       <div class="row"><span>Participación 2023</span><span>${loc.participacion}%</span></div>
       <div class="row"><span>Puestos de votación</span><span>${loc.puestos}</span></div>
-      <div class="row"><span>Simpatizantes</span><span><strong>${fmt(n)}</strong> de ${fmt(Math.round(meta))}</span></div>
+      <div class="row"><span>Simpatizantes (voto)</span><span><strong>${fmt(n)}</strong> de ${fmt(Math.round(meta))}</span></div>
       <div class="row"><span>Avance de la meta</span><span>${pct.toFixed(1)}%</span></div>
       <div class="sup-bar" style="margin:4px 0 12px"><span style="width:${Math.min(100,pct).toFixed(1)}%"></span></div>
       <button type="button" class="ia-btn primary" data-sup-loc="${id}" style="width:100%;margin-bottom:12px">Registrar simpatizante aquí</button>
@@ -1259,6 +1261,36 @@
     return l ? l.nombre : id;
   }
   function censoDe(s){ return (s && s.censo) || null; }
+  // Localidad donde vota el simpatizante según el puesto del censo.
+  function votoInfoDe(s){
+    if(window.PUESTOS_BOGOTA && window.PUESTOS_BOGOTA.votoInfo){
+      return window.PUESTOS_BOGOTA.votoInfo(censoDe(s));
+    }
+    return { id: '', fuente: 'sin-dato', puesto: '' };
+  }
+  // Localidad que alimenta la estadística: la de voto si se conoce; si aún no
+  // hay censo, la localidad de registro como aproximación.
+  function locCountId(s){
+    if(window.PUESTOS_BOGOTA && window.PUESTOS_BOGOTA.localidadConteo){
+      return window.PUESTOS_BOGOTA.localidadConteo(s);
+    }
+    return (s && s.localidad) || '';
+  }
+  function locCellHtml(s){
+    const v = votoInfoDe(s);
+    const registro = s.localidad ? locName(s.localidad) : 'Sin localidad de registro';
+    if(v.id){
+      const voto = locName(v.id);
+      return `<div class="sup-name">${escSup(voto)}</div>
+        <div class="sup-sub">${v.id === s.localidad ? 'Localidad de voto' : 'Voto · registro: ' + escSup(registro)}</div>`;
+    }
+    if(v.fuente === 'fuera'){
+      return `<div class="sup-name">Fuera de Bogotá</div>
+        <div class="sup-sub">Registro: ${escSup(registro)}</div>`;
+    }
+    return `<div class="sup-name">${escSup(registro)}</div>
+      <div class="sup-sub">${v.fuente === 'censo-sin-ubicar' ? 'Voto sin ubicar · registro' : 'Sin verificar · registro'}</div>`;
+  }
   function censoCampo(censo, ...claves){
     return window.CENSO && window.CENSO.campo
       ? window.CENSO.campo(censo, ...claves)
@@ -1333,8 +1365,22 @@
   function supCounts(){
     const m = {};
     D.localidades.forEach(l => { m[l.id] = 0; });
-    simpatizantes.forEach(s => { if(m[s.localidad] != null) m[s.localidad]++; });
+    simpatizantes.forEach(s => {
+      const id = locCountId(s);
+      if(m[id] != null) m[id]++;
+    });
     return m;
+  }
+  function supVotoCounts(){
+    const r = { voto: 0, registro: 0, fuera: 0, sinUbicar: 0 };
+    simpatizantes.forEach(s => {
+      const v = votoInfoDe(s);
+      if(v.id) r.voto++;
+      else if(v.fuente === 'fuera') r.fuera++;
+      else if(v.fuente === 'censo-sin-ubicar') r.sinUbicar++;
+      else r.registro++;
+    });
+    return r;
   }
   // Meta local proporcional al peso de la localidad en el censo electoral.
   function metaForLoc(loc){
@@ -1346,7 +1392,7 @@
       D.localidades.map(l => `<option value="${l.id}">${l.numero}. ${l.nombre}</option>`).join('');
   }
   if(supFilterLoc){
-    supFilterLoc.innerHTML = '<option value="">Todas las localidades</option>' +
+    supFilterLoc.innerHTML = '<option value="">Todas las localidades de voto</option>' +
       D.localidades.map(l => `<option value="${l.id}">${l.numero}. ${l.nombre}</option>`).join('');
   }
   if(supTypeSel){
@@ -1361,8 +1407,10 @@
     if(!supKpis) return;
     const total = simpatizantes.length;
     const pct = metaSimpatizantes > 0 ? total / metaSimpatizantes * 100 : 0;
-    const withSup = D.localidades.filter(l => canonSup(l.id)).length;
+    const counts = supCounts();
+    const withSup = D.localidades.filter(l => (counts[l.id] || 0) > 0).length;
     const censo = supCensoCounts();
+    const voto = supVotoCounts();
     supKpis.innerHTML = `
       <div class="sup-kpi">
         <div class="n">${fmt(total)}</div>
@@ -1382,17 +1430,14 @@
       <div class="sup-kpi">
         <div class="n">${withSup}</div>
         <div class="l">Localidades con registro</div>
-        <div class="s">Conteo reflejado en el mapa</div>
+        <div class="s">Contabilizadas por localidad de voto</div>
       </div>
       <div class="sup-kpi">
         <div class="n">${fmt(censo.vota)}</div>
         <div class="l">Votan en Bogotá</div>
-        <div class="s">${fmt(censo.no)} no votan en Bogotá · ${fmt(censo.pendiente + censo.sinRegistro)} sin dato</div>
+        <div class="s">${fmt(voto.voto)} con localidad de voto · ${fmt(voto.fuera)} fuera de Bogotá · ${fmt(voto.registro)} por registro${voto.sinUbicar ? ` · ${fmt(voto.sinUbicar)} sin ubicar` : ''}</div>
       </div>
     `;
-  }
-  function canonSup(locId){
-    return simpatizantes.some(s => s.localidad === locId);
   }
 
   function renderSupList(){
@@ -1400,7 +1445,7 @@
     const q = (document.getElementById('sup-search')?.value || '').trim().toLowerCase();
     const locFilter = supFilterLoc ? supFilterLoc.value : '';
     let rows = simpatizantes.slice().sort((a,b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-    if(locFilter) rows = rows.filter(s => s.localidad === locFilter);
+    if(locFilter) rows = rows.filter(s => locCountId(s) === locFilter);
     if(q){
       rows = rows.filter(s => supSearchText(s).includes(q));
     }
@@ -1416,7 +1461,7 @@
 
     supList.innerHTML = `<div class="sup-table-wrap"><table class="sup-table">
       <thead><tr>
-        <th>Nombre</th><th>Localidad</th><th>Contacto</th><th>Puesto de votación</th><th>Tipo de apoyo</th><th>Registro</th><th></th>
+        <th>Nombre</th><th>Localidad de voto</th><th>Contacto</th><th>Puesto de votación</th><th>Tipo de apoyo</th><th>Registro</th><th></th>
       </tr></thead>
       <tbody>${rows.map(s => {
         const tipo = String(s.tipo || '').toLowerCase();
@@ -1428,7 +1473,7 @@
             ${s.documento ? `<div class="sup-sub">Doc. ${escSup(s.documento)}</div>` : ''}
             ${s.barrio ? `<div class="sup-sub">${escSup(s.barrio)}</div>` : ''}
           </td>
-          <td>${escSup(locName(s.localidad))}</td>
+          <td>${locCellHtml(s)}</td>
           <td>${contacto}</td>
           <td class="sup-censo-cell">${censoCell(s)}</td>
           <td><span class="sup-type${tipoClass}">${escSup(s.tipo || 'Simpatizante')}</span></td>
@@ -1466,7 +1511,7 @@
           <td class="num">${r.pct.toFixed(1)}%${r.pct >= 100 ? ' <span class="sup-check">✓</span>' : ''}</td>
         </tr>`).join('')}</tbody>
     </table>
-    <p class="meta" style="margin-top:8px">Meta total: ${fmt(metaSimpatizantes)} simpatizantes, distribuida según el peso de cada localidad en el censo electoral.</p>`;
+    <p class="meta" style="margin-top:8px">Meta total: ${fmt(metaSimpatizantes)} simpatizantes, distribuida según el peso de cada localidad en el censo electoral. El conteo usa la localidad donde vota cada persona; si todavía no tiene censo, se usa la localidad de registro.</p>`;
 
     el.querySelectorAll('tbody tr').forEach(tr => {
       tr.addEventListener('click', () => {
@@ -1542,13 +1587,24 @@
       .map(s => {
         const c = censoDe(s);
         const r = censoResumen(c);
+        const v = votoInfoDe(s);
+        const registro = s.localidad ? locName(s.localidad) : '';
+        const votoNombre = v.id ? locName(v.id) : '';
+        const conteoId = v.id || (v.fuente === 'sin-dato' ? (s.localidad || '') : '');
+        const localidadVoto = votoNombre ||
+          (v.fuente === 'fuera' ? 'No vota en Bogotá'
+            : (v.fuente === 'censo-sin-ubicar' ? 'Voto sin ubicar' : 'Sin verificar'));
         return {
           nombre: s.nombre || '',
           documento: s.documento || '',
           telefono: s.telefono || '',
           email: s.email || '',
-          localidad: locName(s.localidad),
-          localidadId: s.localidad,
+          localidad: localidadVoto,
+          localidadVoto: localidadVoto,
+          localidadVotoId: v.id || '',
+          localidadRegistro: registro,
+          localidadFuente: v.id ? 'Censo' : (v.fuente === 'fuera' ? 'Fuera de Bogotá' : (v.fuente === 'censo-sin-ubicar' ? 'Censo sin ubicar' : 'Registro')),
+          localidadId: conteoId,
           barrio: s.barrio || '',
           tipo: s.tipo || 'Simpatizante',
           notas: s.notas || '',
@@ -1908,7 +1964,13 @@
     const normObs = normKey(observacion);
     if(/pendiente|no disponible/.test(normObs)) return null;
     if(!puesto && !observacion && !f['mesa'] && !f['nuip']) return null;
-    const vota = /^vota en bogota/.test(normObs);
+    const mun = normKey(f.municipio || '');
+    const dep = normKey(f.departamento || '');
+    const enBogota = /bogota/.test(mun) || /bogota/.test(dep);
+    let vota = null;
+    if(/^vota en bogota/.test(normObs)) vota = true;
+    else if(/^no vota/.test(normObs)) vota = false;
+    else if(enBogota) vota = true;
     const sinRegistro = /sin registro/.test(normObs) ||
       /sin registro/.test(normKey(f['estado del censo']));
     return {
@@ -1917,7 +1979,7 @@
       encontrado: !!puesto && !sinRegistro,
       novedad: /novedad/.test(normObs),
       votaBogota: puesto ? vota : null,
-      observacion: observacion || (puesto ? (vota ? 'Vota en Bogotá' : 'No vota en Bogotá') : ''),
+      observacion: observacion || (vota === true ? 'Vota en Bogotá' : (vota === false ? 'No vota en Bogotá' : '')),
       mensaje: '',
       descripcion: '',
       data: {
@@ -3655,7 +3717,12 @@
   function supCounts(){
     const m = {};
     D.localidades.forEach(l => { m[l.id] = 0; });
-    readSup().forEach(s => { if(m[s.localidad] != null) m[s.localidad]++; });
+    readSup().forEach(s => {
+      const id = window.PUESTOS_BOGOTA && window.PUESTOS_BOGOTA.localidadConteo
+        ? window.PUESTOS_BOGOTA.localidadConteo(s)
+        : s.localidad;
+      if(m[id] != null) m[id]++;
+    });
     return m;
   }
 
@@ -3887,7 +3954,7 @@
       <div class="sup-table-wrap">
         <table class="sup-table firmas-table">
           <thead><tr>
-            <th>Localidad</th><th class="num">Censo</th><th class="num">Peso</th><th class="num">Meta</th><th class="num">Simpatizantes</th><th>Cobertura</th><th>Prioridad</th>
+            <th>Localidad</th><th class="num">Censo</th><th class="num">Peso</th><th class="num">Meta</th><th class="num">Simpatizantes (voto)</th><th>Cobertura</th><th>Prioridad</th>
           </tr></thead>
           <tbody>
             ${rows.map(r => {
@@ -4011,7 +4078,7 @@
   function exportCsv(){
     const rows = territorios();
     const totalCenso = rows.reduce((a,r) => a + r.censo, 0);
-    const head = ['Localidad','Censo electoral','Peso censo (%)','Meta de firmas','Simpatizantes registrados','Cobertura (%)','Prioridad'];
+    const head = ['Localidad','Censo electoral','Peso censo (%)','Meta de firmas','Simpatizantes por localidad de voto','Cobertura (%)','Prioridad'];
     const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const data = rows.map(r => {
       const cov = r.meta > 0 ? r.sup / r.meta * 100 : 0;

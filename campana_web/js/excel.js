@@ -207,7 +207,7 @@
     ['meta',          4, 0, 0, 0, ALIGN('left', 'center', false)],
     ['section',       5, 4, 0, 0, ALIGN('left', 'center', false)],
     ['kpiLabel',     11, 3, 2, 0, ALIGN('center', 'center', true)],
-    ['kpiValue',      6, 3, 2, 0, ALIGN('center', 'center', false)],
+    ['kpiValue',      6, 3, 2, 167, ALIGN('center', 'center', false)],
     ['kpiPercent',    6, 3, 2, 166, ALIGN('center', 'center', false)],
     ['kpiGreen',     12, 7, 2, 0, ALIGN('center', 'center', false)],
     ['kpiRed',       13, 8, 2, 0, ALIGN('center', 'center', false)],
@@ -228,6 +228,7 @@
     ['number',        0, 0, 2, 167, ALIGN('center', 'center', false)],
     ['numberBand',    0, 5, 2, 167, ALIGN('center', 'center', false)],
     ['note',          8, 0, 0, 0, ALIGN('left', 'center', false)],
+    ['noteWrap',      8, 0, 0, 0, ALIGN('left', 'top', true)],
     ['noteCenter',    8, 0, 0, 0, ALIGN('center', 'center', false)],
   ];
   const STY = {};
@@ -443,7 +444,7 @@
         pendiente: regs.filter(r => r.votaBogota !== true && r.votaBogota !== false).length,
         metaLocal: meta * (Number(l.censo) || 0) / totalCenso,
       };
-    }).sort((a, b) => b.registros - a.registros || a.numero - b.numero);
+    }).sort((a, b) => a.numero - b.numero);
   }
 
   function agruparPorTipo(registros){
@@ -465,8 +466,14 @@
     const pendiente = total - vota - no - sinRegistro;
     const locs = agruparPorLocalidad(registros, localidades, meta);
     const conRegistro = locs.filter(l => l.registros > 0).length;
+    const sinUbicarRegs = registros.filter(r => !r.localidadId);
+    const sinUbicar = sinUbicarRegs.length;
+    const sinUbicarVota = sinUbicarRegs.filter(r => r.votaBogota === true).length;
+    const sinUbicarNo = sinUbicarRegs.filter(r => r.votaBogota === false).length;
     return {
-      total, vota, no, sinRegistro, pendiente, locs, conRegistro,
+      total, vota, no, sinRegistro, pendiente, locs, conRegistro, sinUbicar,
+      sinUbicarVota, sinUbicarNo,
+      sinUbicarPendiente: sinUbicar - sinUbicarVota - sinUbicarNo,
       tipos: agruparPorTipo(registros),
       meta,
       avance: pct(total, meta),
@@ -476,18 +483,18 @@
   // ---------------------------------------------------------------- hoja 1
   const HEADERS = [
     '#', 'Nombre completo', 'Documento', 'Teléfono', 'Correo electrónico',
-    'Localidad', 'Barrio / dirección', 'Tipo de apoyo', 'Observaciones',
+    'Localidad de voto', 'Localidad de registro', 'Barrio / dirección', 'Tipo de apoyo', 'Observaciones',
     'Departamento', 'Municipio', 'Puesto de votación', 'Dirección del puesto',
     'Mesa', 'NUIP', 'Observación del voto', 'Estado del censo',
     'Fecha de consulta', 'Fecha de registro',
   ];
-  const WIDTHS = [5, 30, 14, 15, 26, 18, 24, 16, 28, 14, 14, 30, 30, 8, 12, 20, 14, 17, 17];
+  const WIDTHS = [5, 30, 14, 15, 26, 18, 18, 24, 16, 28, 14, 14, 30, 30, 8, 12, 20, 14, 17, 17];
 
   function altoFila(s, widths){
     const campos = [
-      [s.nombre, widths[1]], [s.email, widths[4]], [s.localidad, widths[5]],
-      [s.barrio, widths[6]], [s.tipo, widths[7]], [s.notas, widths[8]],
-      [s.puesto, widths[11]], [s.direccionPuesto, widths[12]], [s.observacionVoto, widths[15]],
+      [s.nombre, 30], [s.email, 26], [s.localidadVoto, 18], [s.localidadRegistro, 18],
+      [s.barrio, 24], [s.tipo, 16], [s.notas, 28],
+      [s.puesto, 30], [s.direccionPuesto, 30], [s.observacionVoto, 20],
     ];
     let lineas = 1;
     for(const [texto, ancho] of campos){
@@ -515,11 +522,11 @@
     height(sh, 5, 30);
 
     put(sh, 1, 2, 'REGISTRO DE SIMPATIZANTES', STY.title);
-    merge(sh, 'C1:S1');
+    merge(sh, 'C1:T1');
     put(sh, 2, 2, 'Violeta Mendoza Sarabia · Concejo de Bogotá 2027', STY.subtitle);
-    merge(sh, 'C2:S2');
+    merge(sh, 'C2:T2');
     put(sh, 3, 2, `Generado el ${fmtLargo(generado)} · ${fmtNum(registros.length)} ${registros.length === 1 ? 'registro' : 'registros'} · Campaña Ruta Violeta`, STY.meta);
-    merge(sh, 'C3:S3');
+    merge(sh, 'C3:T3');
 
     HEADERS.forEach((h, i) => put(sh, 5, i, h, STY.header));
 
@@ -528,35 +535,39 @@
       const band = i % 2 === 1;
       const left = band ? STY.tableBand : STY.tableCell;
       const center = band ? STY.tableCenterBand : STY.tableCenter;
-      put(sh, r, 0, i + 1, center);
-      put(sh, r, 1, s.nombre, left);
-      put(sh, r, 2, s.documento, center);
-      put(sh, r, 3, s.telefono, center);
-      put(sh, r, 4, s.email, left);
-      put(sh, r, 5, s.localidad, left);
-      put(sh, r, 6, s.barrio, left);
-      put(sh, r, 7, s.tipo, left);
-      put(sh, r, 8, s.notas, left);
-      put(sh, r, 9, s.departamento, left);
-      put(sh, r, 10, s.municipio, left);
-      put(sh, r, 11, s.puesto, left);
-      put(sh, r, 12, s.direccionPuesto, left);
-      put(sh, r, 13, s.mesa, center);
-      put(sh, r, 14, s.nuip, center);
-      put(sh, r, 15, s.observacionVoto, left);
-      put(sh, r, 16, CENSO_ETIQUETAS[s.estadoCenso] || 'Sin consultar', center);
-      put(sh, r, 17, parseDate(s.fechaConsulta), band ? STY.dateTimeBand : STY.dateTime);
-      put(sh, r, 18, parseDate(s.fechaRegistro), band ? STY.dateBand : STY.date);
+      const cells = [
+        [i + 1, center],
+        [s.nombre, left],
+        [s.documento, center],
+        [s.telefono, center],
+        [s.email, left],
+        [s.localidadVoto, left],
+        [s.localidadRegistro, left],
+        [s.barrio, left],
+        [s.tipo, left],
+        [s.notas, left],
+        [s.departamento, left],
+        [s.municipio, left],
+        [s.puesto, left],
+        [s.direccionPuesto, left],
+        [s.mesa, center],
+        [s.nuip, center],
+        [s.observacionVoto, left],
+        [CENSO_ETIQUETAS[s.estadoCenso] || 'Sin consultar', center],
+        [parseDate(s.fechaConsulta), band ? STY.dateTimeBand : STY.dateTime],
+        [parseDate(s.fechaRegistro), band ? STY.dateBand : STY.date],
+      ];
+      cells.forEach(([value, style], c) => put(sh, r, c, value, style));
       height(sh, r, altoFila(s, WIDTHS));
     });
 
     const last = 5 + registros.length;
-    sh.filter = `A5:S${last}`;
+    sh.filter = `A5:T${last}`;
     sh.cond.push({
-      sqref: `P6:P${last}`,
+      sqref: `Q6:Q${last}`,
       rules: [
-        { type:'containsText', dxf:1, text:'No vota', formula:`NOT(ISERROR(SEARCH("No vota",P6)))` },
-        { type:'containsText', dxf:0, text:'Vota en', formula:`NOT(ISERROR(SEARCH("Vota en",P6)))` },
+        { type:'containsText', dxf:1, text:'No vota', formula:`NOT(ISERROR(SEARCH("No vota",Q6)))` },
+        { type:'containsText', dxf:0, text:'Vota en', formula:`NOT(ISERROR(SEARCH("Vota en",Q6)))` },
       ],
     });
     return sh;
@@ -639,10 +650,10 @@
     put(sh, r, 3, data.total ? 1 : 0, STY.totalPercent);
     r++;
 
-    // Distribución por localidad.
+    // Distribución por localidad de voto.
     r += 2;
     height(sh, r, 20);
-    put(sh, r, 1, 'DISTRIBUCIÓN POR LOCALIDAD', STY.section);
+    put(sh, r, 1, 'DISTRIBUCIÓN POR LOCALIDAD DE VOTO', STY.section);
     merge(sh, `B${r}:I${r}`);
     r++;
     const locHead = ['Localidad', 'Registros', '% del total', 'Meta local', 'Avance meta', 'Votan', 'No votan', 'Pendientes'];
@@ -652,7 +663,7 @@
     const locStart = r;
     data.locs.forEach((l, i) => {
       const band = i % 2 === 1;
-      height(sh, r, 18);
+      height(sh, r, 16);
       put(sh, r, 1, `${l.numero}. ${l.nombre}`, band ? STY.tableBand : STY.tableCell);
       put(sh, r, 2, l.registros, band ? STY.numberBand : STY.number);
       put(sh, r, 3, pct(l.registros, data.total), band ? STY.percentBand : STY.percent);
@@ -664,6 +675,18 @@
       r++;
     });
     const locEnd = r - 1;
+    if(data.sinUbicar > 0){
+      height(sh, r, 18);
+      put(sh, r, 1, 'No votan en Bogotá / sin ubicar', STY.note);
+      put(sh, r, 2, data.sinUbicar, STY.number);
+      put(sh, r, 3, pct(data.sinUbicar, data.total), STY.percent);
+      put(sh, r, 4, '—', STY.tableCenter);
+      put(sh, r, 5, '—', STY.tableCenter);
+      put(sh, r, 6, data.sinUbicarVota, STY.number);
+      put(sh, r, 7, data.sinUbicarNo, STY.number);
+      put(sh, r, 8, data.sinUbicarPendiente, STY.number);
+      r++;
+    }
     height(sh, r, 18);
     put(sh, r, 1, 'Total', STY.totalLabel);
     put(sh, r, 2, data.total, STY.totalValue);
@@ -673,6 +696,11 @@
     put(sh, r, 6, data.vota, STY.totalValue);
     put(sh, r, 7, data.no, STY.totalValue);
     put(sh, r, 8, data.pendiente, STY.totalValue);
+    r++;
+
+    height(sh, r, 34);
+    put(sh, r, 1, 'La distribución usa la localidad donde vota cada simpatizante según el censo. Si aún no hay censo se usa la localidad de registro. Quienes votan fuera de Bogotá no suman en las localidades.', STY.noteWrap);
+    merge(sh, `B${r}:I${r}`);
     r++;
 
     sh.cond.push({
@@ -704,8 +732,8 @@
     put(sh, r, 3, data.total ? 1 : 0, STY.totalPercent);
     r += 2;
 
-    height(sh, r, 30);
-    put(sh, r, 1, 'Documento generado automáticamente por la aplicación de campaña. La información del censo electoral proviene de la consulta a la Registraduría Nacional del Estado Civil y puede variar. Los datos personales deben tratarse conforme a la Ley 1581 de 2012.', STY.note);
+    height(sh, r, 44);
+    put(sh, r, 1, 'Documento generado automáticamente por la aplicación de campaña. La información del censo electoral proviene de la consulta a la Registraduría Nacional del Estado Civil y puede variar. Los datos personales deben tratarse conforme a la Ley 1581 de 2012.', STY.noteWrap);
     merge(sh, `B${r}:I${r}`);
 
     return sh;
@@ -733,7 +761,7 @@
       + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
       + '<bookViews><workbookView activeTab="0"/></bookViews>'
       + `<sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>`
-      + '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Simpatizantes!$1:$5</definedName></definedNames>'
+      + '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Simpatizantes!$4:$5</definedName></definedNames>'
       + '<calcPr calcId="171027" fullCalcOnLoad="1"/>'
       + '</workbook>';
 
