@@ -1,12 +1,15 @@
 // Service worker de la aplicación de campaña.
 // Cachea el shell para que la app funcione sin conexión después de la primera visita.
-const CACHE = 'kv-campana-derechos-v33';
+const CACHE = 'kv-campana-derechos-v34';
 const ASSETS = [
   './registro.html',
   './registro-equipo.html',
   './informe.html',
+  './analitica-bogota-informe.html',
   './manifest.webmanifest',
   './css/styles.css?v=61',
+  './css/analitica-bogota.css?v=1',
+  './css/analitica-bogota-informe.css?v=1',
   './css/informe.css?v=2',
   './css/registro.css?v=9',
   './js/data.js?v=53',
@@ -15,7 +18,9 @@ const ASSETS = [
   './js/puestos.js?v=2',
   './js/excel.js?v=7',
   './js/informe.js?v=2',
-  './js/app.js?v=64',
+  './js/analitica-bogota.js?v=1',
+  './js/analitica-bogota-informe.js?v=1',
+  './js/app.js?v=65',
   './js/pwa.js?v=4',
   './js/registro.js?v=7',
   './js/registro-equipo.js?v=4',
@@ -35,6 +40,7 @@ const ASSETS = [
   './assets/identidad/flyer-horizontal-violeta.svg',
   './assets/identidad/flyer-horizontal-claro.svg',
   './assets/identidad/credencial-bog-2027.svg'
+  // La instantánea de datos se cachea al consultarse; no bloquea el shell offline.
 ];
 
 self.addEventListener('install', event => {

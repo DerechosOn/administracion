@@ -1,0 +1,67 @@
+[
+  {
+    "periodoMes": "2026-12",
+    "actualizadoEn": "2026-12-09T23:12:20-05:00",
+    "localidades": 20,
+    "localidadesConDatos": 20,
+    "empleoOcupados": 3787380.0,
+    "empleoDesocupados": 279717.0,
+    "empleoPet": 4067101.0,
+    "empleoPoblacionEdadTrabajar": 6869479.0,
+    "tasaOcupacion": 55.13,
+    "tasaDesempleo": 6.88,
+    "mujeresCabezaFamilia": 1403094.0,
+    "mujeresCabezaFamiliaPct": 47.91,
+    "hogaresCabezaFamilia": 2928439.0,
+    "hogaresCabezaMujer": 1403094.0,
+    "hogaresCabezaHombre": 1523861.0,
+    "hogaresCabezaMujerPct": 47.91,
+    "adultosMayores": 1263384.0,
+    "adultosMayoresHombres": 533963.0,
+    "adultosMayoresMujeres": 729421.0,
+    "pobrezaPromedio": 34.02,
+    "pobrezaPromedioLocalidades": 34.02,
+    "pobrezaMonetariaPromedio": 34.02,
+    "pobrezaMax": 57.81,
+    "recicladoresOficio": 201.0,
+    "recicladoresOficioMujeres": 108.0,
+    "recicladoresCabezaFamilia": 92.0,
+    "recicladoresAdultosMayores": 38.0,
+    "asociacionesRecicladores": 107.0,
+    "asociacionesRuor": 71.0,
+    "asociacionesNoInclusion": 34.0,
+    "asociacionesAfiliados": 2879.0,
+    "asociacionesMujeresLideres": 63.0,
+    "asociacionesHombresLideres": 44.0,
+    "topPobreza": {
+      "id": "usme",
+      "nombre": "Usme",
+      "valor": 57.81
+    },
+    "topAdultosMayores": {
+      "id": "suba",
+      "nombre": "Suba",
+      "valor": 214703
+    },
+    "topMujeresCabezaFamilia": {
+      "id": "suba",
+      "nombre": "Suba",
+      "valor": 222098
+    },
+    "topRecicladoresOficio": {
+      "id": "bosa",
+      "nombre": "Bosa",
+      "valor": 39
+    },
+    "topAsociacionesRecicladores": {
+      "id": "kennedy",
+      "nombre": "Kennedy",
+      "valor": 39
+    },
+    "topTasaDesempleo": {
+      "id": "san-cristobal",
+      "nombre": "San Cristóbal",
+      "valor": 8.83
+    }
+  }
+]

@@ -25,6 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=61">
+<link rel="stylesheet" href="css/analitica-bogota.css?v=1">
 </head>
 <body>
 
@@ -61,6 +62,10 @@
       <button data-section="propuestas">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 5.5 1.5 1.5L7.5 4M3.5 11.5 5 13l2.5-3M3.5 17.5 5 19l2.5-3"/></svg>
         <span>Construcción de Agenda</span>
+      </button>
+      <button data-section="analitica-bogota">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/></svg>
+        <span>Analítica Bogotá</span>
       </button>
       <button data-section="partidos">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h11l-1.8 3.5L16 11.5H5"/></svg>
@@ -261,6 +266,12 @@
       <p class="meta">Distribución de propuestas y apoyos. Un eje con muchas ideas y pocos apoyos puede requerir validación territorial.</p>
       <div id="ag-balance"></div>
     </div>
+  </section>
+
+  <section id="analitica-bogota" class="section">
+    <h2>Analítica de datos de Bogotá</h2>
+    <p class="subtitle">Empleo, mujeres cabeza de familia, adultos mayores, pobreza, recicladores y asociaciones por localidad · actualización mensual automática · fuentes oficiales.</p>
+    <div id="analitica-bogota-app" aria-live="polite"></div>
   </section>
 
   <section id="partidos" class="section">
@@ -1068,6 +1079,7 @@ Fecha: ...</pre>
 <script src="js/puestos.js?v=2"></script>
 <script src="js/excel.js?v=7"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=64"></script>
+<script src="js/app.js?v=65"></script>
+<script src="js/analitica-bogota.js?v=1"></script>
 </body>
 </html>

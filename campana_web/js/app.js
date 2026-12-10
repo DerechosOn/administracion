@@ -42,7 +42,7 @@
     if(b.dataset.section === 'calendario-agenda') renderCalendar();
   }));
   const initialSection = (location.hash || '').replace('#','');
-  const validSections = ['inicio','calendario','calendario-agenda','propuestas','partidos','concejales','mapa','firmas','difusion','identidad','equipo','ia'];
+  const validSections = ['inicio','calendario','calendario-agenda','propuestas','analitica-bogota','partidos','concejales','mapa','firmas','difusion','identidad','equipo','ia'];
   showSection(validSections.includes(initialSection) ? initialSection : 'inicio');
 
   // ---------- Hero KPIs ----------

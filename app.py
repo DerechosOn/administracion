@@ -50,6 +50,7 @@ import motor_normativo
 import crm_core
 import proyectos_core
 import respaldo_core
+import analitica_bogota
 try:
     from agentes import agente_jarvis
 except Exception:
@@ -1872,6 +1873,30 @@ def _censo_permitido():
         return True
 
 
+# ---------------------------------------------------------------- analítica Bogotá
+@app.route("/campana/api/analitica-bogota", methods=["GET"])
+def campana_analitica_bogota():
+    if not _campana_activa():
+        return jsonify({"ok": False, "error": "Ingreso requerido."}), 403
+    try:
+        respuesta = jsonify(analitica_bogota.cargar())
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return jsonify({"ok": False, "error": f"No se pudo leer la analítica: {exc}", "localidades": []}), 500
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
+@app.route("/campana/api/analitica-bogota/actualizar", methods=["POST"])
+def campana_analitica_bogota_actualizar():
+    if not _campana_activa():
+        return jsonify({"ok": False, "error": "Ingreso requerido."}), 403
+    resultado = analitica_bogota.actualizar()
+    respuesta = jsonify(resultado)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
+# ---------------------------------------------------------------- censo puestos
 @app.route("/campana/api/censo", methods=["POST"])
 def campana_censo():
     """Consulta el puesto de votación en la Registraduría Nacional.
@@ -1956,6 +1981,10 @@ def campana_web(recurso="index.html"):
     if limpio.lower() == "index.html" and not _campana_activa():
         # La aplicación de la campaña exige el ingreso con usuario y contraseña.
         return redirect(url_for("login"))
+    if limpio.lower() == "analitica-bogota-informe.html" and not _campana_activa():
+        return redirect(url_for("login"))
+    if limpio.lower() == "data/analitica-bogota.json" and not _campana_activa():
+        abort(403)
     return send_from_directory(CAMPANA_DIR, limpio)
 
 
@@ -9783,6 +9812,10 @@ def sitemap_xml():
     resp = Response("\n".join(partes), mimetype="application/xml")
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
+
+
+# Actualización mensual de la analítica oficial de Bogotá (no bloquea el arranque).
+analitica_bogota.iniciar_actualizacion_mensual()
 
 
 if __name__ == "__main__":
