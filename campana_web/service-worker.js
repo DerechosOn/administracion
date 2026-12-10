@@ -1,6 +1,6 @@
 // Service worker de la aplicación de campaña.
 // Cachea el shell para que la app funcione sin conexión después de la primera visita.
-const CACHE = 'kv-campana-derechos-v34';
+const CACHE = 'kv-campana-derechos-v35';
 const ASSETS = [
   './registro.html',
   './registro-equipo.html',
@@ -16,9 +16,9 @@ const ASSETS = [
   './js/map-paths.js?v=46',
   './js/censo.js?v=2',
   './js/puestos.js?v=2',
-  './js/excel.js?v=7',
+  './js/excel.js?v=8',
   './js/informe.js?v=2',
-  './js/analitica-bogota.js?v=1',
+  './js/analitica-bogota.js?v=2',
   './js/analitica-bogota-informe.js?v=1',
   './js/app.js?v=65',
   './js/pwa.js?v=4',

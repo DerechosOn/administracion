@@ -739,6 +739,167 @@
     return sh;
   }
 
+  // ---------------------------------------------------------------- informe genérico
+  function buildGeneric(opts){
+    return Promise.resolve().then(async () => {
+      opts = opts || {};
+      const title = opts.title || 'Informe ejecutivo';
+      const subtitle = opts.subtitle || 'Violeta Mendoza Sarabia · Concejo de Bogotá 2027';
+      const generated = opts.generated instanceof Date ? opts.generated : new Date();
+      const fields = Array.isArray(opts.fields) ? opts.fields : [];
+      const records = Array.isArray(opts.records) ? opts.records : [];
+      const kpis = Array.isArray(opts.kpis) ? opts.kpis : [];
+      const sources = Array.isArray(opts.sources) ? opts.sources : [];
+      const notes = Array.isArray(opts.notes) ? opts.notes : [];
+      const methodology = Array.isArray(opts.methodology) ? opts.methodology : [];
+      const scope = opts.scope || 'Bogotá D.C. · todas las localidades';
+      const period = opts.period || '';
+      const logo = opts.logoUrl ? await fetchLogo(opts.logoUrl) : null;
+
+      // Hoja 1 · Resumen ejecutivo con logo institucional y KPIs.
+      const resumen = newSheet('Resumen');
+      resumen.widths = [15,15,15,15,15,15,15,15,15];
+      resumen.landscape = true;
+      resumen.fitWidth = 1;
+      resumen.fitHeight = 0;
+      height(resumen, 1, 36);
+      height(resumen, 2, 20);
+      height(resumen, 3, 18);
+      merge(resumen, 'A1:D3');
+      put(resumen, 1, 0, null, STY.text);
+      put(resumen, 1, 4, title, STY.title); merge(resumen, 'E1:I1');
+      put(resumen, 2, 4, subtitle, STY.subtitle); merge(resumen, 'E2:I2');
+      put(resumen, 3, 4, [scope, period].filter(Boolean).join(' · '), STY.meta); merge(resumen, 'E3:I3');
+      put(resumen, 4, 4, 'Generado ' + fmtLargo(generated) + ' · Actualización mensual · Fuentes oficiales', STY.meta); merge(resumen, 'E4:I4');
+      height(resumen, 4, 18);
+
+      kpis.slice(0, 6).forEach((kpi, i) => {
+        const row = 6 + Math.floor(i / 3) * 4;
+        const col = (i % 3) * 3;
+        const c1 = colName(col);
+        const c3 = colName(col + 2);
+        const left = colName(col);
+        const right = colName(col + 1);
+        height(resumen, row, 28); height(resumen, row + 1, 30); height(resumen, row + 2, 30);
+        put(resumen, row, col, kpi.label || '', STY.kpiLabel); merge(resumen, `${c1}${row}:${c3}${row}`);
+        let value = kpi.value;
+        const numeric = typeof value === 'number' && isFinite(value);
+        if(numeric && kpi.type === 'percent') value = value / 100;
+        const valueStyle = kpi.type === 'percent' ? STY.kpiPercent : STY.kpiValue;
+        put(resumen, row + 1, col, numeric ? value : (value == null || value === '' ? 'Sin dato' : value), valueStyle);
+        merge(resumen, `${left}${row + 1}:${right}${row + 1}`);
+        put(resumen, row + 2, col, kpi.foot || '', STY.meta); merge(resumen, `${c1}${row + 2}:${c3}${row + 2}`);
+      });
+
+      const notesRow = kpis.length > 3 ? 15 : 11;
+      put(resumen, notesRow, 0, 'Notas ejecutivas', STY.section); merge(resumen, `A${notesRow}:I${notesRow}`);
+      notes.slice(0, 8).forEach((note, i) => {
+        const r = notesRow + 1 + i;
+        height(resumen, r, 30);
+        put(resumen, r, 0, '• ' + note, STY.noteWrap); merge(resumen, `A${r}:I${r}`);
+      });
+
+      // Hoja 2 · Matriz por localidad, filtros, formato condicional e impresión.
+      const matriz = newSheet('Por localidad');
+      matriz.landscape = true;
+      matriz.fitWidth = 1;
+      matriz.fitHeight = 0;
+      matriz.freeze = 4;
+      matriz.widths = fields.map(f => f.width || 18);
+      merge(matriz, 'A1:D3');
+      put(matriz, 1, 0, null, STY.text);
+      if(fields.length > 4){
+        put(matriz, 1, 4, title, STY.title); merge(matriz, `E1:${colName(Math.min(fields.length - 1, 8))}1`);
+        put(matriz, 2, 4, scope + (period ? ' · ' + period : ''), STY.subtitle); merge(matriz, `E2:${colName(Math.min(fields.length - 1, 8))}2`);
+      }
+      const headerRow = 5;
+      const dataStart = headerRow + 1;
+      height(matriz, headerRow, 34);
+      fields.forEach((field, c) => put(matriz, headerRow, c, field.label || field.key || '', STY.header));
+      records.forEach((record, i) => {
+        const r = dataStart + i;
+        const band = i % 2 === 1;
+        height(matriz, r, 28);
+        fields.forEach((field, c) => {
+          const raw = record[field.key];
+          let value = raw;
+          const numeric = typeof value === 'number' && isFinite(value);
+          if(!hasOwnValue(raw)) value = 'Sin dato';
+          if(numeric && field.type === 'percent') value = raw / 100;
+          let style;
+          if(numeric && field.type === 'percent') style = band ? STY.percentBand : STY.percent;
+          else if(numeric) style = band ? STY.numberBand : STY.number;
+          else style = band ? STY.tableBand : STY.tableCell;
+          put(matriz, r, c, value, style);
+        });
+      });
+      if(fields.length){
+        const lastRow = Math.max(dataStart, dataStart + records.length - 1);
+        const lastCol = colName(fields.length - 1);
+        matriz.filter = `A${headerRow}:${lastCol}${lastRow}`;
+        fields.forEach((field, c) => {
+          if(field.type !== 'number' && field.type !== 'percent') return;
+          if(!records.length) return;
+          const col = colName(c);
+          matriz.cond.push({ sqref:`${col}${dataStart}:${col}${lastRow}`, rules:[{ type:'dataBar' }] });
+        });
+      }
+
+      // Hoja 3 · Fuentes oficiales.
+      const fuentes = newSheet('Fuentes');
+      fuentes.landscape = true;
+      fuentes.fitWidth = 1;
+      fuentes.widths = [28,42,34,24,24,52];
+      const sourceHeaders = ['Fuente','Indicador','Entidad','Periodo','Actualización','URL'];
+      sourceHeaders.forEach((h, c) => put(fuentes, 1, c, h, STY.header));
+      sources.forEach((source, i) => {
+        const r = i + 2;
+        const band = i % 2 === 1;
+        const st = band ? STY.tableBand : STY.tableCell;
+        height(fuentes, r, 34);
+        put(fuentes, r, 0, source.nombre || source.fuente || '', st);
+        put(fuentes, r, 1, source.indicador || '', st);
+        put(fuentes, r, 2, source.fuente || 'Datos Abiertos Bogotá', st);
+        put(fuentes, r, 3, source.periodo || 'Último publicado', st);
+        put(fuentes, r, 4, source.periodicidadFuente || source.periodicidad || 'Revisión mensual', st);
+        put(fuentes, r, 5, source.url || '', st);
+      });
+      if(sources.length) fuentes.filter = `A1:F${sources.length + 1}`;
+
+      // Hoja 4 · Metodología, periodicidad y transparencia.
+      const metodo = newSheet('Metodología');
+      metodo.landscape = true;
+      metodo.fitWidth = 1;
+      metodo.widths = [28,110];
+      put(metodo, 1, 0, 'Tema', STY.header);
+      put(metodo, 1, 1, 'Criterio', STY.header);
+      const baseNotes = [
+        '“Sin dato” no equivale a cero. Las celdas vacías o marcadas como sin dato indican que la fuente no publica un valor verificado.',
+        'La actualización automática revisa y descarga nuevas versiones cada mes. La periodicidad interna de cada fuente puede ser anual o trimestral; no se interpolan meses.',
+        'No incluye datos de contacto individuales. Las fuentes públicas se atribuyen a sus entidades publicadoras.',
+        'Ausencia de registros en localidades no se interpreta automáticamente como ausencia real cuando la fuente no cubre la localidad.',
+      ];
+      methodology.concat(baseNotes).forEach((note, i) => {
+        const r = i + 2;
+        height(metodo, r, 34);
+        put(metodo, r, 0, i < methodology.length ? 'Indicador / método' : 'Regla', STY.tableCell);
+        put(metodo, r, 1, note, STY.tableCell);
+      });
+
+      const sheets = [resumen, matriz, fuentes, metodo];
+      if(logo){
+        resumen.drawing = { width: 210, height: 73, name: 'Logo Ruta Violeta' };
+        matriz.drawing = { width: 190, height: 66, name: 'Logo Ruta Violeta' };
+      }
+      const files = buildParts(sheets, logo, "'Por localidad'!$5:$5", 1);
+      return new Blob([zip(files)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    });
+  }
+
+  function hasOwnValue(value){
+    return value !== null && value !== undefined && value !== '' && value !== 'Sin dato';
+  }
+
   // ---------------------------------------------------------------- libro
   async function fetchLogo(url){
     try{
@@ -752,16 +913,20 @@
     }
   }
 
-  function buildParts(sheets, logo){
+  function buildParts(sheets, logo, printTitles, printTitlesLocalSheetId){
     const hasDrawing = !!logo;
     const files = [];
 
     const sheetNames = sheets.map(s => s.name);
+    const printTitlesSheetId = printTitlesLocalSheetId == null ? 0 : printTitlesLocalSheetId;
+    const printTitlesDefined = printTitles === null
+      ? ''
+      : `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="${printTitlesSheetId}">${xmlEsc(printTitles || 'Simpatizantes!$4:$5')}</definedName></definedNames>`;
     const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
       + '<bookViews><workbookView activeTab="0"/></bookViews>'
       + `<sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>`
-      + '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Simpatizantes!$4:$5</definedName></definedNames>'
+      + printTitlesDefined
       + '<calcPr calcId="171027" fullCalcOnLoad="1"/>'
       + '</workbook>';
 
@@ -831,5 +996,5 @@
     return new Blob([zip(files)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
-  window.CAMPANA_XLSX = { build };
+  window.CAMPANA_XLSX = { build, buildGeneric };
 })();

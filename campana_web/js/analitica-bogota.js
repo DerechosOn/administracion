@@ -42,6 +42,50 @@
     { key:'empleoPeriodo', label:'Periodo', type:'text' }
   ];
 
+  const REPORT_FIELDS = [
+    { key:'nombre', label:'Localidad', type:'text', width:24 },
+    { key:'numero', label:'N.º', type:'number', width:7 },
+    { key:'empleoOcupados', label:'Empleo ocupado', type:'number', width:17 },
+    { key:'empleoDesocupados', label:'Empleo desocupado', type:'number', width:18 },
+    { key:'empleoPet', label:'Población económicamente activa', type:'number', width:20 },
+    { key:'empleoPoblacionEdadTrabajar', label:'Población en edad de trabajar', type:'number', width:20 },
+    { key:'tasaOcupacion', label:'% Ocupación', type:'percent', width:13 },
+    { key:'tasaDesempleo', label:'% Desempleo', type:'percent', width:13 },
+    { key:'empleoPeriodo', label:'Periodo empleo', type:'text', width:14 },
+    { key:'mujeresCabezaFamilia', label:'Mujeres cabeza de familia', type:'number', width:20 },
+    { key:'mujeresCabezaFamiliaPct', label:'% Jefatura mujer', type:'percent', width:16 },
+    { key:'hogaresCabezaFamilia', label:'Hogares con cabeza de familia', type:'number', width:20 },
+    { key:'hogaresCabezaMujer', label:'Hogares con mujer cabeza', type:'number', width:19 },
+    { key:'hogaresCabezaHombre', label:'Hogares con hombre cabeza', type:'number', width:19 },
+    { key:'hogaresPeriodo', label:'Periodo hogares', type:'text', width:14 },
+    { key:'adultosMayores', label:'Adultos mayores', type:'number', width:16 },
+    { key:'adultosMayoresMujeres', label:'Adultos mayores mujeres', type:'number', width:18 },
+    { key:'adultosMayoresHombres', label:'Adultos mayores hombres', type:'number', width:18 },
+    { key:'adultosMayoresPeriodo', label:'Periodo adultos mayores', type:'text', width:15 },
+    { key:'pobreza', label:'Pobreza', type:'percent', width:12 },
+    { key:'pobrezaMonetaria', label:'Pobreza monetaria', type:'percent', width:16 },
+    { key:'pobrezaMonetariaExtrema', label:'Pobreza monetaria extrema', type:'percent', width:18 },
+    { key:'pobrezaPeriodo', label:'Periodo pobreza', type:'text', width:14 },
+    { key:'pobrezaMonetariaPeriodo', label:'Periodo pobreza monetaria', type:'text', width:16 },
+    { key:'pobrezaMonetariaExtremaPeriodo', label:'Periodo pobreza extrema', type:'text', width:16 },
+    { key:'recicladoresOficio', label:'Recicladores de oficio', type:'number', width:18 },
+    { key:'recicladoresOficioMujeres', label:'Recicladoras mujeres', type:'number', width:17 },
+    { key:'recicladoresOficioHombres', label:'Recicladores hombres', type:'number', width:17 },
+    { key:'recicladoresCabezaFamilia', label:'Recicladores cabeza de familia', type:'number', width:19 },
+    { key:'recicladoresAdultosMayores', label:'Recicladores adultos mayores', type:'number', width:19 },
+    { key:'recicladoresPeriodo', label:'Periodo recicladores', type:'text', width:15 },
+    { key:'recicladoresDisponible', label:'Dato recicladores publicado', type:'text', width:16 },
+    { key:'asociacionesRecicladores', label:'Asociaciones de recicladores', type:'number', width:20 },
+    { key:'asociacionesRuor', label:'Asociaciones RUOR', type:'number', width:16 },
+    { key:'asociacionesNoInclusion', label:'Asociaciones no inclusión', type:'number', width:17 },
+    { key:'asociacionesRetirada', label:'Asociaciones retiradas', type:'number', width:17 },
+    { key:'asociacionesAfiliados', label:'Afiliados a asociaciones', type:'number', width:18 },
+    { key:'asociacionesMujeresLideres', label:'Mujeres líderes', type:'number', width:15 },
+    { key:'asociacionesHombresLideres', label:'Hombres líderes', type:'number', width:15 },
+    { key:'asociacionesPeriodo', label:'Periodo asociaciones', type:'text', width:15 },
+    { key:'asociacionesDisponible', label:'Dato asociaciones publicado', type:'text', width:16 }
+  ];
+
   const CSV_FIELDS = [
     'id','nombre','numero',
     'empleoOcupados','empleoDesocupados','empleoPet','empleoPoblacionEdadTrabajar','tasaOcupacion','tasaDesempleo','empleoPeriodo',
@@ -407,7 +451,7 @@
       + '<div class="pbi-dashboard">'
       +   '<div class="pbi-toolbar">'
       +     '<div class="pbi-brand"><img src="assets/identidad/isotipo.svg" alt="" aria-hidden="true"><div><strong>Analítica Bogotá</strong><span>Power BI · Violeta Mendoza Sarabia</span></div></div>'
-      +     '<div class="pbi-actions"><button type="button" id="ab-refresh" class="pbi-btn" ' + (state.actualizando ? 'disabled' : '') + '>Actualizar fuentes</button><button type="button" id="ab-download" class="pbi-btn">Descargar CSV</button><a class="pbi-btn primary" href="analitica-bogota-informe.html' + (state.localidad !== 'todas' ? '?localidad=' + encodeURIComponent(state.localidad) : '') + '" target="_blank" rel="noopener">Informe PDF / imprimir</a></div>'
+      +     '<div class="pbi-actions"><button type="button" id="ab-refresh" class="pbi-btn" ' + (state.actualizando ? 'disabled' : '') + '>Actualizar fuentes</button><button type="button" id="ab-download" class="pbi-btn">Descargar informe Excel</button><a class="pbi-btn primary" href="analitica-bogota-informe.html' + (state.localidad !== 'todas' ? '?localidad=' + encodeURIComponent(state.localidad) : '') + '" target="_blank" rel="noopener">Informe PDF / imprimir</a></div>'
       +   '</div>'
       +   '<div class="pbi-ribbon"><span class="pbi-pill ' + statusClass + '">' + esc(statusText) + '</span><span>Corte <b>' + esc(period) + '</b></span><span>Actualizado <b>' + esc(updated) + '</b></span><span>Actualización <b>Mensual automática</b></span><span>Fuente <b>Datos Abiertos Bogotá</b></span></div>'
       +   (state.error ? '<div class="pbi-alert">' + esc(state.error) + '</div>' : '')
@@ -464,7 +508,7 @@
     if(buscar) buscar.addEventListener('input', () => { state.buscar = buscar.value; render(); const next = document.getElementById('ab-search'); if(next){ next.focus(); next.selectionStart = next.selectionEnd = next.value.length; } });
     if(historico) historico.addEventListener('change', () => { state.historicoMetrica = historico.value; render(); });
     if(refresh) refresh.addEventListener('click', () => loadData(true));
-    if(download) download.addEventListener('click', downloadCsv);
+    if(download) download.addEventListener('click', downloadProfessionalReport);
     if(clear) clear.addEventListener('click', () => { state.localidad='todas'; state.metrica='empleoOcupados'; state.buscar=''; render(); });
 
     document.querySelectorAll('.ab-loc-link').forEach(btn => btn.addEventListener('click', () => { state.localidad = btn.dataset.locId || 'todas'; render(); }));
@@ -490,6 +534,71 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  async function downloadProfessionalReport(){
+    const records = selectedLocations();
+    const data = state.data || {};
+    const summary = currentSummary();
+    const scope = state.localidad === 'todas'
+      ? 'Bogotá D.C. · ' + records.length + ' localidades'
+      : (records[0] ? records[0].nombre + ' · localidad' : 'Localidad');
+    const period = data.actualizadoMes ? monthLabel(data.actualizadoMes) : 'Sin periodo';
+    const kpis = [
+      { label:'Empleo ocupado', value:summary.empleoOcupados, type:'number', foot:'Ocupación ' + formatPercent(summary.tasaOcupacion) + ' · Desempleo ' + formatPercent(summary.tasaDesempleo) },
+      { label:'Mujeres cabeza de familia', value:summary.mujeresCabezaFamilia, type:'number', foot:formatPercent(summary.mujeresCabezaFamiliaPct || summary.hogaresCabezaMujerPct) + ' de hogares · jefatura femenina' },
+      { label:'Adultos mayores', value:summary.adultosMayores, type:'number', foot:'60 años y más · ' + formatInt(summary.adultosMayoresMujeres) + ' mujeres' },
+      { label:'Personas en estado de pobreza', value:summary.pobrezaPromedio != null ? summary.pobrezaPromedio : summary.pobrezaMonetariaPromedio, type:'percent', foot:'Pobreza por localidad · promedio simple' },
+      { label:'Recicladores de oficio', value:summary.recicladoresOficio, type:'number', foot:formatInt(summary.recicladoresOficioMujeres) + ' mujeres · RURO' },
+      { label:'Asociaciones de recicladores', value:summary.asociacionesRecicladores, type:'number', foot:formatInt(summary.asociacionesRuor) + ' RUOR · ' + formatInt(summary.asociacionesNoInclusion) + ' no inclusión' }
+    ];
+
+    if(!window.CAMPANA_XLSX || typeof window.CAMPANA_XLSX.buildGeneric !== 'function'){
+      state.error = 'No se pudo cargar el generador profesional de Excel.';
+      render();
+      return;
+    }
+
+    try{
+      const blob = await window.CAMPANA_XLSX.buildGeneric({
+        title:'Analítica de datos de Bogotá',
+        subtitle:'Violeta Mendoza Sarabia · Aspirante al Concejo de Bogotá 2027 · Ruta Violeta',
+        scope:scope,
+        period:period,
+        generated:new Date(),
+        logoUrl:new URL('assets/identidad/logo-horizontal.png', window.location.href).href,
+        kpis:kpis,
+        fields:REPORT_FIELDS,
+        records:records,
+        sources:(data.fuentes || []).map(source => ({
+          nombre:source.nombre || source.fuente || 'Fuente oficial',
+          indicador:source.indicador || '',
+          fuente:source.fuente || 'Datos Abiertos Bogotá',
+          periodo:source.periodo || 'Último publicado',
+          periodicidadFuente:source.periodicidadFuente || source.periodicidad || 'Revisión mensual',
+          url:source.url || ''
+        })),
+        methodology:data.metodologia || [],
+        notes:[
+          'Snapshot: ' + (data.actualizadoEn || 'Sin actualización') + ' · Periodo ' + period + '.',
+          'Filtros aplicados a esta exportación: ' + scope + (state.buscar ? ' · búsqueda “' + state.buscar + '”' : '') + '.',
+          ...(data.limitaciones || [])
+        ]
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const date = new Date().toISOString().slice(0,10);
+      a.href = url;
+      a.download = 'analitica-bogota-' + date + (state.localidad !== 'todas' ? '-' + state.localidad : '') + '.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      state.error = null;
+    }catch(error){
+      state.error = 'No se pudo generar el informe Excel: ' + (error && error.message ? error.message : error);
+      render();
+    }
   }
 
   function init(){
