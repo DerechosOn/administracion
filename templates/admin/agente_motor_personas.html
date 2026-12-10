@@ -130,7 +130,67 @@
     border-radius: 12px; padding: 12px 18px; font-size: .76rem; margin-top: 16px;
     display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
+
+  /* Cruces sensibles Registraduría · RUAF · Datacrédito · Bancos */
+  .cruce-autorizacion { border-color: #e2b75f !important; background: #fff8e9 !important; }
+  .cruce-aviso { margin: 0 18px 14px; color: #5b6472; font-size: .76rem; line-height: 1.45; }
+  .cruce-aviso b { color: #8a6116; }
+  .cruces-sensibles .cruces-intro { padding: 12px 18px; color:#5b6472; background:#f8faff; border-bottom:1px solid #e6ecf7; font-size:.78rem; }
+  .cruces-tabla { min-width: 1080px; }
+  .cruces-tabla td { vertical-align: top; min-width: 180px; }
+  .cruce-nombre { min-width: 210px; color:#0a2d86; }
+  .cruce-celda { display:flex; flex-direction:column; gap:6px; min-width:160px; }
+  .cruce-estado { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:5px 10px; font-size:.72rem; font-weight:800; white-space:nowrap; }
+  .cruce-coincidencia .cruce-estado { background:#e5f6e9; color:#1a7f37; }
+  .cruce-sin_coincidencia .cruce-estado { background:#eef1f5; color:#5b6472; }
+  .cruce-no_configurado .cruce-estado, .cruce-no_autorizado .cruce-estado { background:#fff3d6; color:#8a6116; }
+  .cruce-error .cruce-estado { background:#fde8e8; color:#a32b2b; }
+  .cruce-mensaje { color:#6b7280; font-size:.7rem; line-height:1.35; max-width:240px; }
+  .cruce-detalle { font-size:.72rem; color:#5b6472; }
+  .cruce-detalle summary { cursor:pointer; color:#0d3eb0; font-weight:700; }
+  .cruce-detalle ul { margin:6px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:5px; }
+  .cruce-detalle li { display:flex; flex-direction:column; gap:2px; }
+  .cruce-detalle small { color:#6b7280; }
+  .cruce-config { margin:12px 18px; font-size:.76rem; }
+  .cruce-config summary { cursor:pointer; color:#0d3eb0; font-weight:700; }
+  .cruce-config ul { display:flex; flex-direction:column; gap:7px; }
+  .cruce-config small { display:block; color:#6b7280; }
+  .cruce-nota-legal { margin:10px 18px 14px; color:#5b6472; font-size:.74rem; line-height:1.45; }
+  .cruce-nota-legal code { background:#f2f6ff; padding:1px 4px; border-radius:4px; }
 </style>
+
+{% macro cruce_badge(celda) %}
+  {% set estado = celda.estado or 'no_configurado' %}
+  <div class="cruce-celda cruce-{{ estado }}">
+    <span class="cruce-estado">
+      {% if estado == 'coincidencia' %}✓ Coincidencia
+      {% elif estado == 'sin_coincidencia' %}— Sin coincidencia
+      {% elif estado == 'no_configurado' %}⚙ No configurado
+      {% elif estado == 'no_autorizado' %}🔒 Sin autorización
+      {% elif estado == 'error' %}⚠ Error
+      {% else %}{{ estado }}{% endif %}
+    </span>
+    {% if celda.coincidencias %}
+      <details class="cruce-detalle">
+        <summary>Ver evidencia mínima ({{ celda.coincidencias|length }})</summary>
+        <ul>
+          {% for m in celda.coincidencias %}
+            <li>
+              <b>{{ m.nombre_coincidente or '—' }}</b>
+              <small>Tipo: {{ m.tipo_coincidencia or 'reportada_por_fuente' }}{% if m.confianza is not none %} · Confianza: {{ (m.confianza * 100)|round(1) }}%{% endif %}</small>
+              {% if m.identificador_enmascarado %}<small>Identificador enmascarado: {{ m.identificador_enmascarado }}</small>{% endif %}
+              {% if m.estado %}<small>Estado: {{ m.estado }}</small>{% endif %}
+              {% if m.categoria %}<small>Categoría: {{ m.categoria }}</small>{% endif %}
+              {% if m.fecha %}<small>Fecha: {{ m.fecha }}</small>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% elif celda.mensaje %}
+      <small class="cruce-mensaje">{{ celda.mensaje }}</small>
+    {% endif %}
+  </div>
+{% endmacro %}
 
 <div class="rues-cab">
   <div class="rues-marca">
@@ -171,9 +231,61 @@
       <label class="chk-rues"><input type="checkbox" name="fuentes" value="RUES · personas naturales" checked> RUES · personas naturales</label>
       <label class="chk-rues"><input type="checkbox" name="fuentes" value="Cámara de Comercio de Ibagué · personas" checked> Cámaras de comercio</label>
       <label class="chk-rues"><input type="checkbox" name="fuentes" value="Rama Judicial · demandantes y demandados" checked> ⚖ Rama Judicial · litigantes</label>
+      <label class="chk-rues cruce-autorizacion"><input type="checkbox" name="cruces_autorizados" value="1"> Confirmo autorización expresa para cruzar los nombres con Registraduría, RUAF, Datacrédito y Bancos</label>
     </div>
+    <p class="cruce-aviso"><b>Datos sensibles:</b> cruce mínimo solo con base legal y autorización del titular; no se consultan cuentas, saldos, movimientos ni historial crediticio. Un “sin coincidencia” no es certificación legal; “no configurado”, “sin autorización” o “error” no equivale a ausencia de registros.</p>
   </form>
 </div>
+
+{% if cruces %}
+<div class="rues-res cruces-sensibles" id="cruces-personas-naturales">
+  <div class="rr-head">
+    <span>Cruce de nombres · Registraduría · RUAF · Datacrédito · Bancos</span>
+    <span style="font-weight:600;font-size:.78rem">Coincidencia de nombre no equivale a identidad verificada</span>
+  </div>
+  <div class="cruces-intro">
+    Se cruzan los nombres a buscar y los nombres de personas naturales encontradas. La salida expone solo evidencia mínima; identificadores, historial, deuda, cuentas, saldos, movimientos, contacto y dirección no se revelan.
+  </div>
+  <div class="tabla-wrap">
+    <table class="tabla cruces-tabla">
+      <thead>
+        <tr>
+          <th>Nombre a buscar / persona natural</th>
+          <th>Registraduría</th>
+          <th>RUAF</th>
+          <th>Datacrédito</th>
+          <th>Bancos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in cruces %}
+        <tr>
+          <td class="cruce-nombre"><b>{{ fila.nombre_consultado }}</b></td>
+          <td>{{ cruce_badge(fila.registraduria) }}</td>
+          <td>{{ cruce_badge(fila.ruaf) }}</td>
+          <td>{{ cruce_badge(fila.datacredito) }}</td>
+          <td>{{ cruce_badge(fila.bancos) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <details class="cruce-config">
+    <summary>Estado de conexiones (sin exponer credenciales)</summary>
+    <ul>
+      {% for f in cruces_detalle_fuentes %}
+      <li>
+        <b>{{ f.fuente }}</b> — {{ 'configurada y habilitada' if f.habilitada else 'no disponible' }}{% if not f.url_configurada %} · falta API autorizada{% endif %}
+        <small>{{ f.requisito }}</small>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  <p class="cruce-nota-legal">
+    Requiere <code>MOTOR_CRUCES_PERSONAS_HABILITADOS=1</code>, <code>MOTOR_CRUCES_BASE_LEGAL</code>, APIs oficiales/contractuales autorizadas y confirmación por búsqueda. Finalidad y restricciones de conservación deben estar documentadas. No usar para discriminación, decisiones crediticias/laborales o consultas sin autorización.
+  </p>
+</div>
+{% endif %}
 
 {% if encontradas %}
 <div class="rues-res">

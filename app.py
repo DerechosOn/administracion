@@ -50,6 +50,7 @@ import motor_normativo
 import crm_core
 import proyectos_core
 import respaldo_core
+import motor_cruces_personas
 import analitica_bogota
 try:
     from agentes import agente_jarvis
@@ -5632,10 +5633,17 @@ def motor_ficha_por_nit(nit, datasets=None):
     return ficha
 
 
-def personas_buscar(termino, limite=None, con_rama_judicial=False):
-    """Motor de personas naturales que podrían requerir servicios jurídicos.
-    Con `con_rama_judicial` también consulta la Rama Judicial para encontrar
-    demandantes y demandados en procesos públicos."""
+def personas_buscar_completo(termino, limite=None, con_rama_judicial=False, autorizado_cruces=False, fuentes_cruce=None):
+    """Motor de personas naturales + cruces autorizados contra bases externas.
+
+    Además de RUES/Cámaras/Rama Judicial, cruza los nombres a buscar y los
+    nombres de personas naturales encontrados contra Registraduría, RUAF,
+    Datacrédito y Bancos. Cada conector externo permanece desactivado si no
+    hay API contractual/autorizada; un error o `no_configurado` nunca equivale
+    a `sin_coincidencia`. Solo se usa el nombre como dato mínimo de consulta.
+    """
+    termino = (termino or "").strip()
+    limite_cruces = min((int(limite) if limite else motor_cruces_personas._max_names()), 30)
     fichas = motor_buscar(termino, limite=limite, datasets=MOTOR_PERSONAS_DATASETS)
     if con_rama_judicial:
         try:
@@ -5643,7 +5651,45 @@ def personas_buscar(termino, limite=None, con_rama_judicial=False):
                 termino, limite=min((int(limite) if limite else MOTOR_LIMITE), 12))
         except Exception:
             pass
-    return fichas
+
+    nombres = [termino] if termino else []
+    nombres.extend(
+        (f.get("nombre") or "").strip()
+        for f in fichas
+        if (f.get("nombre") or "").strip() and not f.get("rama")
+    )
+    cruces = motor_cruces_personas.cruzar_nombres(
+        nombres,
+        autorizado=autorizado_cruces,
+        fuentes=fuentes_cruce,
+    )
+    por_nombre = {c.get("nombre_key"): c for c in cruces}
+    for ficha in fichas:
+        if ficha.get("rama"):
+            continue
+        nombre = (ficha.get("nombre") or "").strip()
+        if not nombre:
+            continue
+        key = motor_cruces_personas._name_key(nombre)
+        if key in por_nombre:
+            ficha["cruces_bases"] = por_nombre[key]
+
+    return {
+        "resultados": fichas,
+        "cruces": cruces,
+        "cruces_fuentes": motor_cruces_personas.SOURCE_KEYS,
+        "cruces_detalle_fuentes": motor_cruces_personas.sources_summary(),
+        "cruces_autorizado": bool(autorizado_cruces),
+        "cruces_habilitado": motor_cruces_personas._truthy(
+            os.environ.get(motor_cruces_personas.GLOBAL_ENABLED_ENV)
+        ),
+        "cruces_limite": limite_cruces,  # informativo; el motor aplica su propio tope interno
+    }
+
+
+def personas_buscar(termino, limite=None, con_rama_judicial=False):
+    """Compatibilidad: devuelve solo las fichas, incluyendo `cruces_bases` si existen."""
+    return personas_buscar_completo(termino, limite=limite, con_rama_judicial=con_rama_judicial)["resultados"]
 
 
 def personas_ficha_por_id(id_persona):
@@ -5793,9 +5839,8 @@ def _busquedas_motor(persona=False):
             if not (b.get("fuentes") or "").startswith("Personas |")]
 
 
-def _motor_acciones(accion, texto, limite, fuentes, persona=False):
-    """Ejecuta una acción del motor. Devuelve
-    ("redirigir", url, texto, bid) o ("render", encontradas, texto, bid)."""
+def _motor_acciones(accion, texto, limite, fuentes, persona=False, cruces_autorizadas=False):
+    """Ejecuta una acción del motor. Devuelve redirigir o render + cruces."""
     destino = ("admin_agente_motor_personas" if persona
                else "admin_agente_motor")
     if accion == "buscar":
@@ -5804,27 +5849,48 @@ def _motor_acciones(accion, texto, limite, fuentes, persona=False):
             flash("Escribe qué quieres buscar (razón social, nombre o apellido).", "error")
             return ("redirigir", url_for(destino), "", 0)
         con_rama = persona and any("Rama Judicial" in f for f in fuentes)
-        encontradas = (personas_buscar(texto, limite, con_rama_judicial=con_rama)
-                       if persona
-                       else motor_buscar(texto, limite))
+        cruces = []
+        if persona:
+            resultado_personas = personas_buscar_completo(
+                texto,
+                limite,
+                con_rama_judicial=con_rama,
+                autorizado_cruces=cruces_autorizadas,
+                fuentes_cruce=list(motor_cruces_personas.SOURCE_KEYS),
+            )
+            encontradas = resultado_personas["resultados"]
+            cruces = resultado_personas["cruces"]
+        else:
+            encontradas = motor_buscar(texto, limite)
         prefijo = "Personas | " if persona else ""
         fuentes_label = prefijo + (", ".join(fuentes) or (
             "RUES · Cámaras de comercio" if persona else "Datos abiertos Colombia"))
+        if persona and cruces_autorizadas:
+            fuentes_label += " · Cruces Registraduría/RUAF/Datacrédito/Bancos autorizados"
         bid = db.busqueda_agente_crear(texto, fuentes_label)
         resumen = ("%d personas encontradas (%s)" % (len(encontradas),
                    "datos abiertos y Rama Judicial" if con_rama
                    else "datos abiertos")
                    if persona
                    else "%d empresas encontradas en datos abiertos" % len(encontradas))
+        if persona and cruces_autorizadas:
+            total_coincidencias = sum(
+                celda.get("nro_coincidencias", 0)
+                for fila in cruces
+                for clave, celda in fila.items()
+                if clave in motor_cruces_personas.SOURCE_KEYS and isinstance(celda, dict)
+            )
+            resumen += " Cruces: %d coincidencia(s); fuentes no configuradas/errores no equivalen a ausencia." % total_coincidencias
+        detalle_guardado = {"resultados": encontradas, "cruces": cruces} if persona else encontradas
         db.ejecutar(
             "UPDATE busquedas_agente SET resultado = ?, nro_resultados = ?, detalle = ? "
             "WHERE id = ?",
             (resumen, len(encontradas),
-             json.dumps(encontradas, ensure_ascii=False), bid))
+             json.dumps(detalle_guardado, ensure_ascii=False), bid))
         if not encontradas:
             flash("El motor no encontró resultados. Intenta con el nombre y apellido, "
                   "la actividad que ejerce o su vinculación a un proceso judicial.", "error")
-        return ("render", encontradas, texto, bid)
+        return ("render", encontradas, texto, bid, cruces)
     if accion in ("importar", "importar_enviar"):
         enviar = (accion == "importar_enviar")
         if persona:
@@ -5836,8 +5902,10 @@ def _motor_acciones(accion, texto, limite, fuentes, persona=False):
                     detalle = json.loads((reg or {}).get("detalle") or "[]") or []
                 except ValueError:
                     detalle = []
+                if isinstance(detalle, dict):
+                    detalle = detalle.get("resultados") or []
                 por_clave = {k.get("clave_import"): k for k in detalle
-                             if k.get("rama") and k.get("clave_import")}
+                             if isinstance(k, dict) and k.get("rama") and k.get("clave_import")}
             fichas = []
             for idp in request.form.getlist("id_p"):
                 if idp in por_clave:
@@ -5860,22 +5928,28 @@ def _motor_acciones(accion, texto, limite, fuentes, persona=False):
             mensaje += " No procesados: %d." % fallo
         flash(mensaje, "exito")
         return ("redirigir", url_for("admin_agente"), "", 0)
-    return ("render", [], "", 0)
+    return ("render", [], "", 0, [])
 
 
 def _motor_vista(persona=False):
     encontradas = []
     texto_busqueda = ""
     bid = 0
+    cruces = []
     if request.method == "POST":
-        modo, a, b, c = _motor_acciones(
+        resultado = _motor_acciones(
             request.form.get("accion", "buscar"),
             request.form.get("texto", ""),
             request.form.get("limite", MOTOR_LIMITE),
-            request.form.getlist("fuentes"), persona=persona)
+            request.form.getlist("fuentes"), persona=persona,
+            cruces_autorizadas=request.form.get("cruces_autorizados") == "1")
+        modo = resultado[0]
         if modo == "redirigir":
-            return redirect(a)
-        encontradas, texto_busqueda, bid = a, b, c
+            return redirect(resultado[1])
+        encontradas = resultado[1]
+        texto_busqueda = resultado[2]
+        bid = resultado[3]
+        cruces = resultado[4] if len(resultado) > 4 else []
     else:
         try:
             bid = int(request.args.get("b", 0) or 0)
@@ -5886,14 +5960,22 @@ def _motor_vista(persona=False):
             if reg:
                 texto_busqueda = reg["texto"]
                 try:
-                    encontradas = json.loads(reg.get("detalle") or "[]") or []
+                    detalle = json.loads(reg.get("detalle") or "[]") or []
                 except ValueError:
-                    encontradas = []
+                    detalle = []
+                if persona and isinstance(detalle, dict):
+                    encontradas = detalle.get("resultados") or []
+                    cruces = detalle.get("cruces") or []
+                else:
+                    encontradas = detalle
     plantilla = ("admin/agente_motor_personas.html" if persona
                  else "admin/agente_motor.html")
     return render_template(plantilla, usuario=g.usuario,
                            fuentes=FUENTES_AGENTE, encontradas=encontradas,
                            texto=texto_busqueda, bid=bid,
+                           cruces=cruces,
+                           cruces_fuentes=motor_cruces_personas.SOURCE_KEYS,
+                           cruces_detalle_fuentes=motor_cruces_personas.sources_summary(),
                            busquedas=_busquedas_motor(persona))
 
 
