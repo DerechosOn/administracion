@@ -842,7 +842,17 @@ def _scheduler_loop() -> None:
                     iniciar()
                     hoy = _today()
                     filas = db.consultar("SELECT id FROM dependiente_judicial_reportes WHERE fecha = ? LIMIT 1", (hoy,))
-                    if not filas:
+                    pendientes = db.consultar(
+                        """
+                        SELECT v.id FROM dependiente_judicial_vigilancias v
+                        WHERE v.activo = 1 AND NOT EXISTS (
+                            SELECT 1 FROM dependiente_judicial_snapshots s
+                            WHERE s.watch_id = v.id AND s.snapshot_fecha = ?
+                        ) LIMIT 1
+                        """,
+                        (hoy,),
+                    )
+                    if not filas or pendientes:
                         ejecutar_diario(fecha=hoy)
         except Exception as exc:
             print("[dependiente-judicial] scheduler error tipo=%s" % type(exc).__name__)
