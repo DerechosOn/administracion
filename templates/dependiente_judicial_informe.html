@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dependiente Judicial 2.0 · Informe diario {{ reporte.fecha or fecha }}</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=2">
   <style>@page{size:A4 portrait;margin:13mm}@media print{.dj-toolbar{display:none!important}}</style>
 </head>
 <body class="dj-print-body">
@@ -42,6 +42,13 @@
         {% for tipo, cantidad in reporte.por_tipo.items() %}<tr><td>{{ tipo }}</td><td>{{ cantidad }}</td></tr>{% endfor %}
       </tbody></table>
       {% else %}<p>Sin alertas registradas para este corte. Revisar estado `sin datos`, `sin coincidencia`, `no configurado` y `error`; no equivale a confirmación de inexistencia.</p>{% endif %}
+    </section>
+
+    <section class="dj-report-section dj-report-sources">
+      <h2>Fuentes oficiales para consulta de procesos</h2>
+      <p><a href="{{ siugj_consulta_url or 'https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php' }}" target="_blank" rel="noopener">SIUGJ · Consultar procesos</a> — Sistema Integrado de Gestión Judicial, Rama Judicial.</p>
+      <p>Búsqueda pública complementaria por <b>nombre completo exacto, documento de identidad o CUP</b> (mínimo 8 caracteres); documento y CUP se buscan por prefijo; puede exigir <b>reCAPTCHA</b>. No se automatiza ni se evade verificación; tampoco se consulta información privada. Una página disponible no confirma coincidencia.</p>
+      <p><b>Canal automático de esta vigilancia:</b> API pública Rama Judicial + micrositios HTTPS oficiales. Confirmar resultados en expediente/publicaciones oficiales.</p>
     </section>
 
     <section class="dj-report-section">

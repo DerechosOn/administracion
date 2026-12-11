@@ -5434,6 +5434,8 @@ def _dj_render(persona, fecha=None, mensaje_error=None):
         error=mensaje_error,
         micrositio_ejemplo="https://...ramajudicial.gov.co/...",
         fuentes=list(dependiente_judicial.SOURCES),
+        fuentes_consulta=list(dependiente_judicial.FUENTES_CONSULTA),
+        siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
     )
 
 
@@ -5505,7 +5507,16 @@ def _dj_reporte(persona, fecha=None):
     owner_id = int((abogado or usuario).get("id") or 0)
     fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
     reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
-    return render_template("dependiente_judicial_informe.html", usuario=usuario, abogado=abogado, persona=persona, reporte=reporte, titulo=DJ_TITLE, fecha=fecha)
+    return render_template(
+        "dependiente_judicial_informe.html",
+        usuario=usuario,
+        abogado=abogado,
+        persona=persona,
+        reporte=reporte,
+        titulo=DJ_TITLE,
+        fecha=fecha,
+        siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
+    )
 
 
 def _dj_csv(persona, fecha=None):

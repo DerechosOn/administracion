@@ -8,6 +8,9 @@ Vigilancia diaria de procesos y micrositios oficiales de Rama Judicial.
 - `micrositio`: página/micrositio oficial `*.ramajudicial.gov.co`, con
   snapshot, matching y diff; sin login, scraping privado, CAPTCHA ni SSRF.
 - `Publicaciones Procesales` puede usarse como micrositio cuando corresponda.
+- `SIUGJ Consultar procesos`: fuente pública complementaria oficial; consulta
+  manual con verificaciones del portal (incl. reCAPTCHA); no se elude CAPTCHA,
+  no se automatiza acceso condicionado ni se consulta información privada.
 - `procesos`, `actuaciones`, `expedientes` locales pueden quedar vinculados
   por `proceso_id`; no se inventan actuaciones ni novedades.
 
@@ -43,6 +46,35 @@ SOURCE_MICROSITIO = "micrositio"
 SOURCES = (SOURCE_RAMA, SOURCE_MICROSITIO)
 OWNER_ADMIN = "admin"
 OWNER_ABOGADO = "abogado"
+
+# SIUGJ · Consultar procesos. Fuente pública complementaria de la Rama
+# Judicial. Su formulario exige verificación reCAPTCHA para ejecutar búsquedas;
+# se ofrece como fuente oficial para consulta/revisión, no se automatiza ni se
+# intenta eludir esa verificación. El portal no sustituye el radicado 23 ni la
+# revisión del expediente. Criterios publicados por SIUGJ: nombre completo
+# exacto, documento de identidad o CUP (mínimo 8 caracteres); documento y CUP
+# se buscan por prefijo.
+SOURCE_SIUGJ = "siugj"
+SIUGJ_CONSULTA_PROCESO_URL = "https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php"
+SIUGJ_CONSULTA_URL = SIUGJ_CONSULTA_PROCESO_URL
+SIUGJ_URL = SIUGJ_CONSULTA_PROCESO_URL
+FUENTES_CONSULTA = (
+    {
+        "clave": SOURCE_SIUGJ,
+        "nombre": "SIUGJ · Consultar procesos",
+        "url": SIUGJ_CONSULTA_PROCESO_URL,
+        "criterio": "Nombre completo exacto, documento de identidad o CUP; mínimo 8 caracteres; documento y CUP se buscan por prefijo.",
+        "acceso": "Consulta pública con verificación reCAPTCHA; revisión manual, sin automatización ni evasión.",
+        "automatico": False,
+    },
+)
+SIUGJ_METODOLOGIA = (
+    "SIUGJ Consultar procesos (https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php): "
+    "fuente oficial complementaria para revisión manual por nombre completo exacto, documento de identidad o CUP; "
+    "mínimo 8 caracteres; documento y CUP se buscan por prefijo; requiere reCAPTCHA; "
+    "no se automatiza, no se evade verificación, no se consulta información privada y "
+    "ni `sin coincidencia` ni `sin datos` pueden inferirse sin respuesta verificada."
+)
 
 MAX_MICROSITE_BYTES = 1_500_000
 MAX_SNIPPETS = 8
@@ -736,10 +768,12 @@ def construir_reporte(owner_tipo: str, owner_id: int, fecha: str | None = None, 
         "metodologia": [
             "Corte diario con snapshot persistente por vigilancia y fuente; cambios contra el último corte disponible.",
             "Rama Judicial pública; no se consultan procesos privados ni se infieren actuaciones sin respuesta verificada.",
+            SIUGJ_METODOLOGIA,
             "Micrositios HTTPS oficiales *.ramajudicial.gov.co; HTML público, matching, hash, snippets y enlaces relevantes.",
             "Fuente con error, no configurada, sin datos, sin coincidencia, cambio confirmado y retiro son estados distintos.",
             "Una alerta indica cambio observado; no constituye análisis jurídico, confirmación procesal ni sustitución de expediente oficial.",
         ],
+        "fuentes_consulta": list(FUENTES_CONSULTA),
     }
 
 

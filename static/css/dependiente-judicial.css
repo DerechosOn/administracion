@@ -68,6 +68,16 @@
 .dj-method ul{margin:8px 0 10px;padding-left:18px;color:#5b6675;font-size:.78rem;line-height:1.5}
 .dj-method p{color:#5b6675;font-size:.78rem;line-height:1.5}
 
+/* Fuentes oficiales para consulta de procesos. */
+.dj-sources{border-left:4px solid #f8b84a;background:#fbfcff}
+.dj-source-link{display:flex;flex-direction:column;gap:3px;max-width:900px;margin:10px 0 12px;padding:13px 15px;border:1px solid #c3d0e8;border-radius:10px;background:#f2f6ff;color:#0a2d86;font-weight:800;text-decoration:none;overflow-wrap:anywhere}
+.dj-source-link:hover,.dj-source-link:focus{border-color:#0a2d86;background:#e8f1ff;outline:2px solid rgba(10,45,134,.18)}
+.dj-source-link small{color:#5b6675;font-size:.68rem;font-weight:500}
+.dj-source-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dj-source-notes p{margin:0;padding:10px 12px;border-radius:9px;background:#f8faff;border:1px solid #e6ecf7;color:#5b6675;font-size:.75rem;line-height:1.48}
+.dj-report-sources p{color:#3d4655;font-size:.78rem;line-height:1.5;margin:6px 0}
+.dj-report-sources a{color:#0d3eb0;font-weight:800}
+
 /* Informe independiente / impresión PDF. */
 .dj-print-body{background:#eef1f5;margin:0;padding:20px;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#12263a}
 .dj-toolbar{max-width:1120px;margin:0 auto 14px;display:flex;gap:8px;align-items:center;justify-content:flex-end}
@@ -95,7 +105,7 @@
 .dj-report-method p{color:#5b6675;margin-top:8px}
 .dj-report-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:10px;border-top:1px solid #d9e0ec;color:#6b7280;font-size:.68rem}
 
-@media(max-width:800px){.dj-form-grid{grid-template-columns:1fr}.dj-hero,.dj-panel-head{flex-direction:column}.dj-alerta-top time{margin-left:0}.dj-report{padding:16px}.dj-report-kpis{grid-template-columns:repeat(2,1fr)}.dj-print-body{padding:8px}}
+@media(max-width:800px){.dj-form-grid{grid-template-columns:1fr}.dj-hero,.dj-panel-head{flex-direction:column}.dj-source-notes{grid-template-columns:1fr}.dj-alerta-top time{margin-left:0}.dj-report{padding:16px}.dj-report-kpis{grid-template-columns:repeat(2,1fr)}.dj-print-body{padding:8px}}
 @media print{
   body.dj-print-body{background:#fff!important;padding:0!important}
   .dj-toolbar{display:none!important}

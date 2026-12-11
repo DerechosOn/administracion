@@ -58,6 +58,27 @@
     </form>
   </section>
 
+  <section class="dj-panel dj-sources" aria-labelledby="dj-siugj-title">
+    <div class="dj-panel-head">
+      <div>
+        <h2 id="dj-siugj-title">Fuente oficial complementaria · SIUGJ</h2>
+        <p><b>Consultar procesos</b> en el Sistema Integrado de Gestión Judicial. Fuente pública de la Rama Judicial; la aplicación no envía consultas ni datos personales.</p>
+      </div>
+      <span class="dj-badge">Fuente oficial</span>
+    </div>
+    <a class="dj-source-link"
+       href="{{ siugj_consulta_url or 'https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php' }}"
+       target="_blank" rel="noopener noreferrer">
+      Abrir SIUGJ · Consultar procesos
+      <small>https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php</small>
+    </a>
+    <div class="dj-source-notes">
+      <p><b>Criterios publicados por SIUGJ:</b> nombre completo <b>exacto</b>, documento de identidad o CUP; mínimo 8 caracteres; documento y CUP se buscan por prefijo. El radicado de 23 dígitos sigue consultándose por el canal Rama Judicial de esta herramienta.</p>
+      <p><b>Verificación requerida:</b> SIUGJ puede exigir <b>reCAPTCHA</b> y otros controles oficiales. No se automatiza ni se intenta eludir CAPTCHA, login, expedientes privados ni restricciones. Una página disponible no confirma coincidencia.</p>
+      <p><b>Revisión profesional:</b> confirmar identidad/radicado, juzgado, actuaciones y publicaciones en la fuente oficial. Sin respuesta verificada, no se afirma `sin datos`, `sin coincidencia`, `sin cambios` ni absencia de registro.</p>
+    </div>
+  </section>
+
   <section class="dj-panel">
     <div class="dj-panel-head">
       <div><h2>Informe diario + alertas en cambios</h2><p>Snapshot vs último corte. Nueva actuación, cambio de fecha/despacho/sujetos, proceso nuevo, contenido modificado, enlaces nuevos/retirados, resultado retirado, sin coincidencia, no configurado, sin datos y error se reportan por separado.</p></div>
