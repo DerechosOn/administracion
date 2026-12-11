@@ -1,6 +1,6 @@
 {% extends "admin/base_admin.html" if persona == "admin" else "abogado/base_abogado.html" %}
 {% block titulo %}Dependiente Judicial 2.0 — Derechos On{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=2">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=3">{% endblock %}
 
 {% if persona == 'admin' %}
   {% set destino = 'admin_dependiente_judicial' %}

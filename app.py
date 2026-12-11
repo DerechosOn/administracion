@@ -5436,6 +5436,7 @@ def _dj_render(persona, fecha=None, mensaje_error=None):
         fuentes=list(dependiente_judicial.SOURCES),
         fuentes_consulta=list(dependiente_judicial.FUENTES_CONSULTA),
         siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
+        publicaciones_procesales_url=dependiente_judicial.PUBLICACIONES_PROCESALES_URL,
     )
 
 
@@ -5516,6 +5517,7 @@ def _dj_reporte(persona, fecha=None):
         titulo=DJ_TITLE,
         fecha=fecha,
         siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
+        publicaciones_procesales_url=dependiente_judicial.PUBLICACIONES_PROCESALES_URL,
     )
 
 

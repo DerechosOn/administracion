@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dependiente Judicial 2.0 · Informe diario {{ reporte.fecha or fecha }}</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=3">
   <style>@page{size:A4 portrait;margin:13mm}@media print{.dj-toolbar{display:none!important}}</style>
 </head>
 <body class="dj-print-body">
@@ -48,7 +48,9 @@
       <h2>Fuentes oficiales para consulta de procesos</h2>
       <p><a href="{{ siugj_consulta_url or 'https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php' }}" target="_blank" rel="noopener">SIUGJ · Consultar procesos</a> — Sistema Integrado de Gestión Judicial, Rama Judicial.</p>
       <p>Búsqueda pública complementaria por <b>nombre completo exacto, documento de identidad o CUP</b> (mínimo 8 caracteres); documento y CUP se buscan por prefijo; puede exigir <b>reCAPTCHA</b>. No se automatiza ni se evade verificación; tampoco se consulta información privada. Una página disponible no confirma coincidencia.</p>
-      <p><b>Canal automático de esta vigilancia:</b> API pública Rama Judicial + micrositios HTTPS oficiales. Confirmar resultados en expediente/publicaciones oficiales.</p>
+      <p><a href="{{ publicaciones_procesales_url or 'https://publicacionesprocesales.ramajudicial.gov.co/' }}" target="_blank" rel="noopener">Publicaciones Procesales</a> — publicaciones judiciales públicas de todos los despachos; información disponible desde el 14 de mayo de 2024.</p>
+      <p><b>Consulta automática DJ2.0</b> al incluir su URL en Micrositio. <b>Filtros disponibles en el portal:</b> Departamento, municipio, entidad, especialidad, despacho, fecha inicio/fin, ver totales. DJ2.0 aplica <code>idDespacho</code>; no se presume búsqueda verificada por nombre/radicado. <b>Matching</b> sobre campos devueltos. Campos conservados: título, tipo, territorio, entidad, especialidad, Despacho/idDespacho, fecha publicación, <code>articleId</code>, detalle; fecha estado electrónico, <code>ID Carpeta</code>, documentos y fecha incorporación cuando se muestren. No se inventan <code>sujetosProcesales</code>, <code>fechaProceso</code>, <code>fechaUltimaActuacion</code>, <code>idProceso</code>, <code>idConexion</code>, <code>llaveProceso</code> ni <code>numeroRadicacion</code>.</p>
+      <p><b>Canal automático de esta vigilancia:</b> API pública Rama Judicial + micrositios HTTPS oficiales + Publicaciones Procesales cuando se indica. Confirmar resultados en expediente/publicaciones oficiales. <b>Alcance Publicaciones Procesales:</b> primera página; no afirmar ausencia/retiro en páginas no revisadas; sin CAPTCHA/login, sin información privada ni scraping de PDFs protegidos.</p>
     </section>
 
     <section class="dj-report-section">

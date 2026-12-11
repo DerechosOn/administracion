@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse
 
 import requests as _requests
 
@@ -58,6 +58,28 @@ SOURCE_SIUGJ = "siugj"
 SIUGJ_CONSULTA_PROCESO_URL = "https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php"
 SIUGJ_CONSULTA_URL = SIUGJ_CONSULTA_PROCESO_URL
 SIUGJ_URL = SIUGJ_CONSULTA_PROCESO_URL
+
+# Publicaciones Procesales · publicaciones judiciales públicas.
+# Formulario verificado en `inicio`: Departamento, Municipio, Entidad,
+# Especialidad, Despacho, Fecha inicio/fin, ver totales + `action=busqueda`.
+SOURCE_PUBLICACIONES = "publicaciones_procesales"
+PUBLICACIONES_PROCESALES_URL = "https://publicacionesprocesales.ramajudicial.gov.co/"
+PUBLICACIONES_PROCESALES_QUERY_URL = "https://publicacionesprocesales.ramajudicial.gov.co/web/publicaciones-procesales/inicio"
+PUBLICACIONES_PROCESALES_PORTLET = "co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortletV2_INSTANCE_BIyXQFHVaYaq"
+PUBLICACIONES_PROCESALES_NS = "_" + PUBLICACIONES_PROCESALES_PORTLET + "_"
+MAX_PUBLICACIONES_PAGE = 10
+MAX_PUBLICACIONES_DETALLES = 3
+PUBLICACIONES_METODOLOGIA = (
+    "Publicaciones Procesales (https://publicacionesprocesales.ramajudicial.gov.co/): consulta pública oficial; "
+    "datos verificados: título, tipo, departamento, municipio, entidad, especialidad, Despacho/idDespacho, "
+    "fecha de publicación, articleId, enlace detalle, fecha de estado electrónico/documentos cuando se muestran. "
+    "Filtros oficiales idDepto, idMuni, idEntidad, idEspecialidad, idDespacho, fechaInicio, fechaFin, verTotales. "
+    "`idDespacho` se deriva del prefijo de 12 dígitos de un radicado de 23 o de un court ID explícito; no hay "
+    "búsqueda verificada por nombre/radicado; no se inventan sujetosProcesales, fechaProceso, fechaUltimaActuacion, "
+    "idProceso ni idConexion. Revisa primera página (`scope=primera_pagina`, `truncated`); no se afirma ausencia, "
+    "retiro ni cambio en páginas no revisadas. No se elude CAPTCHA/login ni se consulta información privada."
+)
+
 FUENTES_CONSULTA = (
     {
         "clave": SOURCE_SIUGJ,
@@ -66,6 +88,14 @@ FUENTES_CONSULTA = (
         "criterio": "Nombre completo exacto, documento de identidad o CUP; mínimo 8 caracteres; documento y CUP se buscan por prefijo.",
         "acceso": "Consulta pública con verificación reCAPTCHA; revisión manual, sin automatización ni evasión.",
         "automatico": False,
+    },
+    {
+        "clave": SOURCE_PUBLICACIONES,
+        "nombre": "Publicaciones Procesales",
+        "url": PUBLICACIONES_PROCESALES_URL,
+        "criterio": "Departamento, municipio, entidad, especialidad, despacho, fecha inicio/fin, ver totales; idDespacho si está verificado.",
+        "acceso": "Consulta pública sin CAPTCHA ni login; revisa primera página; no equivale a historia completa ni full-text de PDF.",
+        "automatico": True,
     },
 )
 SIUGJ_METODOLOGIA = (
@@ -525,6 +555,383 @@ def _query_match(text: str, watch: dict[str, Any]) -> bool:
     return False
 
 
+def _clean_html(value: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", value or "")
+    return _safe(html.unescape(text), 500)
+
+
+def _html_attrs(value: str) -> dict[str, str]:
+    attrs: dict[str, str] = {}
+    pattern = re.compile(r"([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(\"([^\"]*)\"|'([^']*)'|([^\s>]+))")
+    for match in pattern.finditer(value or ""):
+        key = (match.group(1) or "").lower()
+        raw = match.group(3) if match.group(3) is not None else match.group(4) if match.group(4) is not None else match.group(5) or ""
+        attrs[key] = html.unescape(raw)
+    return attrs
+
+
+def _publicaciones_url_valida(url: str) -> bool:
+    try:
+        parsed = urlparse((url or "").strip())
+        host = (parsed.hostname or "").lower().rstrip(".")
+        path = (parsed.path or "").lower().rstrip("/")
+        allowed_paths = {"", "/web/publicaciones-procesales", "/web/publicaciones-procesales/inicio"}
+        return host == "publicacionesprocesales.ramajudicial.gov.co" and path in allowed_paths and _micrositio_valido(url)
+    except (TypeError, ValueError):
+        return False
+
+
+def _publicaciones_canonical_url(value: str, base_url: str) -> str:
+    try:
+        parsed = urlparse(urljoin(base_url, html.unescape(value or "").strip()))
+    except (TypeError, ValueError):
+        return ""
+    if parsed.scheme == "https" and (parsed.hostname or "").lower() == "publicacionesprocesales.ramajudicial.gov.co":
+        try:
+            if parsed.port == 443:
+                parsed = parsed._replace(netloc=(parsed.hostname or "").lower())
+        except ValueError:
+            return ""
+    return parsed.geturl()
+
+
+def _publicaciones_cat(categorias: list[str], label: str) -> str:
+    wanted = _norm(label)
+    for item in categorias:
+        if ":" not in item:
+            continue
+        key, value = item.split(":", 1)
+        if _norm(key) == wanted:
+            return value.strip()
+    return ""
+
+
+def _publicaciones_id_despacho(watch: dict[str, Any]) -> str:
+    radicado = _radicado(_safe(watch.get("radicado"), 120))
+    if len(radicado) == 23 and radicado.isdigit():
+        return radicado[:12]
+    if len(radicado) == 12 and radicado.isdigit():
+        return radicado
+    despacho = _safe(watch.get("despacho") or watch.get("proceso_despacho"), 300)
+    match = re.search(r"(?<!\d)(\d{12})(?!\d)", despacho)
+    return match.group(1) if match else ""
+
+
+def _publicaciones_name(watch: dict[str, Any]) -> str:
+    name = _safe(watch.get("nombre") or watch.get("proceso_titulo"), 240)
+    if _norm(name) in {"micrositio judicial indicado", "proceso indicado", "micrositio", "proceso", ""}:
+        return ""
+    return name
+
+
+def _publicaciones_query_url(watch: dict[str, Any]) -> str:
+    ns = PUBLICACIONES_PROCESALES_NS
+    params: dict[str, Any] = {
+        "p_p_id": PUBLICACIONES_PROCESALES_PORTLET,
+        "p_p_lifecycle": "0",
+        "p_p_state": "normal",
+        "p_p_mode": "view",
+        ns + "action": "busqueda",
+    }
+    id_despacho = _publicaciones_id_despacho(watch)
+    if id_despacho:
+        params[ns + "idDespacho"] = id_despacho
+    query = urlencode(params)
+    return PUBLICACIONES_PROCESALES_QUERY_URL + "?" + query
+
+
+def _extract_publicaciones(raw_html: str, base_url: str) -> list[dict[str, str]]:
+    """Extrae resultados `tramites` renderizados por Publicaciones Procesales."""
+    title_pattern = re.compile(
+        r"<div\s+class=\"[^\"]*titulo-publicacion[^\"]*\"[^>]*>\s*<a\s+([^>]+)>(.*?)</a>",
+        re.I | re.S,
+    )
+    title_matches = list(title_pattern.finditer(raw_html or ""))
+    records: list[dict[str, str]] = []
+    ns = PUBLICACIONES_PROCESALES_NS
+    for index, match in enumerate(title_matches):
+        attrs = _html_attrs(match.group(1))
+        href = attrs.get("href") or ""
+        if not href:
+            continue
+        detail_url = _publicaciones_canonical_url(href, base_url)
+        if not _micrositio_valido(detail_url):
+            continue
+        end = title_matches[index + 1].start() if index + 1 < len(title_matches) else len(raw_html)
+        chunk = raw_html[match.end():end]
+        category_match = re.search(r"<div\s+class=\"categorias-resumen\"[^>]*>(.*?)</div>", chunk, re.I | re.S)
+        category_html = category_match.group(1) if category_match else ""
+        categorias = [_clean_html(item) for item in re.findall(r"<span\s+class=\"categoria-ep\"[^>]*>(.*?)</span>", category_html, re.I | re.S)]
+        despacho_value = _publicaciones_cat(categorias, "Despacho")
+        despacho_id = ""
+        despacho_nombre = despacho_value
+        id_match = re.match(r"^(\d+)\s*-\s*(.*)$", despacho_value)
+        if id_match:
+            despacho_id = id_match.group(1)
+            despacho_nombre = id_match.group(2).strip()
+        fecha_match = re.search(r"Fecha\s+de\s+Publicaci[oó]n\s*:</i>\s*([^<]+)", chunk, re.I)
+        try:
+            query_params = dict(parse_qsl(urlparse(detail_url).query, keep_blank_values=True))
+        except (TypeError, ValueError):
+            query_params = {}
+        article_id = query_params.get(ns + "articleId") or ""
+        titulo = _clean_html(match.group(2)) or _safe(attrs.get("title"), 300)
+        record = {
+            "articleId": _safe(article_id, 80),
+            "titulo": titulo,
+            "tipo_publicacion": _publicaciones_cat(categorias, "Tipo de publicación"),
+            "departamento": _publicaciones_cat(categorias, "Departamento"),
+            "municipio": _publicaciones_cat(categorias, "Municipio"),
+            "entidad": _publicaciones_cat(categorias, "Entidad"),
+            "especialidad": _publicaciones_cat(categorias, "Especialidad"),
+            "despacho": _safe(despacho_value, 300),
+            "despacho_id": _safe(despacho_id, 40),
+            "despacho_nombre": _safe(despacho_nombre, 300),
+            "fecha_publicacion": _clean_html(fecha_match.group(1)) if fecha_match else "",
+            "detalle_url": _safe(detail_url, 800),
+        }
+        records.append(record)
+        if len(records) >= MAX_PUBLICACIONES_PAGE:
+            break
+    return records
+
+
+def _extract_publicaciones_detalle(raw_html: str, base_url: str) -> dict[str, Any]:
+    """Campos públicos verificados en `META-INF/resources/detail.jsp`."""
+    metadata: dict[str, str] = {}
+    meta_pattern = re.compile(
+        r"<div\s+class=\"datosTitle\"[^>]*>\s*<b>(.*?)</b>\s*</div>\s*<div\s+class=\"datosDescription\"[^>]*>\s*<p>(.*?)</p>",
+        re.I | re.S,
+    )
+    for label, value in meta_pattern.findall(raw_html or ""):
+        key = _norm(_clean_html(label)).replace(" ", "_")
+        metadata[key] = _clean_html(value)
+    id_carpeta_match = re.search(r"ID\s+Carpeta\s*(\d+)", raw_html or "", re.I)
+    documentos: list[dict[str, str]] = []
+    table_match = re.search(r"<table\s+id=\"tabla-docs-1-0\"[^>]*>.*?<tbody[^>]*>(.*?)</tbody>", raw_html or "", re.I | re.S)
+    if table_match:
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table_match.group(1), re.I | re.S):
+            cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.I | re.S)
+            if len(cells) < 2:
+                continue
+            link_match = re.search(r"<a\s+([^>]+)>(.*?)</a>", cells[0], re.I | re.S)
+            if link_match:
+                attrs = _html_attrs(link_match.group(1))
+                href = attrs.get("href") or ""
+                name = _clean_html(link_match.group(2))
+            else:
+                href = ""
+                name = _clean_html(cells[0])
+            doc_url = _publicaciones_canonical_url(href, base_url) if href else ""
+            documentos.append({
+                "nombre": name,
+                "fecha_incorporacion": _clean_html(cells[1]),
+                "url": _safe(doc_url, 800) if _micrositio_valido(doc_url) else "",
+            })
+            if len(documentos) >= MAX_LINKS:
+                break
+    detalle: dict[str, Any] = {
+        "fecha_estado_electronico": metadata.get("fecha_de_estado_electronico") or metadata.get("fecha_estado_electronico") or "",
+        "id_carpeta": id_carpeta_match.group(1) if id_carpeta_match else "",
+        "documentos": documentos,
+        "detalle_verificado": True,
+    }
+    if metadata.get("fecha_de_publicacion"):
+        detalle["fecha_publicacion_detalle"] = metadata["fecha_de_publicacion"]
+    if metadata.get("estado_no"):
+        detalle["estado_no"] = metadata["estado_no"]
+    return detalle
+
+
+def _publicaciones_enrich_details(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    output = [dict(record) for record in records]
+    timeout = max(5, min(30, int(os.environ.get("DJ_MICROSITIO_TIMEOUT") or 15)))
+    for index, record in enumerate(output[:MAX_PUBLICACIONES_DETALLES]):
+        url = record.get("detalle_url") or ""
+        if not _micrositio_valido(url):
+            continue
+        try:
+            response = _requests.get(url, headers={"User-Agent": "DerechosOn-DependienteJudicial/2.0", "Accept": "text/html,application/xhtml+xml"}, timeout=timeout, allow_redirects=True)
+            if response.status_code != 200 or not _micrositio_valido(response.url or url):
+                continue
+            content_type = (response.headers.get("Content-Type") or "").lower()
+            if content_type and not any(k in content_type for k in ("html", "text", "xhtml")):
+                continue
+            raw_bytes = response.content[:MAX_MICROSITE_BYTES]
+            try:
+                raw_html = raw_bytes.decode(response.encoding or "utf-8", errors="replace")
+            except (LookupError, UnicodeDecodeError):
+                raw_html = raw_bytes.decode("utf-8", errors="replace")
+            output[index].update(_extract_publicaciones_detalle(raw_html, response.url or url))
+        except _requests.RequestException:
+            # El resultado de lista sigue siendo válido; no se convierte el
+            # detalle no verificado en `sin datos`, `sin cambio` ni error total.
+            pass
+        except (TypeError, ValueError):
+            pass
+    return output
+
+
+def _publicaciones_match(record: dict[str, str], watch: dict[str, Any], id_despacho: str) -> tuple[bool, list[str]]:
+    haystack = _norm(" ".join([
+        record.get("titulo") or "", record.get("tipo_publicacion") or "", record.get("departamento") or "",
+        record.get("municipio") or "", record.get("entidad") or "", record.get("especialidad") or "",
+        record.get("despacho") or "", record.get("despacho_nombre") or "", record.get("articleId") or "",
+    ]))
+    haystack_digits = "".join(ch for ch in haystack if ch.isdigit())  # normalización no elimina dígitos; red de seguridad
+    haystack_digits += "".join(ch for ch in str(record) if ch.isdigit())
+    reasons: list[str] = []
+    radicado = _radicado(_safe(watch.get("radicado"), 120))
+    if radicado and (radicado in haystack_digits or radicado in _norm(str(record))):
+        reasons.append("radicado")
+    name = _publicaciones_name(watch)
+    name_norm = _norm(name)
+    name_tokens = [token for token in name_norm.split() if len(token) >= 2]
+    if name_norm:
+        if name_norm in haystack:
+            reasons.append("nombre")
+        elif len(name_tokens) >= 2 and all(token in haystack for token in name_tokens):
+            reasons.append("nombre")
+        elif len(name_tokens) == 1 and name_tokens[0] in haystack:
+            reasons.append("nombre")
+    if id_despacho and (record.get("despacho_id") or "").strip() == id_despacho:
+        reasons.append("idDespacho")
+    return bool(reasons), reasons
+
+
+def _publicaciones_relevant(records: list[dict[str, str]], watch: dict[str, Any], id_despacho: str) -> tuple[list[dict[str, str]], bool, str]:
+    """Filtra solo coincidencias verificadas; idDespacho por sí solo no prueba proceso."""
+    name = _publicaciones_name(watch)
+    name_query = bool(name)
+    id_despacho = _publicaciones_id_despacho(watch)
+    court_query = bool(id_despacho)
+    annotated: list[tuple[dict[str, str], bool, list[str]]] = []
+    for record in records:
+        _, reasons = _publicaciones_match(record, watch, id_despacho)
+        process_match = any(reason in {"nombre", "radicado"} for reason in reasons)
+        annotated.append((record, process_match, reasons))
+    name_match = any("nombre" in reasons for _, _, reasons in annotated)
+    radicado_match = any("radicado" in reasons for _, _, reasons in annotated)
+    if name_query or radicado_match:
+        relevant = [record for record, process_match, _ in annotated if process_match]
+        match_type = "proceso"
+    elif court_query:
+        relevant = [record for record, _, reasons in annotated if "idDespacho" in reasons]
+        match_type = "despacho"
+    else:
+        relevant = list(records)
+        match_type = "primera_pagina"
+    return relevant, bool(relevant), match_type
+
+
+def _publicaciones_snippet(record: dict[str, str]) -> str:
+    fields = [
+        ("Tipo de publicación", record.get("tipo_publicacion")),
+        ("Título", record.get("titulo")),
+        ("Departamento", record.get("departamento")),
+        ("Municipio", record.get("municipio")),
+        ("Entidad", record.get("entidad")),
+        ("Especialidad", record.get("especialidad")),
+        ("Despacho", record.get("despacho")),
+        ("Fecha de Publicación", record.get("fecha_publicacion")),
+        ("Fecha de Estado Electrónico", record.get("fecha_estado_electronico")),
+        ("ID Carpeta", record.get("id_carpeta")),
+        ("Documentos", str(len(record.get("documentos") or [])) if record.get("documentos") is not None else ""),
+        ("articleId", record.get("articleId")),
+    ]
+    return _safe(" | ".join("%s: %s" % (label, value) for label, value in fields if value), 1200)
+
+
+def _scan_publicaciones_procesales(watch: dict[str, Any], original_url: str) -> dict[str, Any]:
+    query_url = _publicaciones_query_url(watch)
+    payload_base = {
+        "micrositio_url": original_url,
+        "fuente_url": PUBLICACIONES_PROCESALES_URL,
+        "url_consultada": query_url,
+        "portal": SOURCE_PUBLICACIONES,
+        "scope": "primera_pagina",
+        "truncated": True,
+        "full_history": False,
+        "resultado_retirado_verificado": False,
+        "links_complete": False,
+        "captcha_requerido": False,
+    }
+    try:
+        respuesta = _requests.get(
+            query_url,
+            headers={"User-Agent": "DerechosOn-DependienteJudicial/2.0", "Accept": "text/html,application/xhtml+xml"},
+            timeout=max(5, min(30, int(os.environ.get("DJ_MICROSITIO_TIMEOUT") or 15))),
+            allow_redirects=True,
+        )
+    except _requests.Timeout:
+        return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "Publicaciones Procesales agotó el tiempo de espera."}
+    except _requests.RequestException:
+        return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "No se pudo conectar con Publicaciones Procesales."}
+
+    if respuesta.status_code != 200:
+        return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "Publicaciones Procesales respondió HTTP %s." % respuesta.status_code}
+    final_url = respuesta.url or query_url
+    if not _micrositio_valido(final_url):
+        return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "Redirección no permitida fuera de Rama Judicial."}
+    content_type = (respuesta.headers.get("Content-Type") or "").lower()
+    if content_type and not any(k in content_type for k in ("html", "text", "xhtml")):
+        return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "Publicaciones Procesales no devolvió HTML."}
+    raw_bytes = respuesta.content[:MAX_MICROSITE_BYTES]
+    encoding = respuesta.encoding or "utf-8"
+    try:
+        raw_html = raw_bytes.decode(encoding, errors="replace")
+    except (LookupError, UnicodeDecodeError):
+        raw_html = raw_bytes.decode("utf-8", errors="replace")
+
+    records = _extract_publicaciones(raw_html, final_url)
+    id_despacho = _publicaciones_id_despacho(watch)
+    relevant, match, match_type = _publicaciones_relevant(records, watch, id_despacho)
+    relevant = _publicaciones_enrich_details(relevant)
+    snippets = [_publicaciones_snippet(record) for record in relevant[:MAX_SNIPPETS]]
+    links = [{"url": record["detalle_url"], "text": record.get("titulo") or "Ver detalle", "label": _safe(record.get("despacho") or record.get("tipo_publicacion"), 180), "articleId": record.get("articleId") or ""} for record in relevant[:MAX_LINKS]]
+    for record in relevant:
+        for document in record.get("documentos") or []:
+            if not isinstance(document, dict) or not document.get("url"):
+                continue
+            links.append({"url": document["url"], "text": document.get("nombre") or "Documento público", "label": document.get("fecha_incorporacion") or "Documento", "tipo": "documento", "articleId": record.get("articleId") or ""})
+    links = links[:MAX_LINKS]
+    content_hash = _hash({"records": relevant, "match_type": match_type}) if relevant else ""
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", raw_html, re.I | re.S)
+    total_records = len(records)
+    payload_base["truncated"] = total_records >= MAX_PUBLICACIONES_PAGE or bool(re.search(r">\s*Siguiente\s*<", raw_html, re.I))
+    if match:
+        if match_type == "proceso":
+            mensaje = "Coincidencia verificada en Publicaciones Procesales en la primera página; no confirma revisión de páginas no revisadas."
+        elif match_type == "despacho":
+            mensaje = "Publicaciones del despacho en la primera página; no se afirma que correspondan a un proceso no verificado."
+        else:
+            mensaje = "Publicaciones Procesales consultado; se vigilan publicaciones de la primera página sin proceso/despacho para acotar."
+    else:
+        mensaje = "Publicaciones Procesales respondió sin coincidencia verificada en la primera página; no confirma ausencia en otras páginas/fuentes."
+    return {
+        **payload_base,
+        "ok": True,
+        "estado": "coincidencia" if match else "sin_coincidencia",
+        "match": match,
+        "match_type": match_type,
+        "content_hash": content_hash,
+        "snippets": snippets,
+        "links": links,
+        "records": relevant,
+        "records_checked": records,
+        "records_checked_count": total_records,
+        "records_matched_count": len(relevant),
+        "mensaje": mensaje,
+        "page_title": _clean_html(title_match.group(1)) if title_match else "",
+        "url_consultada": final_url,
+        "query_url": query_url,
+        "idDespacho": id_despacho,
+        "idDepto": "", "idMuni": "", "idEntidad": "", "idEspecialidad": "", "fechaInicio": "", "fechaFin": "", "verTotales": False,
+        "campos_verificados": ["titulo", "tipo_publicacion", "departamento", "municipio", "entidad", "especialidad", "despacho", "despacho_id", "despacho_nombre", "fecha_publicacion", "articleId", "detalle_url", "fecha_estado_electronico", "id_carpeta", "documentos", "fecha_incorporacion"],
+        "campos_no_disponibles": ["sujetosProcesales", "fechaProceso", "fechaUltimaActuacion", "idProceso", "idConexion", "llaveProceso", "numeroRadicacion"],
+    }
+
+
 def _scan_micrositio(watch: dict[str, Any]) -> dict[str, Any]:
     url = _safe(watch.get("micrositio"), 800)
     payload_base = {"micrositio_url": url, "fuente_url": url}
@@ -532,6 +939,12 @@ def _scan_micrositio(watch: dict[str, Any]) -> dict[str, Any]:
         return {**payload_base, "ok": True, "estado": "no_configurado", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "No se indicó micrositio oficial del juzgado."}
     if not _micrositio_valido(url):
         return {**payload_base, "ok": False, "estado": "error", "match": False, "content_hash": "", "snippets": [], "links": [], "mensaje": "URL no permitida. Solo HTTPS *.ramajudicial.gov.co."}
+
+    # Publicaciones Procesales tiene resultados renderizados por servidor pero
+    # no es una página estática genérica: se consulta su `action=busqueda`
+    # oficial y se extraen sólo resultados `tramites`, no chrome/menús ni PDFs.
+    if _publicaciones_url_valida(url):
+        return _scan_publicaciones_procesales(watch, url)
 
     try:
         respuesta = _requests.get(
@@ -701,7 +1114,7 @@ def _scan_fuente(watch: dict[str, Any], fuente: str, fecha: str) -> None:
 
     if current.get("match") and not previo.get("match"):
         _alerta(watch, fecha, fuente, "nueva_coincidencia", "%s · nueva coincidencia en micrositio" % label, current.get("mensaje") or "Apareció contenido para el proceso.", "alta", current.get("url_consultada") or fuente_url, current)
-    if previo.get("match") and not current.get("match"):
+    if previo.get("match") and not current.get("match") and current.get("resultado_retirado_verificado", True):
         _alerta(watch, fecha, fuente, "resultado_retirado", "%s · coincidencia retirada del micrositio" % label, "El contenido relevante ya no aparece; verificar publicación original.", "alta", current.get("url_consultada") or fuente_url, current)
 
     prev_links = {l.get("url") for l in (previo.get("links") or []) if isinstance(l, dict)}
@@ -710,7 +1123,7 @@ def _scan_fuente(watch: dict[str, Any], fuente: str, fecha: str) -> None:
     retirados = sorted(prev_links - curr_links)
     if nuevos:
         _alerta(watch, fecha, fuente, "enlaces_nuevos", "%s · nuevos enlaces judiciales" % label, "\n".join(nuevos[:12]), "media", current.get("url_consultada") or fuente_url, {"nuevos": nuevos})
-    if retirados:
+    if retirados and current.get("links_complete", True):
         _alerta(watch, fecha, fuente, "enlaces_retirados", "%s · enlaces retirados" % label, "\n".join(retirados[:12]), "baja", current.get("url_consultada") or fuente_url, {"retirados": retirados})
     if current.get("content_hash") and previo.get("content_hash") and current.get("content_hash") != previo.get("content_hash"):
         _alerta(watch, fecha, fuente, "contenido_cambiado", "%s · contenido del micrositio modificado" % label, "El contenido publicado cambió. Revisar snippets y enlaces; no se infiere el tipo jurídico del cambio.", "media", current.get("url_consultada") or fuente_url, {"snippets": current.get("snippets") or []})
@@ -769,6 +1182,7 @@ def construir_reporte(owner_tipo: str, owner_id: int, fecha: str | None = None, 
             "Corte diario con snapshot persistente por vigilancia y fuente; cambios contra el último corte disponible.",
             "Rama Judicial pública; no se consultan procesos privados ni se infieren actuaciones sin respuesta verificada.",
             SIUGJ_METODOLOGIA,
+            PUBLICACIONES_METODOLOGIA,
             "Micrositios HTTPS oficiales *.ramajudicial.gov.co; HTML público, matching, hash, snippets y enlaces relevantes.",
             "Fuente con error, no configurada, sin datos, sin coincidencia, cambio confirmado y retiro son estados distintos.",
             "Una alerta indica cambio observado; no constituye análisis jurídico, confirmación procesal ni sustitución de expediente oficial.",

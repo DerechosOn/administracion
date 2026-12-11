@@ -1,9 +1,9 @@
 <div class="dj-page" id="dependiente-judicial-2">
   <header class="dj-hero">
     <div>
-      <span class="dj-kicker">Rama Judicial · micrositios · cambios</span>
+      <span class="dj-kicker">Rama Judicial · Publicaciones Procesales · SIUGJ · micrositios · cambios</span>
       <h1>Dependiente Judicial 2.0</h1>
-      <p class="dj-sub">Vigilancia diaria de procesos indicados. Cruce con API pública de <b>Rama Judicial</b>, <b>micrositios oficiales</b>, expedientes/actuaciones locales y alertas de cambio. Informe diario imprimible y descargable.</p>
+      <p class="dj-sub">Vigilancia diaria de procesos indicados. Cruce con API pública de <b>Rama Judicial</b>, <b>Publicaciones Procesales</b>, <b>micrositios oficiales</b>, expedientes/actuaciones locales y alertas de cambio. Informe diario imprimible y descargable.</p>
     </div>
     <div class="dj-hero-actions">
       <a class="btn btn-outline btn-sm" href="{{ url_for(informe, fecha=fecha) }}" target="_blank" rel="noopener">Abrir informe diario</a>
@@ -22,7 +22,7 @@
 
   <section class="dj-panel dj-add">
     <div class="dj-panel-head">
-      <div><h2>Procesos que se deben vigilar</h2><p>Uno por línea o campos individuales. Radicado de 23 dígitos, nombre/razón social, proceso local, micrositio o lista. El sistema consulta solo fuentes públicas; no accede a expedientes privados ni exige login.</p></div>
+      <div><h2>Procesos que se deben vigilar</h2><p>Uno por línea o campos individuales. Radicado de 23 dígitos, nombre/razón social, proceso local, micrositio, Publicaciones Procesales o lista. El sistema consulta solo fuentes públicas; no accede a expedientes privados ni exige login.</p></div>
       <span class="dj-badge">Cron diario</span>
     </div>
 
@@ -31,7 +31,7 @@
       <input type="hidden" name="fecha" value="{{ fecha }}">
       <div class="dj-form-grid">
         <label class="dj-wide">Procesos a vigilar <small>Radicados, nombres, URLs oficiales. Una línea por proceso.</small>
-          <textarea name="procesos" rows="5" placeholder="68001400500120260022000&#10;Juan Pérez Pérez&#10;https://juzgado...ramajudicial.gov.co/..."></textarea>
+          <textarea name="procesos" rows="5" placeholder="68001400500120260022000&#10;Juan Pérez Pérez&#10;https://juzgado...ramajudicial.gov.co/...&#10;https://publicacionesprocesales.ramajudicial.gov.co/"></textarea>
         </label>
         <label>Radicado
           <input name="radicado" placeholder="23 dígitos" maxlength="40">
@@ -50,8 +50,8 @@
             {% endfor %}
           </select>
         </label>
-        <label class="dj-wide">Micrositio del juzgado / publicaciones procesales <small>HTTPS oficial `*.ramajudicial.gov.co`. Si no hay micrositio, queda `no configurado`; no se inventa URL.</small>
-          <input type="url" name="micrositio" placeholder="https://...ramajudicial.gov.co/..." maxlength="800">
+        <label class="dj-wide">Micrositio del juzgado / publicaciones procesales <small>HTTPS oficial `*.ramajudicial.gov.co`. Incluye `https://publicacionesprocesales.ramajudicial.gov.co/`; Publicaciones Procesales consulta su primera página oficial. Si no hay micrositio, queda `no configurado`; no se inventa URL.</small>
+          <input type="url" name="micrositio" placeholder="https://publicacionesprocesales.ramajudicial.gov.co/" maxlength="800">
         </label>
       </div>
       <div class="dj-actions"><button class="btn btn-navy" type="submit">Agregar vigilancia(s)</button></div>
@@ -76,6 +76,27 @@
       <p><b>Criterios publicados por SIUGJ:</b> nombre completo <b>exacto</b>, documento de identidad o CUP; mínimo 8 caracteres; documento y CUP se buscan por prefijo. El radicado de 23 dígitos sigue consultándose por el canal Rama Judicial de esta herramienta.</p>
       <p><b>Verificación requerida:</b> SIUGJ puede exigir <b>reCAPTCHA</b> y otros controles oficiales. No se automatiza ni se intenta eludir CAPTCHA, login, expedientes privados ni restricciones. Una página disponible no confirma coincidencia.</p>
       <p><b>Revisión profesional:</b> confirmar identidad/radicado, juzgado, actuaciones y publicaciones en la fuente oficial. Sin respuesta verificada, no se afirma `sin datos`, `sin coincidencia`, `sin cambios` ni absencia de registro.</p>
+    </div>
+  </section>
+
+  <section class="dj-panel dj-sources" aria-labelledby="dj-publicaciones-title">
+    <div class="dj-panel-head">
+      <div>
+        <h2 id="dj-publicaciones-title">Fuente oficial automática · Publicaciones Procesales</h2>
+        <p>Publicaciones judiciales publicadas de todos los despachos. Fuente pública de la Rama Judicial; procesos publicados desde el <b>14 de mayo de 2024</b>. Consulta histórica anterior al 10 de mayo disponible separadamente.</p>
+      </div>
+      <span class="dj-badge">Consulta pública</span>
+    </div>
+    <a class="dj-source-link"
+       href="{{ publicaciones_procesales_url or 'https://publicacionesprocesales.ramajudicial.gov.co/' }}"
+       target="_blank" rel="noopener noreferrer">
+      Abrir Publicaciones Procesales
+      <small>https://publicacionesprocesales.ramajudicial.gov.co/</small>
+    </a>
+    <div class="dj-source-notes">
+      <p><b>Filtros oficiales:</b> Departamento, municipio, entidad, especialidad, despacho, fecha inicio/fin, ver totales. En <b>Dependiente Judicial 2.0</b>, pegar esta URL en <b>Micrositio</b>. <code>idDespacho</code> se usa si puede verificarse desde un radicado de 23 dígitos o indicarse explícitamente.</p>
+      <p><b>Datos que se conservan:</b> título; tipo; departamento; municipio; entidad; especialidad; <b>Despacho + idDespacho</b>; fecha de publicación; <code>articleId</code>; enlace detalle. Fecha de estado electrónico, <code>ID Carpeta</code>, documentos y fecha incorporación se conservan cuando aparecen en detalle público; no se inventan <code>sujetosProcesales</code>, <code>fechaProceso</code>, <code>fechaUltimaActuacion</code>, <code>idProceso</code> ni <code>idConexion</code>.</p>
+      <p><b>Alcance honesto:</b> no hay búsqueda verificada por nombre/radicado. El conector revisa la <b>primera página</b>; no afirma ausencia, retiro o cambio en páginas no revisadas. No se elude CAPTCHA/login, no se consulta información privada y no se scrapean PDFs protegidos. Sin coincidencia, sin datos, no configurado, error y cambio son distintos.</p>
     </div>
   </section>
 
