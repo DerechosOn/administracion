@@ -109,3 +109,112 @@ def buscar(termino, limite=12):
             if len(leads) >= limite:
                 return leads
     return leads
+
+
+def consultar_radicado_resultado(radicado, limite=50, solo_activos=False, pagina=1):
+    """Consulta pública `NumeroRadicacion` devolviendo estado + procesos.
+
+    No infiere ausencia cuando hay error/HTTP no disponible. `radicado` puede
+    traer espacios/puntos; se envían sus 23 dígitos al API oficial.
+    """
+    numero_limpio = re.sub(r"\D", "", radicado or "")
+    if not numero_limpio:
+        return {"ok": False, "procesos": [], "mensaje": "Radicado vacío.", "numero": ""}
+    params = {
+        "numero": numero_limpio,
+        "SoloActivos": "true" if solo_activos else "false",
+        "pagina": str(max(1, int(pagina or 1))),
+    }
+    respuesta = None
+    ultimo_error = ""
+    for intento in range(INTENTOS):
+        try:
+            respuesta = _SESION.get(API_V2 + "/Procesos/Consulta/NumeroRadicacion",
+                                    params=params, timeout=TIEMPO)
+            if respuesta.status_code == 200:
+                try:
+                    data = respuesta.json()
+                except Exception:
+                    return {"ok": False, "procesos": [], "mensaje": "Respuesta no JSON de la Rama Judicial.", "numero": numero_limpio}
+                if isinstance(data, list):
+                    procesos = data
+                elif isinstance(data, dict):
+                    procesos = data.get("procesos") or []
+                    if not procesos and data.get("StatusCode"):
+                        return {
+                            "ok": False,
+                            "procesos": [],
+                            "mensaje": data.get("Message") or data.get("mensaje") or "Rama Judicial no pudo completar la consulta.",
+                            "numero": numero_limpio,
+                        }
+                else:
+                    procesos = []
+                if not isinstance(procesos, list):
+                    procesos = []
+                procesos = [p for p in procesos if isinstance(p, dict) and not p.get("esPrivado")]
+                return {
+                    "ok": True,
+                    "procesos": procesos[:max(1, int(limite or 50))],
+                    "mensaje": "" if procesos else "No se encontraron procesos públicos para el radicado.",
+                    "numero": numero_limpio,
+                }
+            ultimo_error = "HTTP %s" % respuesta.status_code
+            try:
+                data = respuesta.json()
+                if isinstance(data, dict) and data.get("Message"):
+                    return {"ok": False, "procesos": [], "mensaje": data["Message"], "numero": numero_limpio}
+            except Exception:
+                pass
+        except Exception as exc:
+            ultimo_error = type(exc).__name__
+        if intento < INTENTOS - 1:
+            time.sleep(1.0 + intento)
+    return {"ok": False, "procesos": [], "mensaje": "No se pudo consultar la Rama Judicial (%s)." % (ultimo_error or "sin respuesta"), "numero": numero_limpio}
+
+
+def consultar_nombre_resultado(termino, limite=50, solo_activos=False, pagina=1):
+    """Consulta `NombreRazonSocial` con estado separado de error y vacío."""
+    termino_limpio = (termino or "").strip()
+    if not termino_limpio:
+        return {"ok": False, "procesos": [], "mensaje": "Nombre vacío."}
+    params = {
+        "nombre": termino_limpio,
+        "tipoPersona": "1",
+        "SoloActivos": "true" if solo_activos else "false",
+        "codificacionDespacho": "",
+        "pagina": str(max(1, int(pagina or 1))),
+    }
+    ultimo_error = ""
+    for intento in range(INTENTOS):
+        try:
+            respuesta = _SESION.get(API_V2 + "/Procesos/Consulta/NombreRazonSocial",
+                                    params=params, timeout=TIEMPO)
+            if respuesta.status_code == 200:
+                try:
+                    data = respuesta.json()
+                except Exception:
+                    return {"ok": False, "procesos": [], "mensaje": "Respuesta no JSON de la Rama Judicial."}
+                procesos = data.get("procesos") if isinstance(data, dict) else []
+                if isinstance(data, dict) and data.get("StatusCode") and not procesos:
+                    return {"ok": False, "procesos": [], "mensaje": data.get("Message") or data.get("mensaje") or "Rama Judicial no pudo completar la consulta."}
+                if not isinstance(procesos, list):
+                    procesos = []
+                procesos = [p for p in procesos if isinstance(p, dict) and not p.get("esPrivado")]
+                return {"ok": True, "procesos": procesos[:max(1, int(limite or 50))], "mensaje": "" if procesos else "No se encontraron procesos públicos para el nombre."}
+            ultimo_error = "HTTP %s" % respuesta.status_code
+            try:
+                data = respuesta.json()
+                if isinstance(data, dict) and data.get("Message"):
+                    return {"ok": False, "procesos": [], "mensaje": data["Message"]}
+            except Exception:
+                pass
+        except Exception as exc:
+            ultimo_error = type(exc).__name__
+        if intento < INTENTOS - 1:
+            time.sleep(1.0 + intento)
+    return {"ok": False, "procesos": [], "mensaje": "No se pudo consultar la Rama Judicial (%s)." % (ultimo_error or "sin respuesta")}
+
+
+def consultar_radicado(radicado, limite=50, solo_activos=False):
+    """Compatibilidad: lista de procesos públicos; error y vacío se conservan separados arriba."""
+    return consultar_radicado_resultado(radicado, limite=limite, solo_activos=solo_activos)["procesos"]

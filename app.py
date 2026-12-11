@@ -52,6 +52,7 @@ import proyectos_core
 import respaldo_core
 import motor_cruces_personas
 import analitica_bogota
+import dependiente_judicial
 try:
     from agentes import agente_jarvis
 except Exception:
@@ -5388,6 +5389,177 @@ def admin_agente_plantilla():
                              "attachment; filename=plantilla_resultados_ccb.csv"})
 
 
+# ---------------- Dependiente Judicial 2.0 · abogado + administración
+DJ_TITLE = "Dependiente Judicial 2.0"
+
+
+def _dj_fecha(value):
+    value = (value or "").strip()
+    if not value:
+        return dependiente_judicial._today()
+    try:
+        return datetime.strptime(value[:10], "%Y-%m-%d").date().isoformat()
+    except (TypeError, ValueError):
+        return dependiente_judicial._today()
+
+
+def _dj_procesos_locales(persona, usuario, abogado):
+    if persona == "admin":
+        return db.consultar(
+            "SELECT p.id,p.titulo,p.despacho,p.estado,p.tipo,u.nombre AS cliente FROM procesos p LEFT JOIN usuarios u ON u.id=p.cliente_id ORDER BY p.fecha_actualizacion DESC LIMIT 200"
+        )
+    return db.procesos_de_abogado(abogado["id"])
+
+
+def _dj_render(persona, fecha=None, mensaje_error=None):
+    dependiente_judicial.iniciar()
+    usuario = g.usuario
+    abogado = g.abogado if persona == "abogado" else None
+    owner_tipo = "abogado" if persona == "abogado" else "admin"
+    owner_id = int((abogado or usuario).get("id") or 0)
+    fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
+    reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
+    vigilancias = dependiente_judicial.vigilancias(owner_tipo, owner_id, incluir_inactivas=True, admin_todas=False)
+    return render_template(
+        "dependiente_judicial.html",
+        usuario=usuario,
+        abogado=abogado,
+        persona=persona,
+        titulo=DJ_TITLE,
+        reporte=reporte,
+        vigilancias=vigilancias,
+        procesos_locales=_dj_procesos_locales(persona, usuario, abogado or {}),
+        historial=dependiente_judicial.reportes(owner_tipo, owner_id, limite=30),
+        fecha=fecha,
+        error=mensaje_error,
+        micrositio_ejemplo="https://...ramajudicial.gov.co/...",
+        fuentes=list(dependiente_judicial.SOURCES),
+    )
+
+
+def _dj_post(persona, destino):
+    usuario = g.usuario
+    abogado = g.abogado if persona == "abogado" else None
+    owner_tipo = "abogado" if persona == "abogado" else "admin"
+    owner_id = int((abogado or usuario).get("id") or 0)
+    accion = request.form.get("accion", "agregar").strip()
+    fecha = _dj_fecha(request.form.get("fecha", ""))
+
+    if accion == "agregar":
+        procesos_texto = request.form.get("procesos", "").strip()
+        nombre = request.form.get("nombre", "").strip()
+        radicado = request.form.get("radicado", "").strip()
+        micrositio = request.form.get("micrositio", "").strip()
+        despacho = request.form.get("despacho", "").strip()
+        proceso_id = request.form.get("proceso_id", "").strip()
+        try:
+            creados = fallidos = 0
+            if procesos_texto:
+                creados, fallidos = dependiente_judicial.crear_vigilancias_desde_texto(
+                    owner_tipo, owner_id, procesos_texto, micrositio=micrositio, nombre_base=nombre, despacho=despacho
+                )
+            if radicado or nombre or micrositio or proceso_id:
+                dependiente_judicial.crear_vigilancia(owner_tipo, owner_id, {
+                    "nombre": nombre,
+                    "radicado": radicado,
+                    "micrositio": micrositio,
+                    "despacho": despacho,
+                    "proceso_id": proceso_id or None,
+                })
+                creados += 1
+            if not creados and not fallidos:
+                raise ValueError("Indica uno o más procesos: radicado, nombre, proceso local, micrositio o lista.")
+            flash("Dependiente Judicial 2.0: %d vigilancia(s) agregada(s); %d no válida(s)." % (creados, fallidos), "exito" if creados else "error")
+        except ValueError as exc:
+            flash(str(exc), "error")
+    elif accion == "ejecutar":
+        resultados = dependiente_judicial.ejecutar_diario(fecha=fecha, owner_tipo=owner_tipo, owner_id=owner_id, admin_todas=False)
+        total_alertas = sum((r or {}).get("total_alertas", 0) for r in resultados)
+        flash("Informe diario actualizado: %d alerta(s) en %d informe(s)." % (total_alertas, len(resultados)), "exito")
+    elif accion == "pausar":
+        wid = int(request.form.get("watch_id", "0") or 0)
+        if wid:
+            dependiente_judicial.pausar_vigilancia(wid, owner_tipo, owner_id, admin=False)
+            flash("Vigilancia pausada.", "exito")
+    elif accion == "reanudar":
+        wid = int(request.form.get("watch_id", "0") or 0)
+        if wid:
+            db.ejecutar(
+                "UPDATE dependiente_judicial_vigilancias SET activo=1,actualizado_el=? WHERE id=? AND owner_tipo=? AND owner_id=?",
+                (dependiente_judicial._stamp(), wid, owner_tipo, owner_id),
+            )
+            flash("Vigilancia reanudada.", "exito")
+    elif accion == "eliminar":
+        wid = int(request.form.get("watch_id", "0") or 0)
+        if wid:
+            dependiente_judicial.eliminar_vigilancia(wid, owner_tipo, owner_id, admin=False)
+            flash("Vigilancia eliminada. No se borró el proceso judicial externo.", "exito")
+    return redirect(url_for(destino, fecha=fecha))
+
+
+def _dj_reporte(persona, fecha=None):
+    dependiente_judicial.iniciar()
+    usuario = g.usuario
+    abogado = g.abogado if persona == "abogado" else None
+    owner_tipo = "abogado" if persona == "abogado" else "admin"
+    owner_id = int((abogado or usuario).get("id") or 0)
+    fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
+    reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
+    return render_template("dependiente_judicial_informe.html", usuario=usuario, abogado=abogado, persona=persona, reporte=reporte, titulo=DJ_TITLE, fecha=fecha)
+
+
+def _dj_csv(persona, fecha=None):
+    usuario = g.usuario
+    abogado = g.abogado if persona == "abogado" else None
+    owner_tipo = "abogado" if persona == "abogado" else "admin"
+    owner_id = int((abogado or usuario).get("id") or 0)
+    fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
+    reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
+    payload = dependiente_judicial.reporte_csv(reporte)
+    filename = "dependiente-judicial-2.0-%s.csv" % fecha
+    return Response(payload, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=%s" % filename})
+
+
+@app.route("/abogado/dependiente-judicial-2", methods=["GET", "POST"])
+@requiere_abogado
+def abogado_dependiente_judicial():
+    if request.method == "POST":
+        return _dj_post("abogado", "abogado_dependiente_judicial")
+    return _dj_render("abogado", request.args.get("fecha", ""), request.args.get("error", ""))
+
+
+@app.route("/abogado/dependiente-judicial-2/informe")
+@requiere_abogado
+def abogado_dependiente_judicial_informe():
+    return _dj_reporte("abogado", request.args.get("fecha", ""))
+
+
+@app.route("/abogado/dependiente-judicial-2/descargar.csv")
+@requiere_abogado
+def abogado_dependiente_judicial_csv():
+    return _dj_csv("abogado", request.args.get("fecha", ""))
+
+
+@app.route("/admin/dependiente-judicial-2", methods=["GET", "POST"])
+@requiere_admin
+def admin_dependiente_judicial():
+    if request.method == "POST":
+        return _dj_post("admin", "admin_dependiente_judicial")
+    return _dj_render("admin", request.args.get("fecha", ""), request.args.get("error", ""))
+
+
+@app.route("/admin/dependiente-judicial-2/informe")
+@requiere_admin
+def admin_dependiente_judicial_informe():
+    return _dj_reporte("admin", request.args.get("fecha", ""))
+
+
+@app.route("/admin/dependiente-judicial-2/descargar.csv")
+@requiere_admin
+def admin_dependiente_judicial_csv():
+    return _dj_csv("admin", request.args.get("fecha", ""))
+
+
 # ------- agente comercial: motor automático de búsqueda de empresas colombianas
 # Consulta fuentes de datos abiertos (datos.gov.co) y cruza resultados por NIT.
 MOTOR_DATASETS = [
@@ -9945,6 +10117,10 @@ def sitemap_xml():
 
 # Actualización mensual de la analítica oficial de Bogotá (no bloquea el arranque).
 analitica_bogota.iniciar_actualizacion_mensual()
+
+# Dependiente Judicial 2.0 · informe diario + alertas (Rama Judicial y micrositios).
+dependiente_judicial.iniciar()
+dependiente_judicial.iniciar_diario()
 
 
 if __name__ == "__main__":

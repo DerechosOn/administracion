@@ -25,6 +25,9 @@
   'abogado_proyecto_tarea': 'Tarea',
   'abogado_procesos': 'Procesos',
   'abogado_proceso': 'Proceso',
+  'abogado_dependiente_judicial': 'Dependiente Judicial 2.0',
+  'abogado_dependiente_judicial_informe': 'Informe diario',
+  'abogado_dependiente_judicial_csv': 'CSV',
   'abogado_archivos': 'Archivos',
   'abogado_correo': 'Correo',
   'abogado_correo_config': 'Configuración',
@@ -76,6 +79,9 @@
         <div class="ix-group-links">
           <a class="ix-link {{ 'activo' if request.endpoint in ['abogado_procesos','abogado_proceso'] }}" href="{{ url_for('abogado_procesos') }}" data-ix-text="procesos judiciales casos">
             <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Procesos</span>
+          </a>
+          <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('abogado_dependiente_judicial') }}" href="{{ url_for('abogado_dependiente_judicial') }}" data-ix-text="dependiente judicial 2.0 rama judicial micrositios alertas informe diario vigilancia procesos">
+            <svg class="ix-ico"><use href="#i-bell"></use></svg><span>Dependiente Judicial 2.0</span>
           </a>
           <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('abogado_proyecto') }}" href="{{ url_for('abogado_proyectos') }}" data-ix-text="proyectos tareas equipo">
             <svg class="ix-ico"><use href="#i-check"></use></svg><span>Proyectos</span>

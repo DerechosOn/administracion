@@ -1,0 +1,145 @@
+<div class="dj-page" id="dependiente-judicial-2">
+  <header class="dj-hero">
+    <div>
+      <span class="dj-kicker">Rama Judicial · micrositios · cambios</span>
+      <h1>Dependiente Judicial 2.0</h1>
+      <p class="dj-sub">Vigilancia diaria de procesos indicados. Cruce con API pública de <b>Rama Judicial</b>, <b>micrositios oficiales</b>, expedientes/actuaciones locales y alertas de cambio. Informe diario imprimible y descargable.</p>
+    </div>
+    <div class="dj-hero-actions">
+      <a class="btn btn-outline btn-sm" href="{{ url_for(informe, fecha=fecha) }}" target="_blank" rel="noopener">Abrir informe diario</a>
+      <a class="btn btn-navy btn-sm" href="{{ url_for(descarga, fecha=fecha) }}">Descargar CSV</a>
+    </div>
+  </header>
+
+  {% if error %}<div class="alert error dj-alert">{{ error }}</div>{% endif %}
+
+  <div class="dj-kpis">
+    <article><span>Procesos vigilados</span><strong>{{ reporte.procesos_vigilados or 0 }}</strong><small>activos e inactivos en tu alcance</small></article>
+    <article class="dj-kpi-high"><span>Alertas totales</span><strong>{{ reporte.total_alertas or 0 }}</strong><small>corte {{ fecha }}</small></article>
+    <article><span>Prioridad alta</span><strong>{{ reporte.alertas_alta or 0 }}</strong><small>cambios judiciales relevantes</small></article>
+    <article><span>Fuentes con error</span><strong>{{ reporte.fuentes_con_error or 0 }}</strong><small>no equivalen a ausencia</small></article>
+  </div>
+
+  <section class="dj-panel dj-add">
+    <div class="dj-panel-head">
+      <div><h2>Procesos que se deben vigilar</h2><p>Uno por línea o campos individuales. Radicado de 23 dígitos, nombre/razón social, proceso local, micrositio o lista. El sistema consulta solo fuentes públicas; no accede a expedientes privados ni exige login.</p></div>
+      <span class="dj-badge">Cron diario</span>
+    </div>
+
+    <form method="post" action="{{ url_for(destino) }}" class="dj-form">
+      <input type="hidden" name="accion" value="agregar">
+      <input type="hidden" name="fecha" value="{{ fecha }}">
+      <div class="dj-form-grid">
+        <label class="dj-wide">Procesos a vigilar <small>Radicados, nombres, URLs oficiales. Una línea por proceso.</small>
+          <textarea name="procesos" rows="5" placeholder="68001400500120260022000&#10;Juan Pérez Pérez&#10;https://juzgado...ramajudicial.gov.co/..."></textarea>
+        </label>
+        <label>Radicado
+          <input name="radicado" placeholder="23 dígitos" maxlength="40">
+        </label>
+        <label>Nombre / proceso
+          <input name="nombre" placeholder="Nombre de la parte o asunto" maxlength="240">
+        </label>
+        <label>Despacho / juzgado
+          <input name="despacho" placeholder="Juzgado, ciudad, especialidad" maxlength="300">
+        </label>
+        <label>Proceso local
+          <select name="proceso_id">
+            <option value="">— Sin proceso local —</option>
+            {% for p in procesos_locales %}
+              <option value="{{ p.id }}">#{{ p.id }} · {{ p.titulo }}{% if p.despacho %} · {{ p.despacho }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="dj-wide">Micrositio del juzgado / publicaciones procesales <small>HTTPS oficial `*.ramajudicial.gov.co`. Si no hay micrositio, queda `no configurado`; no se inventa URL.</small>
+          <input type="url" name="micrositio" placeholder="https://...ramajudicial.gov.co/..." maxlength="800">
+        </label>
+      </div>
+      <div class="dj-actions"><button class="btn btn-navy" type="submit">Agregar vigilancia(s)</button></div>
+    </form>
+  </section>
+
+  <section class="dj-panel">
+    <div class="dj-panel-head">
+      <div><h2>Informe diario + alertas en cambios</h2><p>Snapshot vs último corte. Nueva actuación, cambio de fecha/despacho/sujetos, proceso nuevo, contenido modificado, enlaces nuevos/retirados, resultado retirado, sin coincidencia, no configurado, sin datos y error se reportan por separado.</p></div>
+      <div class="dj-fecha-forms">
+        <form method="get" action="{{ url_for(destino) }}"><input type="date" name="fecha" value="{{ fecha }}"><button class="btn btn-sm btn-outline" type="submit">Ver corte</button></form>
+        <form method="post" action="{{ url_for(destino) }}"><input type="hidden" name="accion" value="ejecutar"><input type="hidden" name="fecha" value="{{ fecha }}"><button class="btn btn-sm btn-navy" type="submit">Ejecutar ahora</button></form>
+      </div>
+    </div>
+
+    <div class="dj-alert-tools">
+      <a href="{{ url_for(informe, fecha=fecha) }}" class="btn btn-sm btn-outline">Ver / imprimir PDF</a>
+      <a href="{{ url_for(descarga, fecha=fecha) }}" class="btn btn-sm btn-outline">Descargar alertas CSV</a>
+      <span>Automático diario · conserva historial · `DJ_HORA_REPORTE` · `DJ_CHECK_SECONDS`</span>
+    </div>
+
+    {% if reporte.alertas %}
+      <div class="dj-alert-list">
+        {% for a in reporte.alertas %}
+          <article class="dj-alerta dj-sev-{{ a.severidad or 'media' }}" id="dj-alerta-{{ a.id }}">
+            <div class="dj-alerta-top">
+              <span class="dj-sev">{{ a.severidad or 'media' }}</span>
+              <span class="dj-tipo">{{ a.tipo or 'cambio' }}</span>
+              <span class="dj-fuente">{{ a.fuente or 'fuente' }}</span>
+              <time>{{ (a.fecha_detectada or '')[:19] }}</time>
+            </div>
+            <h3>{{ a.titulo }}</h3>
+            <p class="dj-detalle">{{ a.detalle or 'Sin detalle adicional.' }}</p>
+            <div class="dj-alerta-meta">
+              {% if a.vigilancia %}<span><b>Proceso:</b> {{ a.vigilancia }}</span>{% endif %}
+              {% if a.radicado %}<span><b>Radicado:</b> {{ a.radicado }}</span>{% endif %}
+              {% if a.vigilancia_despacho %}<span><b>Despacho:</b> {{ a.vigilancia_despacho }}</span>{% endif %}
+              {% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">Abrir fuente</a>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="dj-empty"><b>Sin alertas registradas para este corte.</b><br>No confirma ausencia de actividad si una fuente está no configurada, sin datos o con error. Ejecuta el informe o revisa el estado por vigilancia.</div>
+    {% endif %}
+  </section>
+
+  <section class="dj-panel">
+    <div class="dj-panel-head"><div><h2>Vigilancias</h2><p>Pausar no borra snapshots ni alertas. Eliminar solo quita la vigilancia; no borra procesos externos.</p></div><span class="dj-badge">{{ vigilancias|length }}</span></div>
+    {% if vigilancias %}
+      <div class="dj-table-wrap"><table class="dj-table">
+        <thead><tr><th>Proceso</th><th>Radicado</th><th>Despacho</th><th>Rama</th><th>Micrositio</th><th>Proceso local</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          {% for v in vigilancias %}
+          <tr class="{{ 'inactiva' if not v.activo }}">
+            <td><b>{{ v.nombre or v.radicado or v.micrositio or 'Vigilancia #' ~ v.id }}</b>{% if v.notas %}<small>{{ v.notas }}</small>{% endif %}</td>
+            <td>{{ v.radicado or '—' }}</td>
+            <td>{{ v.despacho or v.proceso_despacho or '—' }}</td>
+            <td>{{ 'Nombre' if v.nombre and not v.radicado else ('Radicado' if v.radicado else 'Micrositio') }}</td>
+            <td>{% if v.micrositio %}<a href="{{ v.micrositio }}" target="_blank" rel="noopener">Micrositio</a>{% else %}No indicado{% endif %}</td>
+            <td>{% if v.proceso_id %}#{{ v.proceso_id }} {{ v.proceso_titulo or '' }}{% else %}—{% endif %}</td>
+            <td><span class="dj-badge {{ 'dj-badge-on' if v.activo else '' }}">{{ 'Activa' if v.activo else 'Pausada' }}</span></td>
+            <td class="dj-actions">
+              <form method="post" action="{{ url_for(destino) }}"><input type="hidden" name="accion" value="{{ 'pausar' if v.activo else 'reanudar' }}"><input type="hidden" name="watch_id" value="{{ v.id }}"><input type="hidden" name="fecha" value="{{ fecha }}"><button class="btn btn-sm btn-outline" type="submit">{{ 'Pausar' if v.activo else 'Reanudar' }}</button></form>
+              <form method="post" action="{{ url_for(destino) }}" data-confirmar="¿Eliminar la vigilancia? No se borra el proceso judicial."><input type="hidden" name="accion" value="eliminar"><input type="hidden" name="watch_id" value="{{ v.id }}"><input type="hidden" name="fecha" value="{{ fecha }}"><button class="btn btn-sm btn-danger" type="submit">Eliminar</button></form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<div class="dj-empty">Aún no hay procesos indicados. Agrega radicados, nombres, procesos locales o micrositios.</div>{% endif %}
+  </section>
+
+  <section class="dj-panel dj-historial">
+    <div class="dj-panel-head"><div><h2>Historial de informes diarios</h2><p>Cada corte conserva alertas, snapshots y fuentes. Hasta 30 informes recientes.</p></div></div>
+    {% if historial %}
+      <ul class="dj-history-list">
+        {% for h in historial %}
+        <li><a href="{{ url_for(informe, fecha=(h.fecha or '')[:10]) }}"><b>{{ (h.fecha or '')[:10] }}</b><span>{{ h.titulo }}</span><small>{{ h.resumen or '' }}</small></a><a class="btn btn-sm btn-outline" href="{{ url_for(descarga, fecha=(h.fecha or '')[:10]) }}">CSV</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}<div class="dj-empty">Sin informes anteriores.</div>{% endif %}
+  </section>
+
+  <section class="dj-panel dj-method">
+    <h2>Metodología y transparencia</h2>
+    <ul>{% for item in reporte.metodologia or [] %}<li>{{ item }}</li>{% endfor %}</ul>
+    <p><b>Fuente no disponible no es `sin cambios`; sin coincidencia no es inexistencia legal; una alerta no es conclusión jurídica.</b> Verificar siempre expediente oficial, actuaciones, publicaciones y plazos. Consulta diaria automática; los cambios aparecen al correr el corte diario o al pulsar “Ejecutar ahora”.</p>
+  </section>
+</div>
+<style>.dj-detalle{white-space:pre-wrap}</style>

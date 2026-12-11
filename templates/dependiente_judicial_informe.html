@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dependiente Judicial 2.0 · Informe diario {{ reporte.fecha or fecha }}</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=1">
+  <style>@page{size:A4 portrait;margin:13mm}@media print{.dj-toolbar{display:none!important}}</style>
+</head>
+<body class="dj-print-body">
+  <nav class="dj-toolbar dj-toolbar-print">
+    <a class="btn btn-outline btn-sm" href="{{ url_for('abogado_dependiente_judicial' if persona == 'abogado' else 'admin_dependiente_judicial', fecha=reporte.fecha or fecha) }}">Volver</a>
+    <button class="btn btn-navy btn-sm" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('abogado_dependiente_judicial_csv' if persona == 'abogado' else 'admin_dependiente_judicial_csv', fecha=reporte.fecha or fecha) }}">Descargar CSV</a>
+  </nav>
+
+  <main class="dj-report">
+    <header class="dj-report-head">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Derechos On">
+      <div>
+        <span class="dj-kicker">Informe ejecutivo diario · Rama Judicial + micrositios</span>
+        <h1>Dependiente Judicial 2.0</h1>
+        <p>Corte <b>{{ reporte.fecha or fecha }}</b> · Generado {{ reporte.generado_el or '' }}</p>
+      </div>
+    </header>
+
+    <section class="dj-report-kpis">
+      <article><span>Procesos vigilados</span><strong>{{ reporte.procesos_vigilados or 0 }}</strong></article>
+      <article><span>Alertas</span><strong>{{ reporte.total_alertas or 0 }}</strong></article>
+      <article><span>Alta prioridad</span><strong>{{ reporte.alertas_alta or 0 }}</strong></article>
+      <article><span>Media</span><strong>{{ reporte.alertas_media or 0 }}</strong></article>
+      <article><span>Baja</span><strong>{{ reporte.alertas_baja or 0 }}</strong></article>
+      <article><span>Fuentes con error</span><strong>{{ reporte.fuentes_con_error or 0 }}</strong></article>
+    </section>
+
+    <section class="dj-report-section">
+      <h2>Resumen</h2>
+      <p class="dj-report-lead">{{ reporte.resumen_guardado or 'Informe generado por Dependiente Judicial 2.0.' }}</p>
+      {% if reporte.por_tipo %}
+      <table class="dj-report-table"><thead><tr><th>Tipo de alerta</th><th>Cantidad</th></tr></thead><tbody>
+        {% for tipo, cantidad in reporte.por_tipo.items() %}<tr><td>{{ tipo }}</td><td>{{ cantidad }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% else %}<p>Sin alertas registradas para este corte. Revisar estado `sin datos`, `sin coincidencia`, `no configurado` y `error`; no equivale a confirmación de inexistencia.</p>{% endif %}
+    </section>
+
+    <section class="dj-report-section">
+      <h2>Alertas detalladas</h2>
+      {% if reporte.alertas %}
+      <table class="dj-report-table dj-report-alerts">
+        <thead><tr><th>Sev.</th><th>Proceso</th><th>Fuente</th><th>Tipo</th><th>Alerta</th><th>Detalle</th><th>URL</th></tr></thead>
+        <tbody>
+          {% for a in reporte.alertas %}
+          <tr class="dj-report-sev-{{ a.severidad or 'media' }}">
+            <td>{{ a.severidad or 'media' }}</td>
+            <td><b>{{ a.vigilancia or a.titulo or '—' }}</b>{% if a.radicado %}<small>{{ a.radicado }}</small>{% endif %}{% if a.vigilancia_despacho %}<small>{{ a.vigilancia_despacho }}</small>{% endif %}</td>
+            <td>{{ a.fuente or '' }}</td>
+            <td>{{ a.tipo or '' }}</td>
+            <td>{{ a.titulo or '' }}</td>
+            <td>{{ a.detalle or '' }}</td>
+            <td>{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener">Abrir</a><br><small>{{ a.url }}</small>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="dj-empty">Sin alertas registradas.</div>{% endif %}
+    </section>
+
+    <section class="dj-report-section">
+      <h2>Vigilancias del corte</h2>
+      <table class="dj-report-table"><thead><tr><th>Proceso</th><th>Radicado</th><th>Despacho</th><th>Micrositio</th><th>Estado</th></tr></thead><tbody>
+        {% for v in reporte.vigilancias %}
+        <tr><td>{{ v.nombre or v.radicado or v.micrositio or 'Vigilancia #' ~ v.id }}</td><td>{{ v.radicado or '—' }}</td><td>{{ v.despacho or v.proceso_despacho or '—' }}</td><td>{{ v.micrositio or 'No indicado' }}</td><td>{{ 'Activa' if v.activo else 'Pausada' }}</td></tr>
+        {% else %}<tr><td colspan="5">Sin vigilancias.</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="dj-report-section dj-report-method">
+      <h2>Metodología</h2>
+      <ul>{% for item in reporte.metodologia or [] %}<li>{{ item }}</li>{% endfor %}</ul>
+      <p><b>No es asesoría jurídica concluyente.</b> Confirma la fuente oficial, expediente, actuaciones, publicaciones y plazos. `sin coincidencia`, `sin datos`, `no configurado`, `error`, `sin cambios` y `cambio confirmado` son estados distintos.</p>
+    </section>
+
+    <footer class="dj-report-footer"><span>Derechos On · Dependiente Judicial 2.0</span><span>Documento interno · datos públicos judiciales · revisión profesional requerida</span></footer>
+  </main>
+</body>
+</html>

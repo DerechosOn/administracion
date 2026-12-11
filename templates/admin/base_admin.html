@@ -63,6 +63,9 @@
           <a class="ix-link {{ 'activo' if request.endpoint == 'admin_procesos' }}" href="{{ url_for('admin_procesos') }}" data-ix-text="procesos judiciales expedientes casos">
             <svg class="ix-ico"><use href="#i-scale"></use></svg><span>Procesos</span>
           </a>
+          <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('admin_dependiente_judicial') }}" href="{{ url_for('admin_dependiente_judicial') }}" data-ix-text="dependiente judicial 2.0 rama judicial micrositios alertas informe diario vigilancia procesos">
+            <svg class="ix-ico"><use href="#i-bell"></use></svg><span>Dependiente Judicial 2.0</span>
+          </a>
           <a class="ix-link {{ 'activo' if request.endpoint and request.endpoint.startswith('admin_actuaciones') }}" href="{{ url_for('admin_actuaciones') }}" data-ix-text="actuaciones movimientos judiciales">
             <svg class="ix-ico"><use href="#i-book"></use></svg><span>Actuaciones</span>
           </a>
