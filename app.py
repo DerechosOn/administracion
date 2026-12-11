@@ -5633,6 +5633,38 @@ def motor_ficha_por_nit(nit, datasets=None):
     return ficha
 
 
+def _native_registraduria_matches(nombre, resultados_rues):
+    """Coincidencias reales ya obtenidas en RUES para la fuente `registraduria`.
+
+    Se usa solo como respaldo cuando no existe una API Registraduría externa
+    autorizada; no se presenta como validación civil, electoral, crediticia ni
+    bancaria. El conector contractual tiene precedencia.
+    """
+    matches = []
+    for ficha in resultados_rues or []:
+        if not isinstance(ficha, dict) or ficha.get("rama"):
+            continue
+        nombre_rues = (ficha.get("nombre") or "").strip()
+        if not nombre_rues:
+            continue
+        organizacion = _motor_termino(ficha.get("organizacion") or "")
+        if organizacion and organizacion != "PERSONA NATURAL":
+            continue
+        match = motor_cruces_personas._match_name(nombre, nombre_rues)
+        if match.get("tipo") not in {"exacta", "posible", "aproximada"}:
+            continue
+        matches.append(motor_cruces_personas._minimal_match(nombre, {
+            "nombre": nombre_rues,
+            "documento": ficha.get("nit") or "",
+            "tipo_coincidencia": match.get("tipo"),
+            "confianza": match.get("confianza"),
+            "origen": "RUES · Cámaras de Comercio",
+        }))
+        if len(matches) >= motor_cruces_personas._max_results():
+            break
+    return matches
+
+
 def personas_buscar_completo(termino, limite=None, con_rama_judicial=False, autorizado_cruces=False, fuentes_cruce=None):
     """Motor de personas naturales + cruces autorizados contra bases externas.
 
@@ -5664,6 +5696,21 @@ def personas_buscar_completo(termino, limite=None, con_rama_judicial=False, auto
         fuentes=fuentes_cruce,
     )
     por_nombre = {c.get("nombre_key"): c for c in cruces}
+    # Si no hay API Registraduría contractual, no dejar vacía la fuente si
+    # RUES (Registro Único Empresarial y Social) ya produjo coincidencias.
+    for fila in cruces:
+        if fila.get("registraduria", {}).get("estado") != "no_configurado":
+            continue
+        nativas = _native_registraduria_matches(fila.get("nombre_consultado") or "", fichas)
+        if nativas:
+            fila["registraduria"] = motor_cruces_personas._cell(
+                "registraduria",
+                "coincidencia",
+                "Coincidencia verificada en resultados RUES; no es validación Registraduría civil ni certificación legal.",
+                nativas,
+            )
+            por_nombre[fila.get("nombre_key")] = fila
+
     for ficha in fichas:
         if ficha.get("rama"):
             continue

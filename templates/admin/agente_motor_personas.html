@@ -179,6 +179,7 @@
               <b>{{ m.nombre_coincidente or '—' }}</b>
               <small>Tipo: {{ m.tipo_coincidencia or 'reportada_por_fuente' }}{% if m.confianza is not none %} · Confianza: {{ (m.confianza * 100)|round(1) }}%{% endif %}</small>
               {% if m.identificador_enmascarado %}<small>Identificador enmascarado: {{ m.identificador_enmascarado }}</small>{% endif %}
+              {% if m.origen %}<small>Origen: {{ m.origen }}</small>{% endif %}
               {% if m.estado %}<small>Estado: {{ m.estado }}</small>{% endif %}
               {% if m.categoria %}<small>Categoría: {{ m.categoria }}</small>{% endif %}
               {% if m.fecha %}<small>Fecha: {{ m.fecha }}</small>{% endif %}
