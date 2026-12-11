@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dependiente Judicial 2.0 · Informe diario {{ reporte.fecha or fecha }}</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dependiente-judicial.css') }}?v=4">
   <style>@page{size:A4 portrait;margin:13mm}@media print{.dj-toolbar{display:none!important}}</style>
 </head>
 <body class="dj-print-body">
@@ -16,6 +16,7 @@
   </nav>
 
   <main class="dj-report">
+    {% set destino_csv = descarga if descarga is defined and descarga else ('abogado_dependiente_judicial_csv' if persona == 'abogado' else 'admin_dependiente_judicial_csv') %}
     <header class="dj-report-head">
       <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Derechos On">
       <div>
@@ -49,8 +50,37 @@
       <p><a href="{{ siugj_consulta_url or 'https://siugj.ramajudicial.gov.co/principalPortal/consultarProceso.php' }}" target="_blank" rel="noopener">SIUGJ · Consultar procesos</a> — Sistema Integrado de Gestión Judicial, Rama Judicial.</p>
       <p>Búsqueda pública complementaria por <b>nombre completo exacto, documento de identidad o CUP</b> (mínimo 8 caracteres); documento y CUP se buscan por prefijo; puede exigir <b>reCAPTCHA</b>. No se automatiza ni se evade verificación; tampoco se consulta información privada. Una página disponible no confirma coincidencia.</p>
       <p><a href="{{ publicaciones_procesales_url or 'https://publicacionesprocesales.ramajudicial.gov.co/' }}" target="_blank" rel="noopener">Publicaciones Procesales</a> — publicaciones judiciales públicas de todos los despachos; información disponible desde el 14 de mayo de 2024.</p>
-      <p><b>Consulta automática DJ2.0</b> al incluir su URL en Micrositio. <b>Filtros disponibles en el portal:</b> Departamento, municipio, entidad, especialidad, despacho, fecha inicio/fin, ver totales. DJ2.0 aplica <code>idDespacho</code>; no se presume búsqueda verificada por nombre/radicado. <b>Matching</b> sobre campos devueltos. Campos conservados: título, tipo, territorio, entidad, especialidad, Despacho/idDespacho, fecha publicación, <code>articleId</code>, detalle; fecha estado electrónico, <code>ID Carpeta</code>, documentos y fecha incorporación cuando se muestren. No se inventan <code>sujetosProcesales</code>, <code>fechaProceso</code>, <code>fechaUltimaActuacion</code>, <code>idProceso</code>, <code>idConexion</code>, <code>llaveProceso</code> ni <code>numeroRadicacion</code>.</p>
+      <p><b>Consulta automática DJ2.0</b> al incluir su URL en Micrositio. <b>Filtros disponibles en el portal:</b> Departamento, municipio, entidad, especialidad, despacho, <b>Año, Mes</b> (infografía); fecha inicio/fin, ver totales (portal vigente). <b>Categorías:</b> {{ (publicaciones_categorias or [])|join(', ') }}. DJ2.0 aplica `idDepto`, `idMuni`, `idEntidad`, `idEspecialidad`, `idDespacho`, `fechaInicio`, `fechaFin`, `verTotales`, `idDeptoIdCategory`; Año/Mes sólo convierten a rango verificado; categoría se aplica como matching local. No se presume búsqueda server-side por nombre/radicado. Campos conservados: título, tipo, territorio, entidad, especialidad, Despacho/idDespacho, fecha publicación, <code>articleId</code>, detalle; fecha estado electrónico, <code>ID Carpeta</code>, documentos y fecha incorporación cuando se muestren. No se inventan <code>sujetosProcesales</code>, <code>fechaProceso</code>, <code>fechaUltimaActuacion</code>, <code>idProceso</code>, <code>idConexion</code>, <code>llaveProceso</code> ni <code>numeroRadicacion</code>.</p>
       <p><b>Canal automático de esta vigilancia:</b> API pública Rama Judicial + micrositios HTTPS oficiales + Publicaciones Procesales cuando se indica. Confirmar resultados en expediente/publicaciones oficiales. <b>Alcance Publicaciones Procesales:</b> primera página; no afirmar ausencia/retiro en páginas no revisadas; sin CAPTCHA/login, sin información privada ni scraping de PDFs protegidos.</p>
+    </section>
+
+    <section class="dj-report-section dj-publicaciones-results">
+      <h2>Resultados verificados · Publicaciones Procesales</h2>
+      {% if resultados_publicaciones %}
+      <p><b>Filtros aplicados:</b> {% for key,value in (filtros_resultados or {}).items() %}{% if value %}{{ key }}={{ value }}{% if not loop.last %}; {% endif %}{% endif %}{% endfor %}</p>
+      <table class="dj-report-table dj-publicaciones-table">
+        <thead><tr><th>Título / proceso registrado</th><th>Categoría</th><th>Despacho</th><th>Territorio / entidad</th><th>Fechas</th><th>articleId / ID Carpeta</th><th>Detalle / documentos</th><th>Alcance</th></tr></thead>
+        <tbody>
+          {% for r in resultados_publicaciones %}
+          <tr>
+            <td><b>{{ r.titulo or 'Sin título verificado' }}</b><small>Vigilancia: {{ r.vigilancia }}{% if r.radicado %} · Radicado registrado: {{ r.radicado }}{% endif %}{% if r.estado_no %} · Estado No. {{ r.estado_no }}{% endif %}</small></td>
+            <td>{{ r.tipo_publicacion or 'Sin dato' }}</td>
+            <td>{{ r.despacho or 'Sin dato' }}{% if r.despacho_id %}<small>idDespacho: {{ r.despacho_id }}</small>{% endif %}</td>
+            <td>{{ r.departamento or 'Sin dato' }}<small>{{ r.municipio or '' }}</small><small>{{ r.entidad or '' }} · {{ r.especialidad or '' }}</small></td>
+            <td>{{ r.fecha_publicacion or 'Sin dato' }}<small>Estado electrónico: {{ r.fecha_estado_electronico or 'Sin dato' }}</small></td>
+            <td><small>articleId: {{ r.articleId or 'Sin dato' }}</small><small>ID Carpeta: {{ r.id_carpeta or 'Sin dato' }}</small></td>
+            <td>{% if r.detalle_url %}<a href="{{ r.detalle_url }}" target="_blank" rel="noopener">VER DETALLE</a>{% endif %}
+              {% if r.documentos %}
+                <ul class="dj-docs">{% for doc in r.documentos %}<li>{% if doc.url %}<a href="{{ doc.url }}" target="_blank" rel="noopener">{{ doc.nombre or 'Documento público' }}</a>{% else %}{{ doc.nombre or 'Documento sin URL verificada' }}{% endif %}{% if doc.fecha_incorporacion %}<small>{{ doc.fecha_incorporacion }}</small>{% endif %}</li>{% endfor %}</ul>
+              {% else %}<small>Documentos no disponibles/no verificados; no inferir ausencia.</small>{% endif %}
+            </td>
+            <td><small>Snapshot {{ (r.snapshot_fecha or '')[:10] }}</small><small>{{ r.scope or 'primera_pagina' }}{% if r.truncated %} · truncated{% endif %}</small><small>No confirmar páginas no revisadas.</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="dj-empty">No hay resultados verificados con estos filtros. No equivale a `sin registro`, `sin cambios`, `sin coincidencia`, `sin datos`, `no configurado` ni `fuente_error`. Revisar fuente/snapshot; NUEVA CONSULTA; LIMPIAR FILTROS.</div>{% endif %}
+      <p><a class="btn btn-sm btn-outline" href="{{ url_for(destino_csv, fecha=reporte.fecha or fecha, tipo='publicaciones', q=(filtros_resultados or {}).q, categoria=(filtros_resultados or {}).categoria, departamento=(filtros_resultados or {}).departamento, municipio=(filtros_resultados or {}).municipio, entidad=(filtros_resultados or {}).entidad, especialidad=(filtros_resultados or {}).especialidad, despacho=(filtros_resultados or {}).despacho, anio=(filtros_resultados or {}).anio, mes=(filtros_resultados or {}).mes) }}">Descargar resultados CSV</a></p>
     </section>
 
     <section class="dj-report-section">

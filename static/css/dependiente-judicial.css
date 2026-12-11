@@ -78,6 +78,28 @@
 .dj-report-sources p{color:#3d4655;font-size:.78rem;line-height:1.5;margin:6px 0}
 .dj-report-sources a{color:#0d3eb0;font-weight:800}
 
+/* Infografía Publicaciones Procesales · consulta + resultados + detalle. */
+.dj-publicaciones-filters{padding:10px 12px;border:1px solid #dfe7f5;border-radius:10px;background:#fbfcff}
+.dj-publicaciones-filters summary{cursor:pointer;color:#0a2d86;font-weight:800;font-size:.8rem}
+.dj-publicaciones-filters>p{color:#5b6675;font-size:.73rem;line-height:1.45;margin:9px 0}
+.dj-publicaciones-filters .dj-form-grid{margin-top:9px}
+.dj-publicaciones-filters .dj-actions{margin-top:8px}
+.dj-result-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:9px;margin:12px 0;padding:12px;border:1px solid #e6ecf7;border-radius:10px;background:#f8faff}
+.dj-result-filters label{display:flex;flex-direction:column;gap:4px;color:#12263a;font-size:.72rem;font-weight:700}
+.dj-result-filters input,.dj-result-filters select{width:100%;border:1px solid #c3d0e8;border-radius:8px;padding:7px;background:#fff;color:#12263a;font:inherit;font-size:.76rem}
+.dj-result-filters .dj-result-search{grid-column:span 2}
+.dj-result-filter-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dj-result-exports{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dj-results-table{font-size:.72rem}
+.dj-results-table td{min-width:125px}
+.dj-results-table td:first-child{min-width:240px}
+.dj-results-table details{margin-top:5px}
+.dj-docs{margin:6px 0 0;padding-left:15px}
+.dj-docs li{margin:4px 0;word-break:break-word}
+.dj-docs small{display:block;color:#6b7280}
+.dj-publicaciones-results .dj-report-table{font-size:6.5px}
+.dj-publicaciones-results .dj-docs{padding-left:12px}
+
 /* Informe independiente / impresión PDF. */
 .dj-print-body{background:#eef1f5;margin:0;padding:20px;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#12263a}
 .dj-toolbar{max-width:1120px;margin:0 auto 14px;display:flex;gap:8px;align-items:center;justify-content:flex-end}
@@ -105,10 +127,11 @@
 .dj-report-method p{color:#5b6675;margin-top:8px}
 .dj-report-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:10px;border-top:1px solid #d9e0ec;color:#6b7280;font-size:.68rem}
 
-@media(max-width:800px){.dj-form-grid{grid-template-columns:1fr}.dj-hero,.dj-panel-head{flex-direction:column}.dj-source-notes{grid-template-columns:1fr}.dj-alerta-top time{margin-left:0}.dj-report{padding:16px}.dj-report-kpis{grid-template-columns:repeat(2,1fr)}.dj-print-body{padding:8px}}
+@media(max-width:800px){.dj-form-grid{grid-template-columns:1fr}.dj-result-filters{grid-template-columns:1fr}.dj-result-filters .dj-result-search{grid-column:auto}.dj-hero,.dj-panel-head{flex-direction:column}.dj-source-notes{grid-template-columns:1fr}.dj-alerta-top time{margin-left:0}.dj-report{padding:16px}.dj-report-kpis{grid-template-columns:repeat(2,1fr)}.dj-print-body{padding:8px}}
 @media print{
   body.dj-print-body{background:#fff!important;padding:0!important}
   .dj-toolbar{display:none!important}
+  .dj-result-filters,.dj-result-exports{display:none!important}
   .dj-report{max-width:none;margin:0;padding:0;box-shadow:none;border-radius:0}
   .dj-report-section{margin:12px 0}
   .dj-report-table{font-size:7px}

@@ -29,6 +29,7 @@ import re
 import threading
 import time
 import unicodedata
+from calendar import monthrange
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from typing import Any
@@ -69,15 +70,40 @@ PUBLICACIONES_PROCESALES_PORTLET = "co_com_avanti_efectosProcesales_Publicacione
 PUBLICACIONES_PROCESALES_NS = "_" + PUBLICACIONES_PROCESALES_PORTLET + "_"
 MAX_PUBLICACIONES_PAGE = 10
 MAX_PUBLICACIONES_DETALLES = 3
+PUBLICACIONES_CATEGORIAS = (
+    "Acciones de Tutela",
+    "Autos Masivo",
+    "Avisos",
+    "Comunicaciones Jurídicas",
+    "Control de Legalidad",
+    "Edictos",
+    "Entradas al Despacho",
+    "Fijaciones",
+    "Incidente de Desacato",
+    "Informes de Acumulación",
+    "Notificaciones",
+    "Notificaciones por Aviso",
+    "Notificaciones por Estados",
+    "Oficios",
+    "Remates",
+    "Traslados Especiales y Ordinarios",
+)
 PUBLICACIONES_METODOLOGIA = (
     "Publicaciones Procesales (https://publicacionesprocesales.ramajudicial.gov.co/): consulta pública oficial; "
-    "datos verificados: título, tipo, departamento, municipio, entidad, especialidad, Despacho/idDespacho, "
-    "fecha de publicación, articleId, enlace detalle, fecha de estado electrónico/documentos cuando se muestran. "
-    "Filtros oficiales idDepto, idMuni, idEntidad, idEspecialidad, idDespacho, fechaInicio, fechaFin, verTotales. "
-    "`idDespacho` se deriva del prefijo de 12 dígitos de un radicado de 23 o de un court ID explícito; no hay "
-    "búsqueda verificada por nombre/radicado; no se inventan sujetosProcesales, fechaProceso, fechaUltimaActuacion, "
-    "idProceso ni idConexion. Revisa primera página (`scope=primera_pagina`, `truncated`); no se afirma ausencia, "
-    "retiro ni cambio en páginas no revisadas. No se elude CAPTCHA/login ni se consulta información privada."
+    "Infografía verificada: Departamento, Municipio, Entidad, Especialidad, Despacho, Año, Mes; categorías "
+    + ", ".join(PUBLICACIONES_CATEGORIAS) + ". "
+    "Portal vigente: `fechaInicio`/`fechaFin`; Año/Mes sólo se convierten a rango si se proporcionan; Año sin Mes cubre año; "
+    "Mes sin Año no se inventa. Filtros oficiales idDepto, idMuni, idEntidad, idEspecialidad, idDespacho, fechaInicio, "
+    "fechaFin, verTotales, idDeptoIdCategory. Categorías se aplican como matching local sobre `tipo_publicacion` de "
+    "resultados verificados; no se presume parámetro server-side no verificado. Datos verificados: título, tipo, "
+    "departamento, municipio, entidad, especialidad, Despacho/idDespacho, fecha de publicación, articleId, enlace detalle, "
+    "fecha de estado electrónico, ID Carpeta, documentos, fecha incorporación, nombre documento, enlace PDF público cuando "
+    "se muestra; detalle verificado para primeros resultados. `idDespacho` se deriva del prefijo de 12 dígitos de un "
+    "radicado de 23 o de un court ID explícito; no hay búsqueda verificada por nombre/radicado; no se inventan "
+    "sujetosProcesales, fechaProceso, fechaUltimaActuacion, idProceso ni idConexion. Revisa primera página "
+    "(`scope=primera_pagina`, `truncated`); no se afirma ausencia, retiro ni cambio en páginas no revisadas. "
+    "VER DETALLE, NUEVA CONSULTA, LIMPIAR FILTROS; PDF público de interés puede abrirse/descargar desde enlace oficial; "
+    "no se elude CAPTCHA/login ni se consulta información privada; no se scrapea contenido protegido."
 )
 
 FUENTES_CONSULTA = (
@@ -93,9 +119,10 @@ FUENTES_CONSULTA = (
         "clave": SOURCE_PUBLICACIONES,
         "nombre": "Publicaciones Procesales",
         "url": PUBLICACIONES_PROCESALES_URL,
-        "criterio": "Departamento, municipio, entidad, especialidad, despacho, fecha inicio/fin, ver totales; idDespacho si está verificado.",
+        "criterio": "Departamento, municipio, entidad, especialidad, despacho, Año/Mes (hoy fecha inicio/fin), ver totales; categorías verificadas; idDespacho si está verificado.",
         "acceso": "Consulta pública sin CAPTCHA ni login; revisa primera página; no equivale a historia completa ni full-text de PDF.",
         "automatico": True,
+        "categorias": list(PUBLICACIONES_CATEGORIAS),
     },
 )
 SIUGJ_METODOLOGIA = (
@@ -624,8 +651,52 @@ def _publicaciones_name(watch: dict[str, Any]) -> str:
     return name
 
 
-def _publicaciones_query_url(watch: dict[str, Any]) -> str:
+def _publicaciones_query_params(url: str) -> dict[str, str]:
+    if not url:
+        return {}
+    try:
+        return dict(parse_qsl(urlparse(url).query, keep_blank_values=True))
+    except (TypeError, ValueError):
+        return {}
+
+
+def _publicaciones_param(params: dict[str, str], names: list[str], default: str = "") -> str:
     ns = PUBLICACIONES_PROCESALES_NS
+    for name in names:
+        for key in (name, ns + name, name.lower(), (ns + name).lower()):
+            if key in params and params[key] not in (None, ""):
+                return _safe(params[key], 800)
+    return default
+
+
+def _publicaciones_month_number(value: str) -> int | None:
+    raw = _safe(value, 80)
+    if not raw or _norm(raw) == "todos":
+        return None
+    match = re.match(r"^\s*(\d{1,2})(?:\D|$)", raw)
+    if match:
+        number = int(match.group(1))
+        return number if 1 <= number <= 12 else None
+    norm = _norm(raw)
+    months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    aliases = {"setiembre": 9}
+    for index, name in enumerate(months, 1):
+        if name in norm:
+            return index
+    for name, number in aliases.items():
+        if name in norm:
+            return number
+    return None
+
+
+def _publicaciones_year(value: str) -> int | None:
+    match = re.search(r"(?<!\d)((?:19|20)\d{2})(?!\d)", _safe(value, 80))
+    return int(match.group(1)) if match else None
+
+
+def _publicaciones_query_url(watch: dict[str, Any], original_url: str = "") -> str:
+    ns = PUBLICACIONES_PROCESALES_NS
+    source = _publicaciones_query_params(original_url)
     params: dict[str, Any] = {
         "p_p_id": PUBLICACIONES_PROCESALES_PORTLET,
         "p_p_lifecycle": "0",
@@ -633,9 +704,50 @@ def _publicaciones_query_url(watch: dict[str, Any]) -> str:
         "p_p_mode": "view",
         ns + "action": "busqueda",
     }
+
+    # Filtros verificados en el formulario público vigente. Una URL ya
+    # construida por Publicaciones Procesales también puede pegarse directamente.
+    filter_names = ["idDepto", "idMuni", "idEntidad", "idEspecialidad", "idDespacho", "fechaInicio", "fechaFin", "verTotales", "idDeptoIdCategory"]
+    for name in filter_names:
+        value = _publicaciones_param(source, [name], "").strip()
+        if not value or value == "Todos" or value.lower() == "todos":
+            continue
+        if name in {"idDepto", "idMuni"} and value in {"0", "00", " "}:
+            continue
+        if name in {"idEntidad", "idEspecialidad"} and value in {"0", "00", " "}:
+            continue
+        if name == "idDespacho" and value in {"0", "00", " "}:
+            continue
+        if name in {"fechaInicio", "fechaFin"} and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            continue
+        if name == "verTotales":
+            if value.lower() not in {"1", "true", "on", "si", "sí", "yes"}:
+                continue
+            value = "true"
+        params[ns + name] = value
+
     id_despacho = _publicaciones_id_despacho(watch)
-    if id_despacho:
+    if id_despacho and ns + "idDespacho" not in params:
         params[ns + "idDespacho"] = id_despacho
+
+    # Infografía (Año/Mes) → formulario vigente (fechaInicio/fechaFin).
+    # No se inventa rango si sólo se indica Mes sin Año. Fechas explícitas
+    # fechaInicio/fechaFin tienen prioridad.
+    anio = _publicaciones_param(source, ["anio", "ano", "año", "idAnio", "idAno", "idAño", "year", "fechaAno", "fechaAnio", "fechaAño"], "")
+    mes = _publicaciones_param(source, ["mes", "idMes", "month", "nombreMes", "mesNombre"], "")
+    anio_num = _publicaciones_year(anio)
+    mes_num = _publicaciones_month_number(mes)
+    if anio_num and ns + "fechaInicio" not in params and ns + "fechaFin" not in params:
+        if mes_num:
+            first = "%04d-%02d-01" % (anio_num, mes_num)
+            last_day = monthrange(anio_num, mes_num)[1]
+            last = "%04d-%02d-%02d" % (anio_num, mes_num, last_day)
+        else:
+            first = "%04d-01-01" % anio_num
+            last = "%04d-12-31" % anio_num
+        params[ns + "fechaInicio"] = first
+        params[ns + "fechaFin"] = last
+
     query = urlencode(params)
     return PUBLICACIONES_PROCESALES_QUERY_URL + "?" + query
 
@@ -843,7 +955,7 @@ def _publicaciones_snippet(record: dict[str, str]) -> str:
 
 
 def _scan_publicaciones_procesales(watch: dict[str, Any], original_url: str) -> dict[str, Any]:
-    query_url = _publicaciones_query_url(watch)
+    query_url = _publicaciones_query_url(watch, original_url)
     payload_base = {
         "micrositio_url": original_url,
         "fuente_url": PUBLICACIONES_PROCESALES_URL,
@@ -884,8 +996,15 @@ def _scan_publicaciones_procesales(watch: dict[str, Any], original_url: str) -> 
         raw_html = raw_bytes.decode("utf-8", errors="replace")
 
     records = _extract_publicaciones(raw_html, final_url)
-    id_despacho = _publicaciones_id_despacho(watch)
+    query_params_for_relevant = _publicaciones_query_params(query_url)
+    id_despacho = _publicaciones_param(query_params_for_relevant, ["idDespacho"], _publicaciones_id_despacho(watch))
     relevant, match, match_type = _publicaciones_relevant(records, watch, id_despacho)
+    source_params = _publicaciones_query_params(original_url)
+    categoria = _publicaciones_param(source_params, ["categoria", "tipo", "tipo_publicacion", "idTipo", "idCategoria"], "")
+    categoria_aplicada = bool(categoria and _norm(categoria) != "todos")
+    if categoria_aplicada:
+        relevant = [record for record in relevant if _norm(record.get("tipo_publicacion") or "") == _norm(categoria)]
+        match = bool(relevant)
     relevant = _publicaciones_enrich_details(relevant)
     snippets = [_publicaciones_snippet(record) for record in relevant[:MAX_SNIPPETS]]
     links = [{"url": record["detalle_url"], "text": record.get("titulo") or "Ver detalle", "label": _safe(record.get("despacho") or record.get("tipo_publicacion"), 180), "articleId": record.get("articleId") or ""} for record in relevant[:MAX_LINKS]]
@@ -926,7 +1045,18 @@ def _scan_publicaciones_procesales(watch: dict[str, Any], original_url: str) -> 
         "url_consultada": final_url,
         "query_url": query_url,
         "idDespacho": id_despacho,
-        "idDepto": "", "idMuni": "", "idEntidad": "", "idEspecialidad": "", "fechaInicio": "", "fechaFin": "", "verTotales": False,
+        "categoria": categoria,
+        "categoria_aplicada_local_primera_pagina": categoria_aplicada,
+        "categoria_server_side_verificada": False,
+        "categorias_pdf": list(PUBLICACIONES_CATEGORIAS),
+        "idDepto": _publicaciones_param(_publicaciones_query_params(query_url), ["idDepto"], ""),
+        "idMuni": _publicaciones_param(_publicaciones_query_params(query_url), ["idMuni"], ""),
+        "idEntidad": _publicaciones_param(_publicaciones_query_params(query_url), ["idEntidad"], ""),
+        "idEspecialidad": _publicaciones_param(_publicaciones_query_params(query_url), ["idEspecialidad"], ""),
+        "fechaInicio": _publicaciones_param(_publicaciones_query_params(query_url), ["fechaInicio"], ""),
+        "fechaFin": _publicaciones_param(_publicaciones_query_params(query_url), ["fechaFin"], ""),
+        "idDeptoIdCategory": _publicaciones_param(_publicaciones_query_params(query_url), ["idDeptoIdCategory"], ""),
+        "verTotales": _publicaciones_param(_publicaciones_query_params(query_url), ["verTotales"], "").lower() in {"1", "true", "on"},
         "campos_verificados": ["titulo", "tipo_publicacion", "departamento", "municipio", "entidad", "especialidad", "despacho", "despacho_id", "despacho_nombre", "fecha_publicacion", "articleId", "detalle_url", "fecha_estado_electronico", "id_carpeta", "documentos", "fecha_incorporacion"],
         "campos_no_disponibles": ["sujetosProcesales", "fechaProceso", "fechaUltimaActuacion", "idProceso", "idConexion", "llaveProceso", "numeroRadicacion"],
     }
@@ -1252,6 +1382,127 @@ def reporte_guardado(owner_tipo: str, owner_id: int, fecha: str | None = None, a
 def reportes(owner_tipo: str, owner_id: int, limite: int = 30, admin_todas: bool = False) -> list[dict[str, Any]]:
     iniciar()
     return _owner_reportes(owner_tipo, owner_id, limite=limite, admin_todas=admin_todas)
+
+
+def _publicaciones_result_matches(record: dict[str, Any], filtros: dict[str, Any]) -> bool:
+    query = _safe(filtros.get("q") or filtros.get("busqueda") or "", 240)
+    if query:
+        haystack = _norm(json.dumps(record, ensure_ascii=False, default=str))
+        if not all(token in haystack for token in _norm(query).split() if token):
+            return False
+    simple_fields = {
+        "categoria": "tipo_publicacion",
+        "tipo_publicacion": "tipo_publicacion",
+        "departamento": "departamento",
+        "municipio": "municipio",
+        "entidad": "entidad",
+        "especialidad": "especialidad",
+    }
+    for filter_name, record_name in simple_fields.items():
+        value = _safe(filtros.get(filter_name), 240)
+        if value and _norm(value) != "todos" and _norm(value) not in _norm(record.get(record_name) or ""):
+            return False
+    despacho = _safe(filtros.get("despacho"), 300)
+    if despacho:
+        needle = _norm(despacho)
+        haystack = _norm(" ".join([record.get("despacho") or "", record.get("despacho_nombre") or "", record.get("despacho_id") or ""]))
+        if needle != "todos" and needle not in haystack:
+            return False
+    fecha = _safe(record.get("fecha_publicacion") or record.get("fecha_publicacion_detalle"), 80)
+    anio = _safe(filtros.get("anio") or filtros.get("ano") or filtros.get("año"), 20)
+    if anio and anio != "Todos":
+        anio_num = _publicaciones_year(anio)
+        if anio_num and str(anio_num) not in fecha[:4] and str(anio_num) not in fecha:
+            return False
+    mes = _safe(filtros.get("mes"), 40)
+    if mes and mes != "Todos":
+        mes_num = _publicaciones_month_number(mes)
+        if mes_num:
+            match = re.match(r"^(\d{4})-(\d{1,2})-", fecha)
+            if match:
+                if int(match.group(2)) != mes_num:
+                    return False
+            else:
+                fecha_norm = _norm(fecha)
+                months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+                if mes_num <= len(months) and months[mes_num - 1] not in fecha_norm:
+                    return False
+    return True
+
+
+def resultados_publicaciones(owner_tipo: str, owner_id: int, filtros: dict[str, Any] | None = None, admin_todas: bool = False) -> list[dict[str, Any]]:
+    """Busca en snapshots persistentes sólo resultados reales de Publicaciones Procesales."""
+    iniciar()
+    filtros = filtros or {}
+    watches = vigilancias(owner_tipo, owner_id, incluir_inactivas=True, admin_todas=admin_todas)
+    output: list[dict[str, Any]] = []
+    for watch in watches:
+        micrositio = watch.get("micrositio") or ""
+        if not _publicaciones_url_valida(micrositio):
+            continue
+        rows = db.consultar(
+            "SELECT * FROM dependiente_judicial_snapshots WHERE watch_id = ? AND fuente = ? ORDER BY snapshot_fecha DESC, capturado_el DESC LIMIT 1",
+            (int(watch["id"]), SOURCE_MICROSITIO),
+        )
+        if not rows:
+            continue
+        try:
+            payload = json.loads(rows[0].get("payload_json") or "{}")
+        except ValueError:
+            continue
+        if not isinstance(payload, dict) or payload.get("portal") != SOURCE_PUBLICACIONES:
+            continue
+        if isinstance(payload.get("records"), list):
+            records_source = payload["records"]
+        elif isinstance(payload.get("records_checked"), list):
+            records_source = payload["records_checked"]
+        else:
+            records_source = []
+        records = [r for r in records_source if isinstance(r, dict)]
+        matching = [record for record in records if _publicaciones_result_matches(record, filtros)]
+        for record in matching:
+            documentos = [d for d in (record.get("documentos") or []) if isinstance(d, dict)]
+            output.append({
+                **record,
+                "watch_id": watch.get("id"),
+                "vigilancia": _watch_label(watch),
+                "proceso": _watch_label(watch),
+                "radicado": watch.get("radicado") or "",
+                "fecha_reporte": rows[0].get("snapshot_fecha") or "",
+                "snapshot_fecha": rows[0].get("snapshot_fecha") or "",
+                "capturado_el": rows[0].get("capturado_el") or "",
+                "fuente_url": payload.get("fuente_url") or PUBLICACIONES_PROCESALES_URL,
+                "query_url": payload.get("query_url") or payload.get("url_consultada") or micrositio,
+                "estado_consulta": payload.get("estado") or "",
+                "mensaje": payload.get("mensaje") or "",
+                "match_type": payload.get("match_type") or "",
+                "scope": payload.get("scope") or "primera_pagina",
+                "truncated": bool(payload.get("truncated")),
+                "documentos_nombres": [_safe(d.get("nombre"), 300) for d in documentos if d.get("nombre")],
+                "documentos_urls": [_safe(d.get("url"), 800) for d in documentos if d.get("url")],
+                "documentos_fecha_incorporacion": [_safe(d.get("fecha_incorporacion"), 120) for d in documentos if d.get("fecha_incorporacion")],
+            })
+    output.sort(key=lambda r: _safe(r.get("fecha_publicacion") or r.get("capturado_el"), 80), reverse=True)
+    return output
+
+
+def publicaciones_csv(resultados: list[dict[str, Any]]) -> bytes:
+    output = io.StringIO()
+    fieldnames = [
+        "fecha_reporte", "vigilancia", "radicado", "titulo", "tipo_publicacion", "departamento", "municipio", "entidad",
+        "especialidad", "despacho", "despacho_id", "despacho_nombre", "fecha_publicacion", "fecha_estado_electronico",
+        "id_carpeta", "articleId", "estado_no", "detalle_url", "query_url", "scope", "truncated", "match_type",
+        "documentos_nombres", "documentos_urls", "documentos_fecha_incorporacion",
+    ]
+    writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    for row in resultados:
+        safe_row = {k: _safe(row.get(k, ""), 5000) if k != "truncated" else str(bool(row.get(k))) for k in fieldnames}
+        for key in {"documentos_nombres", "documentos_urls", "documentos_fecha_incorporacion"}:
+            value = row.get(key) or []
+            safe_row[key] = "\n".join(_safe(v, 800) for v in value) if isinstance(value, list) else _safe(value, 5000)
+        writer.writerow(safe_row)
+    return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
 def reporte_csv(reporte: dict[str, Any]) -> bytes:

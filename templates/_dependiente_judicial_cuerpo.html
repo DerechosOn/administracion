@@ -53,6 +53,37 @@
         <label class="dj-wide">Micrositio del juzgado / publicaciones procesales <small>HTTPS oficial `*.ramajudicial.gov.co`. Incluye `https://publicacionesprocesales.ramajudicial.gov.co/`; Publicaciones Procesales consulta su primera página oficial. Si no hay micrositio, queda `no configurado`; no se inventa URL.</small>
           <input type="url" name="micrositio" placeholder="https://publicacionesprocesales.ramajudicial.gov.co/" maxlength="800">
         </label>
+
+        <details class="dj-wide dj-publicaciones-filters">
+          <summary>Filtros de Publicaciones Procesales · infografía + portal vigente</summary>
+          <p><b>Seleccione filtros y agregue la URL</b> `https://publicacionesprocesales.ramajudicial.gov.co/`. Si el campo Micrositio está vacío, se usa esa fuente. <b>Año/Mes</b> de la infografía se convierte a <b>fecha inicio/fin</b> en el portal vigente; fecha inicio/fin tiene prioridad. Categoría se comprueba contra resultados devueltos, no se presume filtro server-side.</p>
+          <div class="dj-form-grid">
+            <label>Departamento <small>Valor `idDepto`, p. ej. 11; no se inventa código a partir del nombre.</small><input name="publicaciones_idDepto" placeholder="idDepto / Todos"></label>
+            <label>Municipio <small>Valor `idMuni`; requiere filtros oficiales del portal.</small><input name="publicaciones_idMuni" placeholder="idMuni / Todos"></label>
+            <label>Entidad <small>Valor `idEntidad`.</small><input name="publicaciones_idEntidad" placeholder="idEntidad / Todos"></label>
+            <label>Especialidad <small>Valor `idEspecialidad`, p. ej. 03.</small><input name="publicaciones_idEspecialidad" placeholder="idEspecialidad / Todos"></label>
+            <label>Despacho <small>Valor `idDespacho` de 12 dígitos. También se deriva de radicado válido.</small><input name="publicaciones_idDespacho" placeholder="idDespacho / Todos"></label>
+            <label>Categoría
+              <select name="publicaciones_categoria">
+                <option value="">Todos</option>
+                {% for categoria in publicaciones_categorias or [] %}<option value="{{ categoria }}">{{ categoria }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Año <input type="number" name="publicaciones_anio" min="1900" max="2100" placeholder="Todos"></label>
+            <label>Mes
+              <select name="publicaciones_mes">
+                <option value="">Todos</option>
+                <option value="1">01. Enero</option><option value="2">02. Febrero</option><option value="3">03. Marzo</option><option value="4">04. Abril</option>
+                <option value="5">05. Mayo</option><option value="6">06. Junio</option><option value="7">07. Julio</option><option value="8">08. Agosto</option>
+                <option value="9">09. Septiembre</option><option value="10">10. Octubre</option><option value="11">11. Noviembre</option><option value="12">12. Diciembre</option>
+              </select>
+            </label>
+            <label>Fecha inicio <small>`fechaInicio`; prioridad sobre Año/Mes.</small><input type="date" name="publicaciones_fecha_inicio"></label>
+            <label>Fecha fin <small>`fechaFin`; prioridad sobre Año/Mes.</small><input type="date" name="publicaciones_fecha_fin"></label>
+            <label class="dj-wide"><span><input type="checkbox" name="publicaciones_ver_totales" value="on"> `verTotales`</span></label>
+          </div>
+          <div class="dj-actions"><button type="reset" class="btn btn-sm btn-outline">Limpiar filtros</button></div>
+        </details>
       </div>
       <div class="dj-actions"><button class="btn btn-navy" type="submit">Agregar vigilancia(s)</button></div>
     </form>
@@ -98,6 +129,82 @@
       <p><b>Datos que se conservan:</b> título; tipo; departamento; municipio; entidad; especialidad; <b>Despacho + idDespacho</b>; fecha de publicación; <code>articleId</code>; enlace detalle. Fecha de estado electrónico, <code>ID Carpeta</code>, documentos y fecha incorporación se conservan cuando aparecen en detalle público; no se inventan <code>sujetosProcesales</code>, <code>fechaProceso</code>, <code>fechaUltimaActuacion</code>, <code>idProceso</code> ni <code>idConexion</code>.</p>
       <p><b>Alcance honesto:</b> no hay búsqueda verificada por nombre/radicado. El conector revisa la <b>primera página</b>; no afirma ausencia, retiro o cambio en páginas no revisadas. No se elude CAPTCHA/login, no se consulta información privada y no se scrapean PDFs protegidos. Sin coincidencia, sin datos, no configurado, error y cambio son distintos.</p>
     </div>
+  </section>
+
+  {% set result_filters = filtros_resultados or {} %}
+  {% set destino_csv_publicaciones = descarga_publicaciones or descarga %}
+  <section class="dj-panel dj-results" aria-labelledby="dj-publicaciones-resultados">
+    <div class="dj-panel-head">
+      <div><h2 id="dj-publicaciones-resultados">Resultados verificados · Publicaciones Procesales</h2><p>Buscar procesos/publicaciones registradas en snapshots. Los resultados no confirman ausencia en páginas no revisadas; revisar `scope`, `truncated`, fuente con error y `sin coincidencia`. Categorías y filtros se aplican sobre datos reales devueltos; `VER DETALLE` abre el detalle oficial; documentos públicos se abren/descargan en la fuente.</p></div>
+      <span class="dj-badge">{{ (resultados_publicaciones or [])|length }}</span>
+    </div>
+
+    <form method="get" action="{{ url_for(destino) }}" class="dj-result-filters">
+      <input type="hidden" name="fecha" value="{{ fecha }}">
+      <label class="dj-result-search">Buscar proceso / palabra clave <input name="q" value="{{ result_filters.q or '' }}" placeholder="Título, juzgado, articleId, documento, proceso registrado…"></label>
+      <label>Categoría
+        <select name="categoria">
+          <option value="">Todos</option>
+          {% for categoria in publicaciones_categorias or [] %}<option value="{{ categoria }}" {{ 'selected' if result_filters.categoria == categoria }}>{{ categoria }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Departamento <input name="departamento" value="{{ result_filters.departamento or '' }}" placeholder="Departamento"></label>
+      <label>Municipio <input name="municipio" value="{{ result_filters.municipio or '' }}" placeholder="Municipio"></label>
+      <label>Entidad <input name="entidad" value="{{ result_filters.entidad or '' }}" placeholder="Entidad"></label>
+      <label>Especialidad <input name="especialidad" value="{{ result_filters.especialidad or '' }}" placeholder="Especialidad"></label>
+      <label>Despacho <input name="despacho" value="{{ result_filters.despacho or '' }}" placeholder="Despacho / idDespacho"></label>
+      <label>Año <input type="number" name="anio" value="{{ result_filters.anio or '' }}" min="1900" max="2100" placeholder="Todos"></label>
+      <label>Mes
+        <select name="mes">
+          <option value="">Todos</option>
+          <option value="1" {{ 'selected' if result_filters.mes == '1' }}>01. Enero</option><option value="2" {{ 'selected' if result_filters.mes == '2' }}>02. Febrero</option><option value="3" {{ 'selected' if result_filters.mes == '3' }}>03. Marzo</option><option value="4" {{ 'selected' if result_filters.mes == '4' }}>04. Abril</option>
+          <option value="5" {{ 'selected' if result_filters.mes == '5' }}>05. Mayo</option><option value="6" {{ 'selected' if result_filters.mes == '6' }}>06. Junio</option><option value="7" {{ 'selected' if result_filters.mes == '7' }}>07. Julio</option><option value="8" {{ 'selected' if result_filters.mes == '8' }}>08. Agosto</option>
+          <option value="9" {{ 'selected' if result_filters.mes == '9' }}>09. Septiembre</option><option value="10" {{ 'selected' if result_filters.mes == '10' }}>10. Octubre</option><option value="11" {{ 'selected' if result_filters.mes == '11' }}>11. Noviembre</option><option value="12" {{ 'selected' if result_filters.mes == '12' }}>12. Diciembre</option>
+        </select>
+      </label>
+      <div class="dj-result-filter-actions">
+        <button class="btn btn-sm btn-navy" type="submit">Buscar resultados</button>
+        <a class="btn btn-sm btn-outline" href="{{ url_for(destino, fecha=fecha) }}">Limpiar / Nueva consulta</a>
+      </div>
+    </form>
+
+    <div class="dj-result-exports">
+      <a class="btn btn-sm btn-outline" href="{{ url_for(informe, fecha=fecha, q=result_filters.q, categoria=result_filters.categoria, departamento=result_filters.departamento, municipio=result_filters.municipio, entidad=result_filters.entidad, especialidad=result_filters.especialidad, despacho=result_filters.despacho, anio=result_filters.anio, mes=result_filters.mes) }}">Ver / imprimir resultados PDF</a>
+      <a class="btn btn-sm btn-outline" href="{{ url_for(destino_csv_publicaciones, fecha=fecha, tipo='publicaciones', q=result_filters.q, categoria=result_filters.categoria, departamento=result_filters.departamento, municipio=result_filters.municipio, entidad=result_filters.entidad, especialidad=result_filters.especialidad, despacho=result_filters.despacho, anio=result_filters.anio, mes=result_filters.mes) }}">Descargar resultados CSV</a>
+    </div>
+
+    {% if resultados_publicaciones %}
+      <div class="dj-table-wrap"><table class="dj-table dj-results-table">
+        <thead><tr><th>Publicación / proceso registrado</th><th>Categoría</th><th>Despacho</th><th>Territorio / entidad</th><th>Fecha</th><th>Detalle / documentos</th><th>Campos</th></tr></thead>
+        <tbody>
+          {% for r in resultados_publicaciones %}
+          <tr>
+            <td><b>{{ r.titulo or 'Sin título verificado' }}</b><small>Vigilancia: {{ r.vigilancia }}{% if r.radicado %} · Radicado registrado: {{ r.radicado }}{% endif %}</small>{% if r.estado_no %}<small>Estado No. {{ r.estado_no }}</small>{% endif %}</td>
+            <td>{{ r.tipo_publicacion or 'Sin dato' }}<small>{{ r.match_type or '' }}</small></td>
+            <td><b>{{ r.despacho_nombre or r.despacho or 'Sin dato' }}</b>{% if r.despacho_id %}<small>idDespacho: {{ r.despacho_id }}</small>{% endif %}<small>{{ r.entidad or '' }} · {{ r.especialidad or '' }}</small></td>
+            <td>{{ r.departamento or 'Sin dato' }}<small>{{ r.municipio or '' }}</small></td>
+            <td>{{ r.fecha_publicacion or 'Sin dato' }}<small>Fecha estado electrónico: {{ r.fecha_estado_electronico or 'Sin dato' }}</small></td>
+            <td>
+              {% if r.detalle_url %}<a href="{{ r.detalle_url }}" target="_blank" rel="noopener noreferrer">VER DETALLE</a>{% endif %}
+              {% if r.documentos %}
+                <details><summary>Documentos públicos ({{ r.documentos|length }})</summary><ul class="dj-docs">
+                  {% for doc in r.documentos %}
+                    <li>{% if doc.url %}<a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.nombre or 'Documento público' }}</a>{% else %}{{ doc.nombre or 'Documento sin URL verificada' }}{% endif %}{% if doc.fecha_incorporacion %}<small>{{ doc.fecha_incorporacion }}</small>{% endif %}</li>
+                  {% endfor %}
+                </ul></details>
+              {% else %}<small>Documentos no disponibles/no verificados; no inferir ausencia.</small>{% endif %}
+            </td>
+            <td>
+              <small>articleId: {{ r.articleId or 'Sin dato' }}</small>
+              <small>ID Carpeta: {{ r.id_carpeta or 'Sin dato' }}</small>
+              <small>Snapshot: {{ (r.snapshot_fecha or '')[:10] }}</small>
+              <small>Scope: {{ r.scope or 'primera_pagina' }}{% if r.truncated %} · truncated{% endif %}</small>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<div class="dj-empty"><b>No hay resultados verificados con estos filtros.</b><br>No equivale a `sin registro`, `sin cambios`, `sin coincidencia`, `sin datos`, `no configurado` ni `fuente_error`. Revisar snapshots/error, páginas no revisadas, fuente oficial, NUEVA CONSULTA o LIMPIAR FILTROS.</div>{% endif %}
   </section>
 
   <section class="dj-panel">

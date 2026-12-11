@@ -22,7 +22,7 @@ import hmac
 import uuid
 import calendar as calendario_py
 from datetime import datetime, timezone, date, timedelta
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 def _ahora():
     return datetime.now(timezone(timedelta(hours=-5)))
@@ -5411,6 +5411,13 @@ def _dj_procesos_locales(persona, usuario, abogado):
     return db.procesos_de_abogado(abogado["id"])
 
 
+FILTROS_RESULTADOS_PUBLICACIONES = ("q", "categoria", "departamento", "municipio", "entidad", "especialidad", "despacho", "anio", "mes")
+
+
+def _dj_filtros_resultados_publicaciones():
+    return {key: request.args.get(key, "").strip() for key in FILTROS_RESULTADOS_PUBLICACIONES}
+
+
 def _dj_render(persona, fecha=None, mensaje_error=None):
     dependiente_judicial.iniciar()
     usuario = g.usuario
@@ -5420,6 +5427,7 @@ def _dj_render(persona, fecha=None, mensaje_error=None):
     fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
     reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
     vigilancias = dependiente_judicial.vigilancias(owner_tipo, owner_id, incluir_inactivas=True, admin_todas=False)
+    filtros_resultados = _dj_filtros_resultados_publicaciones()
     return render_template(
         "dependiente_judicial.html",
         usuario=usuario,
@@ -5437,6 +5445,10 @@ def _dj_render(persona, fecha=None, mensaje_error=None):
         fuentes_consulta=list(dependiente_judicial.FUENTES_CONSULTA),
         siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
         publicaciones_procesales_url=dependiente_judicial.PUBLICACIONES_PROCESALES_URL,
+        publicaciones_categorias=list(dependiente_judicial.PUBLICACIONES_CATEGORIAS),
+        resultados_publicaciones=dependiente_judicial.resultados_publicaciones(owner_tipo, owner_id, filtros_resultados, admin_todas=False),
+        filtros_resultados=filtros_resultados,
+        descarga_publicaciones="abogado_dependiente_judicial_csv" if persona == "abogado" else "admin_dependiente_judicial_csv",
     )
 
 
@@ -5455,6 +5467,29 @@ def _dj_post(persona, destino):
         micrositio = request.form.get("micrositio", "").strip()
         despacho = request.form.get("despacho", "").strip()
         proceso_id = request.form.get("proceso_id", "").strip()
+
+        # Infografía Publicaciones Procesales → formulario oficial vigente.
+        # Año/Mes se convierten en fecha inicio/fin por el conector; Categoría
+        # se aplica como matching verificado, no como parámetro inventado.
+        campos_publicaciones = {
+            "publicaciones_idDepto": "idDepto",
+            "publicaciones_idMuni": "idMuni",
+            "publicaciones_idEntidad": "idEntidad",
+            "publicaciones_idEspecialidad": "idEspecialidad",
+            "publicaciones_idDespacho": "idDespacho",
+            "publicaciones_fecha_inicio": "fechaInicio",
+            "publicaciones_fecha_fin": "fechaFin",
+            "publicaciones_anio": "anio",
+            "publicaciones_mes": "mes",
+            "publicaciones_categoria": "categoria",
+        }
+        query_publicaciones = {destino_key: request.form.get(form_key, "").strip() for form_key, destino_key in campos_publicaciones.items() if request.form.get(form_key, "").strip()}
+        if request.form.get("publicaciones_ver_totales"):
+            query_publicaciones["verTotales"] = "true"
+        if query_publicaciones:
+            base_micrositio = micrositio or dependiente_judicial.PUBLICACIONES_PROCESALES_URL
+            separador = "&" if "?" in base_micrositio else "?"
+            micrositio = base_micrositio + separador + urlencode(query_publicaciones)
         try:
             creados = fallidos = 0
             if procesos_texto:
@@ -5508,6 +5543,7 @@ def _dj_reporte(persona, fecha=None):
     owner_id = int((abogado or usuario).get("id") or 0)
     fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
     reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
+    filtros_resultados = _dj_filtros_resultados_publicaciones()
     return render_template(
         "dependiente_judicial_informe.html",
         usuario=usuario,
@@ -5518,6 +5554,9 @@ def _dj_reporte(persona, fecha=None):
         fecha=fecha,
         siugj_consulta_url=dependiente_judicial.SIUGJ_CONSULTA_PROCESO_URL,
         publicaciones_procesales_url=dependiente_judicial.PUBLICACIONES_PROCESALES_URL,
+        publicaciones_categorias=list(dependiente_judicial.PUBLICACIONES_CATEGORIAS),
+        resultados_publicaciones=dependiente_judicial.resultados_publicaciones(owner_tipo, owner_id, filtros_resultados, admin_todas=False),
+        filtros_resultados=filtros_resultados,
     )
 
 
@@ -5527,9 +5566,16 @@ def _dj_csv(persona, fecha=None):
     owner_tipo = "abogado" if persona == "abogado" else "admin"
     owner_id = int((abogado or usuario).get("id") or 0)
     fecha = _dj_fecha(fecha or request.args.get("fecha", ""))
-    reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
-    payload = dependiente_judicial.reporte_csv(reporte)
-    filename = "dependiente-judicial-2.0-%s.csv" % fecha
+    filtros_resultados = _dj_filtros_resultados_publicaciones()
+    tipo = request.args.get("tipo", "alertas").strip().lower()
+    if tipo in {"publicaciones", "publicaciones_procesales", "resultados_publicaciones"}:
+        resultados = dependiente_judicial.resultados_publicaciones(owner_tipo, owner_id, filtros_resultados, admin_todas=False)
+        payload = dependiente_judicial.publicaciones_csv(resultados)
+        filename = "dependiente-judicial-publicaciones-%s.csv" % fecha
+    else:
+        reporte = dependiente_judicial.reporte_guardado(owner_tipo, owner_id, fecha=fecha, admin_todas=False)
+        payload = dependiente_judicial.reporte_csv(reporte)
+        filename = "dependiente-judicial-2.0-%s.csv" % fecha
     return Response(payload, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=%s" % filename})
 
 
