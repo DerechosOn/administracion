@@ -1,0 +1,64 @@
+/* Bogotá Cómo Vamos · informe + exploración completa de datos públicos. */
+#bogota-como-vamos{scroll-margin-top:18px}
+#bogota-como-vamos .bcv-kicker{display:block;color:#7c3aed;font-size:.68rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:4px}
+#bogota-como-vamos h3{margin:0;color:#3b1d5f;font-size:1.1rem}
+#bogota-como-vamos h4{margin:14px 0 6px;color:#3b1d5f;font-size:.9rem}
+.bcv-title-lockup{display:flex;align-items:center;gap:10px}
+.bcv-logo{width:150px;max-height:46px;object-fit:contain}
+.bcv-source{padding:14px;border:1px solid #e4d9f3;border-radius:12px;background:linear-gradient(120deg,#fbf8ff,#f5f1ff);margin:10px 0 14px}
+.bcv-source-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.bcv-badge{display:inline-flex;padding:4px 9px;border-radius:999px;background:#eee5fa;color:#5b2a86;font-size:.68rem;font-weight:800}
+.bcv-kpis{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:8px;margin:10px 0}
+.bcv-kpis article{padding:9px 10px;border:1px solid #e4d9f3;border-radius:9px;background:#fff}
+.bcv-kpis span{display:block;color:#6b5b7c;font-size:.65rem;font-weight:800;text-transform:uppercase}
+.bcv-kpis strong{display:block;color:#5b2a86;font-size:.95rem;margin-top:3px}
+.bcv-kpis small{display:block;color:#6b5b7c;margin-top:2px;font-size:.64rem}
+.bcv-meta{color:#5b4c65!important;font-size:.75rem!important;line-height:1.45!important;margin:5px 0!important}
+.bcv-data{margin-top:14px}
+.bcv-data>p{color:#5b4c65;font-size:.76rem;line-height:1.48;margin:6px 0 10px}
+.bcv-toolbar{display:grid;grid-template-columns:minmax(190px,1.4fr) minmax(220px,2fr) minmax(120px,.7fr);gap:9px;margin:10px 0}
+.bcv-toolbar label{display:flex;flex-direction:column;gap:4px;color:#3b1d5f;font-size:.7rem;font-weight:800}
+.bcv-toolbar input,.bcv-toolbar select{width:100%;border:1px solid #c9b9df;border-radius:8px;padding:8px;background:#fff;color:#2b173e;font:inherit;font-size:.76rem}
+.bcv-actions{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.bcv-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid #c9b9df;border-radius:8px;padding:7px 10px;background:#fff;color:#5b2a86!important;font-size:.73rem;font-weight:800;text-decoration:none!important;cursor:pointer;font-family:inherit}
+.bcv-btn:hover,.bcv-btn:focus{border-color:#7c3aed;background:#f7f3ff;outline:2px solid rgba(124,58,237,.14)}
+.bcv-btn.primary{background:#5b2a86;color:#fff!important;border-color:#5b2a86}
+.bcv-btn:disabled{opacity:.55;cursor:wait}
+.bcv-clear{border:0;background:none;color:#7c3aed;text-decoration:underline;cursor:pointer;font-size:.74rem;padding:4px 0;margin-bottom:6px}
+.bcv-table-wrap{overflow:auto;max-width:100%;max-height:760px;border:1px solid #dfd4ec;border-radius:10px;background:#fff}
+.bcv-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:.68rem;line-height:1.32}
+.bcv-table th,.bcv-table td{padding:5px 7px;border:1px solid #eee7f4;vertical-align:top;max-width:320px;min-width:90px;overflow-wrap:anywhere;white-space:normal}
+.bcv-table th{background:#f1ebf8;color:#3b1d5f;position:sticky;top:0;z-index:1;font-size:.64rem}
+.bcv-table thead th:first-child,.bcv-table tbody th{position:sticky;left:0;z-index:2;background:#f1ebf8}
+.bcv-table thead th:first-child{z-index:3;left:0;min-width:70px}
+.bcv-table tbody th{color:#6b5b7c;min-width:60px}
+.bcv-table td:not(:first-child){color:#2b173e}
+.bcv-table tbody tr:nth-child(even) td{background:#fdfbff}
+.bcv-pagination{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;color:#6b5b7c;font-size:.72rem}
+.bcv-pagination button{border:1px solid #c9b9df;border-radius:7px;padding:5px 9px;background:#fff;color:#5b2a86;cursor:pointer}
+.bcv-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.bcv-methodology{margin-top:16px;padding:12px;border-radius:10px;background:#faf7fd;color:#5b4c65;font-size:.73rem;line-height:1.45}
+.bcv-methodology ul{margin:5px 0 0;padding-left:17px}
+.bcv-methodology li{margin:4px 0}
+.bcv-powerbi{margin:12px 0;border:1px solid #dfd4ec;border-radius:10px;padding:9px;background:#fff}
+.bcv-powerbi summary{cursor:pointer;color:#5b2a86;font-weight:800;font-size:.78rem}
+.bcv-powerbi iframe{display:block;width:100%;height:700px;margin-top:10px;border:0;border-radius:8px;background:#fff}
+.bcv-empty{padding:22px;text-align:center;color:#6b5b7c}
+.bcv-error{padding:10px;border-radius:8px;background:#fff4f4;color:#9f2727;font-size:.76rem}
+
+@media(max-width:800px){
+  .bcv-kpis{grid-template-columns:repeat(2,1fr)}
+  .bcv-toolbar{grid-template-columns:1fr}
+  .bcv-table{font-size:.62rem}
+  .bcv-powerbi iframe{height:560px}
+}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  .bcv-print-hide,.bcv-pagination{display:none!important}
+  .bcv-table-wrap{max-height:none!important;overflow:visible!important;border:0!important}
+  .bcv-table{width:100%!important;min-width:0!important;font-size:5.8px!important}
+  .bcv-table th,.bcv-table td{padding:3px!important;max-width:none!important}
+  .bcv-source,.bcv-data,.bcv-methodology{break-inside:auto}
+  .bcv-table tr{break-inside:avoid}
+  .bcv-powerbi{display:none!important}
+}
