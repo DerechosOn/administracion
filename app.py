@@ -11,6 +11,7 @@ import re
 import math
 import time
 import json
+import sqlite3
 import base64
 import shutil
 import tempfile
@@ -53,6 +54,7 @@ import respaldo_core
 import motor_cruces_personas
 import analitica_bogota
 import dependiente_judicial
+import campana_estado
 try:
     from agentes import agente_jarvis
 except Exception:
@@ -1873,6 +1875,55 @@ def _censo_permitido():
                           if not v or ahora - v[-1] > _CENSO_VENTANA]:
                 _CENSO_USOS.pop(clave, None)
         return True
+
+
+def campana_estado_iniciar():
+    try:
+        campana_estado.iniciar()
+    except (OSError, sqlite3.Error):
+        pass
+
+
+# Estado persistente del panel de Violeta: la misma base SQLite de Derechos On.
+campana_estado_iniciar()
+
+# ------------------------------------------------------- estado de la campaña
+@app.route("/campana/api/estado", methods=["GET"])
+def campana_estado_leer():
+    if not _campana_activa():
+        return jsonify({"ok": False, "error": "Ingreso requerido."}), 403
+    try:
+        respuesta = jsonify(campana_estado.cargar())
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        return jsonify({"ok": False, "error": f"No se pudo leer los datos de la campaña: {exc}"}), 500
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
+@app.route("/campana/api/estado", methods=["POST"])
+def campana_estado_guardar():
+    if not _campana_activa():
+        return jsonify({"ok": False, "error": "Ingreso requerido."}), 403
+    origen = (request.headers.get("Origin") or "").strip()
+    if origen:
+        host_origen = urlparse(origen).netloc.lower().split(":")[0]
+        host_actual = (request.host or "").lower().split(":")[0]
+        permitidos = {
+            host_actual, "derechoson.online", "www.derechoson.online",
+            "localhost", "127.0.0.1",
+        }
+        if host_origen and host_origen not in permitidos:
+            return jsonify({"ok": False, "error": "Origen no permitido."}), 403
+
+    datos = request.get_json(silent=True) or {}
+    cambios = datos.get("cambios")
+    try:
+        resultado = campana_estado.guardar(cambios)
+    except (ValueError, TypeError, OSError, sqlite3.Error) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    respuesta = jsonify(resultado)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
 
 
 # ---------------------------------------------------------------- analítica Bogotá

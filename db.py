@@ -720,6 +720,13 @@ def migrar(conn):
     fuentes = [r[0] for r in cur.execute("SELECT COUNT(*) FROM motor_fuentes").fetchall()]
     if fuentes and fuentes[0] == 0:
         _sembrar_fuentes(cur)
+    # Estado persistente del panel de campaña de Violeta. Antes vivía sólo en
+    # localStorage y se borraba al cambiar de navegador o sesión.
+    cur.execute(
+        "CREATE TABLE IF NOT EXISTS campana_estado ("
+        "clave TEXT PRIMARY KEY,"
+        "valor TEXT NOT NULL,"
+        "actualizado TEXT NOT NULL)")
     conn.commit()
 
 

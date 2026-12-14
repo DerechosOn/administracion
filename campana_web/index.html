@@ -1086,7 +1086,14 @@ Fecha: ...</pre>
 <script src="js/puestos.js?v=2"></script>
 <script src="js/excel.js?v=8"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/app.js?v=65"></script>
+<script src="js/campana-estado.js?v=1"></script>
+<script>
+Promise.resolve(window.CAMPANA_ESTADO_LISTO).then(function(){
+  var s = document.createElement('script');
+  s.src = 'js/app.js?v=66';
+  document.body.appendChild(s);
+});
+</script>
 <script src="js/analitica-bogota.js?v=2"></script>
 <script src="js/bogota-como-vamos.js?v=1"></script>
 </body>
