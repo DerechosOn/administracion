@@ -22,6 +22,7 @@
 
   let listo = false;
   let enviando = false;
+  let reenviar = false;
   let temporizador = null;
   let cambios = {};
   let awaitController = null;
@@ -55,7 +56,8 @@
   }
 
   async function enviar(){
-    if(!listo || enviando) return;
+    if(!listo) return;
+    if(enviando){ reenviar = true; return; }
     const payload = cambios;
     cambios = {};
     if(!Object.keys(payload).length) return;
@@ -79,6 +81,7 @@
       programarEnvio();
     } finally {
       enviando = false;
+      if(reenviar){ reenviar = false; programarEnvio(); }
     }
   }
 
