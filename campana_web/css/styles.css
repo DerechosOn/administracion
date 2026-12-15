@@ -1675,3 +1675,35 @@ a:hover { text-decoration: underline; }
 @media (max-width: 720px) {
   .rep-cta { flex-direction: column; align-items: flex-start; }
 }
+
+/* Ediles */
+.ediles-loc-picker{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--text-muted);min-width:240px}
+.ediles-loc-picker select{min-width:240px}
+.ediles-map-main #ediles-map svg{width:100%;height:auto;display:block}
+.ediles-path-active{filter:drop-shadow(0 0 10px rgba(251,191,36,.45))}
+.ediles-resumen-list{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto}
+.ediles-mini-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.ediles-mini-item:last-child{border-bottom:none;padding-bottom:0}
+.ediles-mini-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.ediles-pill{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2ff;color:#4338ca;white-space:nowrap}
+.ediles-pill.sin-actividad{background:#f1f5f9;color:#475569}
+.ediles-pill.en-exploración,.ediles-pill.en-exploracion{background:#fff7ed;color:#c2410c}
+.ediles-pill.activo{background:#ecfdf5;color:#047857}
+.ediles-pill.con-líder,.ediles-pill.con-lider{background:#eff6ff;color:#1d4ed8}
+.ediles-pill.prioritario{background:#fef2f2;color:#b91c1c}
+.ediles-pill.potencial{background:#f5f3ff;color:#6d28d9}
+.ediles-leader-card{border:1px solid var(--border);border-radius:14px;padding:16px;background:#fff;margin-bottom:12px}
+.ediles-leader-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.ediles-leader-head h4{margin:0 0 4px}
+.ediles-potential{min-width:130px;text-align:center;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#f5f3ff,#ede9fe);border:1px solid #ddd6fe}
+.ediles-potential .n{font-size:28px;line-height:1;font-weight:800;color:#6d28d9}
+.ediles-potential .l{margin-top:4px;font-size:11px;color:#5b21b6;font-weight:700;line-height:1.25}
+.ediles-leader-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}
+.ediles-leader-grid .k,.ediles-leader-block .k{display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.ediles-leader-block{margin-top:12px}
+.ediles-leader-block p{margin:0;white-space:pre-wrap}
+@media (max-width:720px){
+  .ediles-leader-head,.ediles-leader-grid{grid-template-columns:1fr;display:grid}
+  .ediles-leader-head{display:flex;flex-direction:column}
+  .ediles-potential{width:100%;min-width:0}
+}

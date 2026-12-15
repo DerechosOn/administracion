@@ -15,7 +15,9 @@
     'kv_difusion_v1',
     'kv_respaldo_meta_v1',
     'kv_registro_borrador_v1',
-    'kv_equipo_borrador_v1'
+    'kv_equipo_borrador_v1',
+    'kv_ediles_barrios_v1',
+    'kv_ediles_lideres_v1'
   ];
   const KEY_SET = Object.create(null);
   KEYS.forEach(k => { KEY_SET[k] = true; });

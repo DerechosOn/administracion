@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=61">
+<link rel="stylesheet" href="css/styles.css?v=62">
 <link rel="stylesheet" href="css/analitica-bogota.css?v=1">
 <link rel="stylesheet" href="css/bogota-como-vamos.css?v=1">
 </head>
@@ -79,6 +79,10 @@
       <button data-section="mapa">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
         <span>Mapa por Localidades</span>
+      </button>
+      <button data-section="ediles">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+        <span>Ediles</span>
       </button>
 
       <p class="nav-group">Campaña</p>
@@ -406,6 +410,10 @@
         <label>Tipo de apoyo
           <select id="sup-tipo"></select>
         </label>
+        <label>Líder referente
+          <select id="sup-lider"><option value="">Sin líder referente</option></select>
+          <small>Se usa para medir potencial electoral del líder por simpatizantes referenciados.</small>
+        </label>
         <label class="sup-wide">Observaciones
           <textarea id="sup-notas" rows="2" maxlength="500" placeholder="Temas de interés, cómo se enteró, disponibilidad..."></textarea>
         </label>
@@ -439,6 +447,141 @@
       <h3>Censo electoral por localidad</h3>
       <p class="meta">Censo electoral 2023, base para la proyección 2027. Fuente: Registraduría Nacional del Estado Civil / elaboración propia.</p>
       <div id="censo-table"></div>
+    </div>
+  </section>
+
+  <section id="ediles" class="section">
+    <h2>Ediles y territorio</h2>
+    <p class="subtitle">Mapa por localidad, barrios registrados, actividad barrial y hojas de vida de líderes con potencial electoral medido por simpatizantes referenciados.</p>
+
+    <div class="sup-kpis" id="ediles-kpis"></div>
+
+    <div class="map-toolbar">
+      <label class="ediles-loc-picker">Localidad
+        <select id="ediles-localidad"></select>
+      </label>
+      <button type="button" id="ediles-jump-barrio" class="ia-btn">Registrar barrio</button>
+      <button type="button" id="ediles-jump-lider" class="ia-btn primary">Registrar líder</button>
+    </div>
+
+    <div class="map-main ediles-map-main">
+      <div id="ediles-map"></div>
+      <div class="map-legend">
+        <div class="legend-bar" id="ediles-legend-bar"></div>
+        <div class="legend-labels"><span id="ediles-legend-min">0 barrios</span><span id="ediles-legend-max">Más barrios</span></div>
+      </div>
+      <p class="meta map-note">El mapa muestra <strong>barrios registrados</strong> en esta sección por localidad (no es un inventario oficial externo). Haz clic en una localidad para ver su detalle.</p>
+    </div>
+
+    <div class="map-panels grid grid-3" style="margin-top:16px">
+      <div class="side-panel" id="ediles-selected">
+        <h4>Selecciona una localidad</h4>
+        <p class="meta">Haz clic en el mapa o usa el selector para ver barrios, actividad y líderes.</p>
+      </div>
+      <div class="side-panel">
+        <h4>Barrios y actividad</h4>
+        <div id="ediles-barrios-resumen" class="ediles-resumen-list"></div>
+      </div>
+      <div class="side-panel">
+        <h4>Potencial por líder</h4>
+        <div id="ediles-lideres-resumen" class="ediles-resumen-list"></div>
+      </div>
+    </div>
+
+    <div class="card" id="ediles-barrios-card" style="margin-top:20px">
+      <div class="ag-head">
+        <div>
+          <h3>Barrios por localidad</h3>
+          <p class="meta">Registra los barrios de cada localidad y la actividad realizada o planificada. El conteo del mapa se actualiza automáticamente.</p>
+        </div>
+        <div class="ag-head-actions">
+          <span class="agcal-count" id="ediles-barrios-count">0</span>
+        </div>
+      </div>
+      <form id="ediles-barrio-form" class="sup-form" autocomplete="off" style="margin-top:14px">
+        <input type="hidden" id="ediles-barrio-id">
+        <label>Localidad *
+          <select id="ediles-barrio-localidad" required></select>
+        </label>
+        <label>Barrio *
+          <input id="ediles-barrio-nombre" type="text" maxlength="120" required placeholder="Nombre del barrio">
+        </label>
+        <label>Estado de actividad
+          <select id="ediles-barrio-estado">
+            <option value="Sin actividad">Sin actividad</option>
+            <option value="En exploración">En exploración</option>
+            <option value="Activo">Activo</option>
+            <option value="Con líder">Con líder</option>
+            <option value="Prioritario">Prioritario</option>
+          </select>
+        </label>
+        <label class="sup-wide">Actividad del barrio
+          <textarea id="ediles-barrio-actividad" rows="2" maxlength="500" placeholder="Ej.: reunión comunitaria, recorrido, volanteo, mesa de trabajo, contacto con líder..."></textarea>
+        </label>
+        <label class="sup-wide">Notas
+          <input id="ediles-barrio-notas" type="text" maxlength="240" placeholder="Observaciones internas">
+        </label>
+        <div class="sup-form-actions">
+          <button type="submit" class="ia-btn primary" id="ediles-barrio-submit">Guardar barrio</button>
+          <button type="button" class="ia-btn" id="ediles-barrio-cancel" hidden>Cancelar</button>
+        </div>
+      </form>
+      <div id="ediles-barrios-list" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card" id="ediles-lideres-card" style="margin-top:20px">
+      <div class="ag-head">
+        <div>
+          <h3>Hojas de vida de líderes</h3>
+          <p class="meta">Registra líderes por localidad. El potencial electoral se calcula automáticamente con el número de simpatizantes que tengan este líder como referente.</p>
+        </div>
+        <div class="ag-head-actions">
+          <span class="agcal-count" id="ediles-lideres-count">0</span>
+        </div>
+      </div>
+      <form id="ediles-lider-form" class="sup-form" autocomplete="off" style="margin-top:14px">
+        <input type="hidden" id="ediles-lider-id">
+        <label class="sup-wide">Nombre completo *
+          <input id="ediles-lider-nombre" type="text" maxlength="120" required placeholder="Nombre y apellidos del líder">
+        </label>
+        <label>Localidad *
+          <select id="ediles-lider-localidad" required></select>
+        </label>
+        <label>Barrio / sector
+          <input id="ediles-lider-barrio" type="text" maxlength="120" placeholder="Barrio o sector de influencia">
+        </label>
+        <label>Rol / tipo de liderazgo
+          <input id="ediles-lider-rol" type="text" maxlength="120" placeholder="Ej.: líder comunitario, edil, juvenil, social">
+        </label>
+        <label>Documento
+          <input id="ediles-lider-documento" type="text" maxlength="40" placeholder="Opcional">
+        </label>
+        <label>Teléfono
+          <input id="ediles-lider-telefono" type="tel" maxlength="40" placeholder="Opcional">
+        </label>
+        <label>Correo
+          <input id="ediles-lider-email" type="email" maxlength="120" placeholder="Opcional">
+        </label>
+        <label>Estado
+          <select id="ediles-lider-estado">
+            <option value="Activo">Activo</option>
+            <option value="En conversación">En conversación</option>
+            <option value="Comprometido">Comprometido</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+        </label>
+        <label class="sup-wide">Perfil / hoja de vida
+          <textarea id="ediles-lider-perfil" rows="3" maxlength="1200" placeholder="Ocupación, experiencia, trayectoria comunitaria, reconocimientos, redes, formación..."></textarea>
+        </label>
+        <label class="sup-wide">Compromiso / capacidad de apoyo
+          <textarea id="ediles-lider-compromiso" rows="2" maxlength="700" placeholder="Ej.: puede convocar reuniones, movilizar equipo, referir simpatizantes, acompañar recorridos..."></textarea>
+        </label>
+        <div class="sup-form-actions">
+          <button type="submit" class="ia-btn primary" id="ediles-lider-submit">Guardar líder</button>
+          <button type="button" class="ia-btn" id="ediles-lider-cancel" hidden>Cancelar</button>
+        </div>
+      </form>
+      <div id="ediles-lideres-list" style="margin-top:14px"></div>
     </div>
   </section>
 
@@ -1086,11 +1229,11 @@ Fecha: ...</pre>
 <script src="js/puestos.js?v=2"></script>
 <script src="js/excel.js?v=8"></script>
 <script src="js/pwa.js?v=4"></script>
-<script src="js/campana-estado.js?v=2"></script>
+<script src="js/campana-estado.js?v=3"></script>
 <script>
 Promise.resolve(window.CAMPANA_ESTADO_LISTO).then(function(){
   var s = document.createElement('script');
-  s.src = 'js/app.js?v=66';
+  s.src = 'js/app.js?v=67';
   document.body.appendChild(s);
 });
 </script>

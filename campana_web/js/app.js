@@ -40,9 +40,10 @@
   navBtns.forEach(b => b.addEventListener('click', () => {
     showSection(b.dataset.section);
     if(b.dataset.section === 'calendario-agenda') renderCalendar();
+    if(b.dataset.section === 'ediles' && window.__renderEdiles) window.__renderEdiles();
   }));
   const initialSection = (location.hash || '').replace('#','');
-  const validSections = ['inicio','calendario','calendario-agenda','propuestas','analitica-bogota','partidos','concejales','mapa','firmas','difusion','identidad','equipo','ia'];
+  const validSections = ['inicio','calendario','calendario-agenda','propuestas','analitica-bogota','partidos','concejales','mapa','ediles','firmas','difusion','identidad','equipo','ia'];
   showSection(validSections.includes(initialSection) ? initialSection : 'inicio');
 
   // ---------- Hero KPIs ----------
@@ -1225,6 +1226,7 @@
   const supLocSel = document.getElementById('sup-localidad');
   const supFilterLoc = document.getElementById('sup-filter-loc');
   const supTypeSel = document.getElementById('sup-tipo');
+  const supLeaderSel = document.getElementById('sup-lider');
   const supSubmit = document.getElementById('sup-submit');
   const supCancel = document.getElementById('sup-cancel');
   const supCensoBtn = document.getElementById('sup-censo-btn');
@@ -1398,6 +1400,21 @@
   if(supTypeSel){
     supTypeSel.innerHTML = SUP_TYPES.map(t => `<option value="${escSup(t)}">${escSup(t)}</option>`).join('');
   }
+  function refreshSupLeaderOptions(selectedId){
+    if(!supLeaderSel) return;
+    let lideres = [];
+    try { const a = JSON.parse(localStorage.getItem('kv_ediles_lideres_v1') || '[]'); lideres = Array.isArray(a) ? a : []; } catch(e){ lideres = []; }
+    const val = selectedId != null ? selectedId : supLeaderSel.value;
+    const opts = ['<option value="">Sin líder referente</option>'];
+    lideres.slice().sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es')).forEach(l=>{
+      const loc = locName(l.localidad);
+      opts.push(`<option value="${escSup(l.id)}">${escSup(l.nombre)}${loc ? ' — ' + escSup(loc) : ''}</option>`);
+    });
+    supLeaderSel.innerHTML = opts.join('');
+    if(val && lideres.some(l=>l.id===val)) supLeaderSel.value = val;
+  }
+  window.__refreshSupLeaderOptions = refreshSupLeaderOptions;
+  refreshSupLeaderOptions('');
   if(supPrivacy){
     supPrivacy.textContent = (D.simpatizantes && D.simpatizantes.aviso) ||
       'Los registros se guardan únicamente en este navegador y no se envían a ningún servidor.';
@@ -1528,7 +1545,15 @@
     renderSupProgress();
     renderMap();
     if(selectedInfo && selectedInfo.dataset.id) showLocality(selectedInfo.dataset.id);
+    if(window.__renderEdiles) window.__renderEdiles();
   }
+  window.renderSupList = renderSupList;
+  window.refreshSupFromOutside = refreshSup;
+  window.clearSupLeaderRef = function(leaderId){
+    let changed=false;
+    simpatizantes.forEach(s=>{ if(s && s.liderId===leaderId){ s.liderId=''; changed=true; } });
+    if(changed){ writeSup(); refreshSup(); }
+  };
 
   function resetSupForm(){
     if(!supForm) return;
@@ -1541,6 +1566,7 @@
     if(supSubmit) supSubmit.textContent = 'Guardar simpatizante';
     if(supCancel) supCancel.hidden = true;
     if(supLocSel) supLocSel.value = '';
+    if(supLeaderSel) supLeaderSel.value = '';
   }
 
   function focusSupForm(locId){
@@ -1567,6 +1593,8 @@
     setVal('sup-notas', s.notas);
     if(supLocSel) supLocSel.value = s.localidad || '';
     if(supTypeSel) supTypeSel.value = s.tipo || SUP_TYPES[0];
+    if(window.__refreshSupLeaderOptions) window.__refreshSupLeaderOptions(s.liderId || '');
+    if(supLeaderSel) supLeaderSel.value = s.liderId || '';
     const consent = document.getElementById('sup-consent');
     if(consent) consent.checked = !!s.consentimiento;
     supCensoDraft = s.censo || null;
@@ -1594,6 +1622,7 @@
         const localidadVoto = votoNombre ||
           (v.fuente === 'fuera' ? 'No vota en Bogotá'
             : (v.fuente === 'censo-sin-ubicar' ? 'Voto sin ubicar' : 'Sin verificar'));
+        const lider = (typeof edilesLeaderById === 'function') ? edilesLeaderById(s.liderId) : null;
         return {
           nombre: s.nombre || '',
           documento: s.documento || '',
@@ -1603,10 +1632,12 @@
           localidadVoto: localidadVoto,
           localidadVotoId: v.id || '',
           localidadRegistro: registro,
-          localidadFuente: v.id ? 'Censo' : (v.fuente === 'fuera' ? 'Fuera de Bogotá' : (v.fuente === 'censo-sin-ubicar' ? 'Censo sin ubicar' : 'Registro')),
+          localidadFuente: v.id ? 'Censo' : (v.fuente === 'fuera' ? 'Fuera de Bogotǭ' : (v.fuente === 'censo-sin-ubicar' ? 'Censo sin ubicar' : 'Registro')),
           localidadId: conteoId,
           barrio: s.barrio || '',
           tipo: s.tipo || 'Simpatizante',
+          liderReferente: lider ? (lider.nombre || '') : '',
+          liderId: s.liderId || '',
           notas: s.notas || '',
           departamento: censoCampo(c, 'nom_depto', 'DEPARTAMENTO'),
           municipio: censoCampo(c, 'nom_mun', 'MUNICIPIO'),
@@ -1725,6 +1756,7 @@
         localidad: loc,
         barrio: (document.getElementById('sup-barrio')?.value || '').trim(),
         tipo: supTypeSel ? supTypeSel.value : SUP_TYPES[0],
+        liderId: supLeaderSel ? supLeaderSel.value : '',
         notas: (document.getElementById('sup-notas')?.value || '').trim(),
         consentimiento: true,
         censo: censoResultado || null,
@@ -2867,6 +2899,437 @@
       </div>
     `;
   }
+})();
+
+// ============================================================
+// EDILES - Mapa por localidad, barrios, líderes y potencial
+// ============================================================
+(function(){
+  const D = window.APP_DATA;
+  const MAP = window.BOGOTA_MAP || { paths:{}, labels:{}, viewBox:'0 0 2400 1000' };
+  const section = document.getElementById('ediles');
+  if(!D || !section) return;
+
+  const BARRIOS_KEY = 'kv_ediles_barrios_v1';
+  const LIDERES_KEY = 'kv_ediles_lideres_v1';
+  const ESTADOS_BARRIO = ['Sin actividad','En exploración','Activo','Con líder','Prioritario'];
+  const ESTADOS_LIDER = ['Activo','En conversación','Comprometido','Inactivo'];
+
+  const $ = id => document.getElementById(id);
+  const mapEl = $('ediles-map');
+  const locSel = $('ediles-localidad');
+  const barriosList = $('ediles-barrios-list');
+  const lideresList = $('ediles-lideres-list');
+  const barriosResumen = $('ediles-barrios-resumen');
+  const lideresResumen = $('ediles-lideres-resumen');
+  const selectedEl = $('ediles-selected');
+  const kpisEl = $('ediles-kpis');
+  const barriosCount = $('ediles-barrios-count');
+  const lideresCount = $('ediles-lideres-count');
+
+  let selectedLoc = (D.localidades[0] && D.localidades[0].id) || 'usaquen';
+  let editingBarrioId = null;
+  let editingLiderId = null;
+
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function uid(prefix){ return prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,7); }
+  function norm(v){ return String(v || '').trim().toLowerCase(); }
+  function locName(id){ const l = D.localidades.find(x=>x.id===id); return l ? l.nombre : id || ''; }
+  function locById(id){ return D.localidades.find(x=>x.id===id) || null; }
+  function readArr(key){
+    try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+  }
+  function writeArr(key, arr){
+    try { localStorage.setItem(key, JSON.stringify(arr)); return true; } catch(e){ return false; }
+  }
+  function readBarrios(){ return readArr(BARRIOS_KEY); }
+  function readLideres(){ return readArr(LIDERES_KEY); }
+  function writeBarrios(a){ return writeArr(BARRIOS_KEY,a); }
+  function writeLideres(a){ return writeArr(LIDERES_KEY,a); }
+
+  window.edilesLeaderById = function(id){ return readLideres().find(l=>l.id===id) || null; };
+  // also expose reader for simpatizantes select
+  window.readEdilesLideres = readLideres;
+
+  function simpatizantes(){
+    try { const a = JSON.parse(localStorage.getItem('kv_simpatizantes_v1') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+  }
+  function locConteoId(s){
+    if(window.PUESTOS_BOGOTA && window.PUESTOS_BOGOTA.localidadConteo) return window.PUESTOS_BOGOTA.localidadConteo(s);
+    return (s && s.localidad) || '';
+  }
+  function refsByLeader(){
+    const map = Object.create(null);
+    simpatizantes().forEach(s => {
+      const id = s && s.liderId;
+      if(!id) return;
+      if(!map[id]) map[id] = { total:0, porLocalidad:Object.create(null) };
+      map[id].total += 1;
+      const loc = locConteoId(s) || s.localidad || 'sin-localidad';
+      map[id].porLocalidad[loc] = (map[id].porLocalidad[loc] || 0) + 1;
+    });
+    return map;
+  }
+
+  function ensureLocOptions(){
+    const opts = D.localidades.map(l => `<option value="${esc(l.id)}">${l.numero}. ${esc(l.nombre)}</option>`).join('');
+    [locSel, $('ediles-barrio-localidad'), $('ediles-lider-localidad')].forEach(sel => {
+      if(!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = (sel === locSel ? '' : '<option value="">Selecciona una localidad</option>') + opts;
+      if(prev && D.localidades.some(l=>l.id===prev)) sel.value = prev;
+    });
+    if(locSel && !locSel.value) locSel.value = selectedLoc;
+  }
+
+  function setSelectedLoc(id, opts){
+    if(!locById(id)) return;
+    selectedLoc = id;
+    if(locSel) locSel.value = id;
+    const bLoc = $('ediles-barrio-localidad');
+    const lLoc = $('ediles-lider-localidad');
+    if(bLoc && !editingBarrioId) bLoc.value = id;
+    if(lLoc && !editingLiderId) lLoc.value = id;
+    renderAll();
+    if(opts && opts.scroll){
+      const card = $('ediles-barrios-card');
+      if(card) card.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  }
+
+  function colorFor(val, min, max){
+    const t = max > min ? (val-min)/(max-min) : (max > 0 ? 0.5 : 0);
+    let r,g,b;
+    if(t < 0.5){ const k=t/0.5; r=30+(124-30)*k; g=41+(58-41)*k; b=59+(237-59)*k; }
+    else { const k=(t-0.5)/0.5; r=124+(245-124)*k; g=58+(158-58)*k; b=237+(11-237)*k; }
+    return `rgb(${r|0},${g|0},${b|0})`;
+  }
+
+  function renderMap(){
+    if(!mapEl) return;
+    const barrios = readBarrios();
+    const counts = Object.create(null);
+    D.localidades.forEach(l => counts[l.id] = 0);
+    barrios.forEach(b => { if(counts[b.localidad] != null) counts[b.localidad]++; });
+    const values = D.localidades.map(l => counts[l.id] || 0);
+    const minVal = 0;
+    const maxVal = Math.max(1, ...values);
+    const minLabel = $('ediles-legend-min');
+    const maxLabel = $('ediles-legend-max');
+    if(minLabel) minLabel.textContent = '0 barrios';
+    if(maxLabel) maxLabel.textContent = maxVal + (maxVal === 1 ? ' barrio' : ' barrios');
+
+    let svg = `<svg viewBox="${MAP.viewBox || '0 0 2400 1000'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de localidades para ediles">`;
+    svg += `<rect x="0" y="0" width="2400" height="1000" fill="rgba(15,23,42,0.35)" rx="14"/>`;
+    Object.keys(MAP.paths || {}).forEach(id => {
+      const loc = D.localidades.find(l=>l.id===id);
+      if(!loc) return;
+      const n = counts[id] || 0;
+      const col = colorFor(n, minVal, maxVal);
+      const active = id === selectedLoc ? ' ediles-path-active' : '';
+      svg += `<path class="localidad-path${active}" d="${MAP.paths[id]}" fill="${col}" data-id="${id}" stroke="${id===selectedLoc ? '#fbbf24' : '#0f172a'}" stroke-width="${id===selectedLoc ? 7 : 3}"><title>${loc.numero}. ${loc.nombre}: ${n} barrio${n===1?'':'s'} registrado${n===1?'':'s'}</title></path>`;
+    });
+    Object.keys(MAP.paths || {}).forEach(id => {
+      const loc = D.localidades.find(l=>l.id===id);
+      const pos = (MAP.labels && MAP.labels[id]);
+      if(!loc || !pos) return;
+      const [x,y] = pos;
+      const n = counts[id] || 0;
+      svg += `<text class="localidad-label" x="${x}" y="${y-6}" style="font-size:24px">${loc.numero}. ${esc(loc.nombre)}</text>`;
+      svg += `<text class="localidad-label" x="${x}" y="${y+22}" style="font-size:18px;font-weight:600;fill:#fde68a">${n} barrio${n===1?'':'s'}</text>`;
+    });
+    const sum = D.localidades.find(l=>l.id==='sumapaz');
+    const sv = sum ? (counts.sumapaz||0) : 0;
+    svg += `<rect x="1765" y="705" width="560" height="250" rx="10" fill="${colorFor(sv,minVal,maxVal)}" stroke="${selectedLoc==='sumapaz'?'#fbbf24':'#64748b'}" stroke-width="${selectedLoc==='sumapaz'?6:3}" class="localidad-path${selectedLoc==='sumapaz'?' ediles-path-active':''}" data-id="sumapaz"><title>Sumapaz: ${sv} barrio${sv===1?'':'s'} registrado${sv===1?'':'s'}</title></rect>`;
+    svg += `<text class="localidad-label" x="2045" y="825" style="font-size:30px">20. Sumapaz</text>`;
+    svg += `<text class="localidad-label" x="2045" y="862" style="font-size:20px;font-weight:600;fill:#fde68a">${sv} barrio${sv===1?'':'s'}</text>`;
+    svg += `<text x="2045" y="940" text-anchor="middle" fill="#94a3b8" font-size="18">(zona rural)</text>`;
+    svg += `</svg>`;
+    mapEl.innerHTML = svg;
+
+    mapEl.querySelectorAll('[data-id]').forEach(el => {
+      el.addEventListener('click', () => setSelectedLoc(el.dataset.id));
+    });
+  }
+
+  function renderKpis(){
+    if(!kpisEl) return;
+    const barrios = readBarrios();
+    const lideres = readLideres();
+    const refs = refsByLeader();
+    const locsConBarrios = new Set(barrios.map(b=>b.localidad)).size;
+    const locsConLider = new Set(lideres.map(l=>l.localidad)).size;
+    const totalRefs = Object.values(refs).reduce((a,r)=>a+r.total,0);
+    const activos = barrios.filter(b => b.estado && b.estado !== 'Sin actividad').length;
+    kpisEl.innerHTML = `
+      <div class="kpi-box"><div class="n">${barrios.length}</div><div class="l">Barrios registrados</div></div>
+      <div class="kpi-box"><div class="n">${locsConBarrios}</div><div class="l">Localidades con barrios</div></div>
+      <div class="kpi-box"><div class="n">${activos}</div><div class="l">Barrios con actividad</div></div>
+      <div class="kpi-box"><div class="n">${lideres.length}</div><div class="l">Líderes registrados</div></div>
+      <div class="kpi-box"><div class="n">${totalRefs}</div><div class="l">Simpatizantes referenciados</div></div>
+      <div class="kpi-box"><div class="n">${locsConLider}</div><div class="l">Localidades con líder</div></div>`;
+  }
+
+  function renderSelected(){
+    if(!selectedEl) return;
+    const loc = locById(selectedLoc);
+    if(!loc){ selectedEl.innerHTML = '<h4>Selecciona una localidad</h4>'; return; }
+    const barrios = readBarrios().filter(b=>b.localidad===selectedLoc);
+    const lideres = readLideres().filter(l=>l.localidad===selectedLoc);
+    const refs = refsByLeader();
+    const potencial = lideres.reduce((a,l)=>a + ((refs[l.id]||{}).total || 0), 0);
+    const activos = barrios.filter(b=>b.estado && b.estado !== 'Sin actividad').length;
+    selectedEl.innerHTML = `
+      <h4>${loc.numero}. ${esc(loc.nombre)}</h4>
+      <div class="info-row"><span class="k">Barrios registrados</span><span class="v">${barrios.length}</span></div>
+      <div class="info-row"><span class="k">Barrios con actividad</span><span class="v">${activos}</span></div>
+      <div class="info-row"><span class="k">Líderes</span><span class="v">${lideres.length}</span></div>
+      <div class="info-row"><span class="k">Potencial referenciado</span><span class="v">${potencial}</span></div>
+      <div class="info-row"><span class="k">Censo electoral</span><span class="v">${Number(loc.censo||0).toLocaleString('es-CO')}</span></div>
+      <p class="meta" style="margin-top:10px">El potencial se calcula con simpatizantes cuyo campo “Líder referente” corresponde a líderes de esta localidad.</p>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="ia-btn" id="ediles-focus-barrio">Agregar barrio</button>
+        <button type="button" class="ia-btn primary" id="ediles-focus-lider">Agregar líder</button>
+      </div>`;
+    const fb=$('ediles-focus-barrio'); if(fb) fb.addEventListener('click', ()=>{ $('ediles-barrio-nombre')?.focus(); });
+    const fl=$('ediles-focus-lider'); if(fl) fl.addEventListener('click', ()=>{ $('ediles-lider-nombre')?.focus(); });
+  }
+
+  function renderBarriosResumen(){
+    if(!barriosResumen) return;
+    const barrios = readBarrios().filter(b=>b.localidad===selectedLoc).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+    if(!barrios.length){ barriosResumen.innerHTML = '<p class="meta">No hay barrios registrados para esta localidad.</p>'; return; }
+    barriosResumen.innerHTML = barrios.slice(0,12).map(b => `
+      <div class="ediles-mini-item">
+        <div class="ediles-mini-top"><strong>${esc(b.nombre)}</strong><span class="ediles-pill ${esc((b.estado||'').replace(/\s+/g,'-').toLowerCase())}">${esc(b.estado||'Sin actividad')}</span></div>
+        <div class="meta">${esc(b.actividad || 'Sin actividad registrada.')}</div>
+      </div>`).join('') + (barrios.length>12 ? `<p class="meta">+ ${barrios.length-12} barrios más.</p>` : '');
+  }
+
+  function renderLideresResumen(){
+    if(!lideresResumen) return;
+    const refs = refsByLeader();
+    const lideres = readLideres().filter(l=>l.localidad===selectedLoc)
+      .map(l => ({...l, potencial:(refs[l.id]||{}).total||0}))
+      .sort((a,b)=>b.potencial-a.potencial || String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+    if(!lideres.length){ lideresResumen.innerHTML = '<p class="meta">No hay líderes registrados para esta localidad.</p>'; return; }
+    lideresResumen.innerHTML = lideres.slice(0,8).map(l => `
+      <div class="ediles-mini-item">
+        <div class="ediles-mini-top"><strong>${esc(l.nombre)}</strong><span class="ediles-pill potencial">${l.potencial} ref.</span></div>
+        <div class="meta">${esc(l.rol || 'Líder')}${l.barrio ? ' · ' + esc(l.barrio) : ''}</div>
+      </div>`).join('');
+  }
+
+  function renderBarriosList(){
+    if(!barriosList) return;
+    const rows = readBarrios().filter(b=>b.localidad===selectedLoc).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+    if(barriosCount) barriosCount.textContent = String(rows.length);
+    if(!rows.length){ barriosList.innerHTML = '<p class="sup-empty">No hay barrios registrados en esta localidad. Usa el formulario para agregar el primero.</p>'; return; }
+    barriosList.innerHTML = `<div class="sup-table-wrap"><table class="sup-table"><thead><tr><th>Barrio</th><th>Estado</th><th>Actividad</th><th></th></tr></thead><tbody>
+      ${rows.map(b=>`<tr>
+        <td><div class="sup-name">${esc(b.nombre)}</div>${b.notas?`<div class="sup-sub">${esc(b.notas)}</div>`:''}</td>
+        <td><span class="ediles-pill ${esc((b.estado||'').replace(/\s+/g,'-').toLowerCase())}">${esc(b.estado||'Sin actividad')}</span></td>
+        <td>${esc(b.actividad || '—')}</td>
+        <td><div class="sup-actions"><button type="button" class="ia-btn" data-edit-barrio="${esc(b.id)}">Editar</button><button type="button" class="ia-btn danger" data-del-barrio="${esc(b.id)}">Eliminar</button></div></td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+  }
+
+  function renderLideresList(){
+    if(!lideresList) return;
+    const refs = refsByLeader();
+    const rows = readLideres().filter(l=>l.localidad===selectedLoc)
+      .map(l=>({ ...l, potencial:(refs[l.id]||{}).total||0 }))
+      .sort((a,b)=>b.potencial-a.potencial || String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+    if(lideresCount) lideresCount.textContent = String(rows.length);
+    if(!rows.length){ lideresList.innerHTML = '<p class="sup-empty">No hay líderes registrados en esta localidad. Crea una hoja de vida para empezar.</p>'; return; }
+    lideresList.innerHTML = rows.map(l => `
+      <article class="ediles-leader-card">
+        <div class="ediles-leader-head">
+          <div>
+            <h4>${esc(l.nombre)}</h4>
+            <p class="meta">${esc(l.rol || 'Líder')}${l.barrio ? ' · ' + esc(l.barrio) : ''} · ${esc(l.estado || 'Activo')}</p>
+          </div>
+          <div class="ediles-potential">
+            <div class="n">${l.potencial}</div>
+            <div class="l">simpatizantes referenciados</div>
+          </div>
+        </div>
+        <div class="ediles-leader-grid">
+          <div><span class="k">Contacto</span><div>${esc([l.telefono,l.email].filter(Boolean).join(' · ') || 'Sin contacto')}</div></div>
+          <div><span class="k">Documento</span><div>${esc(l.documento || 'No registrado')}</div></div>
+        </div>
+        ${l.perfil ? `<div class="ediles-leader-block"><span class="k">Perfil / hoja de vida</span><p>${esc(l.perfil)}</p></div>` : ''}
+        ${l.compromiso ? `<div class="ediles-leader-block"><span class="k">Compromiso / apoyo</span><p>${esc(l.compromiso)}</p></div>` : ''}
+        <div class="sup-actions" style="margin-top:10px">
+          <button type="button" class="ia-btn" data-edit-lider="${esc(l.id)}">Editar</button>
+          <button type="button" class="ia-btn danger" data-del-lider="${esc(l.id)}">Eliminar</button>
+        </div>
+      </article>`).join('');
+  }
+
+  function renderAll(){
+    renderKpis();
+    renderMap();
+    renderSelected();
+    renderBarriosResumen();
+    renderLideresResumen();
+    renderBarriosList();
+    renderLideresList();
+    if(window.__refreshSupLeaderOptions) window.__refreshSupLeaderOptions();
+  }
+  window.__renderEdiles = renderAll;
+  window.__refreshEdiles = renderAll;
+
+  function resetBarrioForm(){
+    editingBarrioId = null;
+    $('ediles-barrio-id').value = '';
+    $('ediles-barrio-nombre').value = '';
+    $('ediles-barrio-estado').value = 'Sin actividad';
+    $('ediles-barrio-actividad').value = '';
+    $('ediles-barrio-notas').value = '';
+    $('ediles-barrio-localidad').value = selectedLoc;
+    $('ediles-barrio-submit').textContent = 'Guardar barrio';
+    $('ediles-barrio-cancel').hidden = true;
+  }
+  function resetLiderForm(){
+    editingLiderId = null;
+    $('ediles-lider-id').value = '';
+    ['ediles-lider-nombre','ediles-lider-barrio','ediles-lider-rol','ediles-lider-documento','ediles-lider-telefono','ediles-lider-email','ediles-lider-perfil','ediles-lider-compromiso'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
+    $('ediles-lider-estado').value = 'Activo';
+    $('ediles-lider-localidad').value = selectedLoc;
+    $('ediles-lider-submit').textContent = 'Guardar líder';
+    $('ediles-lider-cancel').hidden = true;
+  }
+
+  ensureLocOptions();
+  if(locSel) locSel.addEventListener('change', () => setSelectedLoc(locSel.value));
+
+  const barrioForm = $('ediles-barrio-form');
+  if(barrioForm) barrioForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const nombre = ($('ediles-barrio-nombre').value || '').trim();
+    const localidad = $('ediles-barrio-localidad').value;
+    if(!nombre || !localidad) return;
+    const barrios = readBarrios();
+    const dup = barrios.find(b => b.id !== editingBarrioId && b.localidad === localidad && norm(b.nombre) === norm(nombre));
+    if(dup){ alert('Ese barrio ya está registrado en esta localidad.'); return; }
+    const prev = editingBarrioId ? barrios.find(b=>b.id===editingBarrioId) : null;
+    const entry = {
+      id: prev ? prev.id : uid('barrio'),
+      localidad,
+      nombre,
+      estado: $('ediles-barrio-estado').value || 'Sin actividad',
+      actividad: ($('ediles-barrio-actividad').value || '').trim(),
+      notas: ($('ediles-barrio-notas').value || '').trim(),
+      fecha: prev ? prev.fecha : new Date().toISOString(),
+      actualizado: new Date().toISOString()
+    };
+    const next = prev ? barrios.map(b=>b.id===prev.id?entry:b) : barrios.concat([entry]);
+    if(!writeBarrios(next)){ alert('No se pudo guardar el barrio.'); return; }
+    selectedLoc = localidad;
+    resetBarrioForm();
+    renderAll();
+  });
+  $('ediles-barrio-cancel')?.addEventListener('click', resetBarrioForm);
+
+  const liderForm = $('ediles-lider-form');
+  if(liderForm) liderForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const nombre = ($('ediles-lider-nombre').value || '').trim();
+    const localidad = $('ediles-lider-localidad').value;
+    if(!nombre || !localidad) return;
+    const lideres = readLideres();
+    const prev = editingLiderId ? lideres.find(l=>l.id===editingLiderId) : null;
+    const entry = {
+      id: prev ? prev.id : uid('lider'),
+      nombre,
+      localidad,
+      barrio: ($('ediles-lider-barrio').value || '').trim(),
+      rol: ($('ediles-lider-rol').value || '').trim(),
+      documento: ($('ediles-lider-documento').value || '').trim(),
+      telefono: ($('ediles-lider-telefono').value || '').trim(),
+      email: ($('ediles-lider-email').value || '').trim(),
+      estado: $('ediles-lider-estado').value || 'Activo',
+      perfil: ($('ediles-lider-perfil').value || '').trim(),
+      compromiso: ($('ediles-lider-compromiso').value || '').trim(),
+      fecha: prev ? prev.fecha : new Date().toISOString(),
+      actualizado: new Date().toISOString()
+    };
+    const next = prev ? lideres.map(l=>l.id===prev.id?entry:l) : lideres.concat([entry]);
+    if(!writeLideres(next)){ alert('No se pudo guardar el líder.'); return; }
+    selectedLoc = localidad;
+    resetLiderForm();
+    renderAll();
+  });
+  $('ediles-lider-cancel')?.addEventListener('click', resetLiderForm);
+
+  barriosList?.addEventListener('click', e => {
+    const edit = e.target.closest('[data-edit-barrio]');
+    const del = e.target.closest('[data-del-barrio]');
+    if(edit){
+      const b = readBarrios().find(x=>x.id===edit.dataset.editBarrio); if(!b) return;
+      editingBarrioId = b.id;
+      $('ediles-barrio-id').value = b.id;
+      $('ediles-barrio-localidad').value = b.localidad;
+      $('ediles-barrio-nombre').value = b.nombre || '';
+      $('ediles-barrio-estado').value = b.estado || 'Sin actividad';
+      $('ediles-barrio-actividad').value = b.actividad || '';
+      $('ediles-barrio-notas').value = b.notas || '';
+      $('ediles-barrio-submit').textContent = 'Actualizar barrio';
+      $('ediles-barrio-cancel').hidden = false;
+      $('ediles-barrio-nombre').focus();
+    }
+    if(del){
+      const b = readBarrios().find(x=>x.id===del.dataset.delBarrio); if(!b) return;
+      if(!confirm(`¿Eliminar el barrio ${b.nombre}?`)) return;
+      writeBarrios(readBarrios().filter(x=>x.id!==b.id));
+      if(editingBarrioId===b.id) resetBarrioForm();
+      renderAll();
+    }
+  });
+
+  lideresList?.addEventListener('click', e => {
+    const edit = e.target.closest('[data-edit-lider]');
+    const del = e.target.closest('[data-del-lider]');
+    if(edit){
+      const l = readLideres().find(x=>x.id===edit.dataset.editLider); if(!l) return;
+      editingLiderId = l.id;
+      $('ediles-lider-id').value = l.id;
+      $('ediles-lider-nombre').value = l.nombre || '';
+      $('ediles-lider-localidad').value = l.localidad || selectedLoc;
+      $('ediles-lider-barrio').value = l.barrio || '';
+      $('ediles-lider-rol').value = l.rol || '';
+      $('ediles-lider-documento').value = l.documento || '';
+      $('ediles-lider-telefono').value = l.telefono || '';
+      $('ediles-lider-email').value = l.email || '';
+      $('ediles-lider-estado').value = l.estado || 'Activo';
+      $('ediles-lider-perfil').value = l.perfil || '';
+      $('ediles-lider-compromiso').value = l.compromiso || '';
+      $('ediles-lider-submit').textContent = 'Actualizar líder';
+      $('ediles-lider-cancel').hidden = false;
+      $('ediles-lider-nombre').focus();
+    }
+    if(del){
+      const l = readLideres().find(x=>x.id===del.dataset.delLider); if(!l) return;
+      const refs = (refsByLeader()[l.id]||{}).total || 0;
+      const msg = refs ? `Este líder tiene ${refs} simpatizante(s) referenciado(s). Se quitará la referencia en esos registros. ¿Eliminarlo?` : `¿Eliminar la hoja de vida de ${l.nombre}?`;
+      if(!confirm(msg)) return;
+      writeLideres(readLideres().filter(x=>x.id!==l.id));
+      // clear references in simpatizantes
+      if(editingLiderId===l.id) resetLiderForm();
+      renderAll();
+      if(window.clearSupLeaderRef) window.clearSupLeaderRef(l.id);
+      else if(window.refreshSupFromOutside) window.refreshSupFromOutside();
+    }
+  });
+
+  $('ediles-jump-barrio')?.addEventListener('click', () => $('ediles-barrio-nombre')?.focus());
+  $('ediles-jump-lider')?.addEventListener('click', () => $('ediles-lider-nombre')?.focus());
+
+  // Refresh when simpatizantes change from other actions
+  window.addEventListener('storage', () => { if(section.classList.contains('active')) renderAll(); });
+  renderAll();
 })();
 
 // ============================================================
@@ -4720,6 +5183,8 @@
     'kv_equipo_estructura_v1',
     'kv_ia_bitacora_v1',
     'kv_firmas_avance_v1',
+    'kv_ediles_barrios_v1',
+    'kv_ediles_lideres_v1',
     DIF_KEY
   ];
   const BACKUP_META_KEY = 'kv_respaldo_meta_v1';

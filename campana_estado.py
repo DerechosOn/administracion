@@ -29,6 +29,8 @@ CLAVES = (
     "kv_respaldo_meta_v1",
     "kv_registro_borrador_v1",
     "kv_equipo_borrador_v1",
+    "kv_ediles_barrios_v1",
+    "kv_ediles_lideres_v1",
 )
 CLAVES_SET = frozenset(CLAVES)
 MAX_VALOR = 4 * 1024 * 1024
